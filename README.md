@@ -71,6 +71,7 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 
 1. Enter your Immich server URL or IP address with port (e.g., `https://immich.your-domain.com` or `http://10.0.0.10:2283`).
 2. Enter your Immich API Key ([create one in Immich under User Settings > API Keys](https://my.immich.app/user-settings?isOpen=api-keys)).
+3. Select an album or virtual collection and start sorting!
 
 ### 🔐 API Key Permissions
 
@@ -94,8 +95,6 @@ To ensure proper functionality while adhering to the **Principle of Least Privil
 Optional permission, needed only for the feature named:
 
 - `albumAsset.delete`: removing a photo from an album in the add-to-album picker.
-
-3. Select an album or virtual collection and start sorting!
 
 ## 📦 Installation
 
