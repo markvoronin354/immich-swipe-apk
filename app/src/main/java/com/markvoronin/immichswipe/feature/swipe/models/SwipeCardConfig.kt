@@ -20,6 +20,7 @@ data class SwipeCardConfig(
     val shareButtonPosition: IconPosition = IconPosition.TOP_RIGHT,
     val infoButtonPosition: IconPosition = IconPosition.BOTTOM_LEFT,
     val fullSizeButtonPosition: IconPosition = IconPosition.BOTTOM_LEFT,
+    val peopleButtonPosition: IconPosition = IconPosition.TOP_LEFT,
     val buttonStackOrientation: ButtonStackOrientation = ButtonStackOrientation.VERTICAL,
     val buttonStackStyle: ButtonStackStyle = ButtonStackStyle.CONNECTED,
     val showFullscreenButton: Boolean = true,
@@ -30,6 +31,7 @@ data class SwipeCardConfig(
     val showShareButton: Boolean = false,
     val showInfoButton: Boolean = false,
     val showFullSizeButton: Boolean = false,
+    val showPeopleButton: Boolean = false,
     val immichOpenMode: ImmichOpenMode = ImmichOpenMode.APP,
     val immichLongPressWeb: Boolean = true,
     val tapToSwipeEnabled: Boolean = false,
@@ -59,6 +61,8 @@ data class SwipeCardActions(
     val saveDescription: suspend (String, String) -> Boolean = { _, _ -> false },
     // Sets the star rating of the current asset, from the details panel.
     val onRate: (Int) -> Unit = {},
+    // Opens the people editor for the current asset from the details panel; null leaves the row out.
+    val onEditPeople: (() -> Unit)? = null,
     val onSwipeOffsetChanged: (Float) -> Unit = {},
     // The finger's place on the card while it is dragged over the album strip; null once the drag leaves the strip.
     val onAlbumDrag: (Offset?) -> Unit = {},

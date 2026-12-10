@@ -41,6 +41,7 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 - Choose what each swipe direction does (Keep, Delete, Archive, Favorite, Lock, Add to Album), plus a drag-to-album strip, in their own settings sub menu.
 - Add-to-album picker with recently used albums first, new album creation, and Archive/Lock shortcuts.
 - Star ratings, editable descriptions, camera info, and the albums an asset belongs to in the metadata panel.
+- People management from the metadata panel, or from an optional card button you can place and hide like the other card buttons: see the faces Immich found on a photo, give a face to a person (or a new one), rename people, draw a face Immich missed, or remove a wrong one.
 - Live/motion photos and GIFs.
 - Full-resolution viewing, pinch-to-zoom up to 10x, and a restyled fullscreen viewer.
 - Reorderable toolbar with a live preview, configurable double-tap action.
@@ -71,6 +72,7 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 
 1. Enter your Immich server URL or IP address with port (e.g., `https://immich.your-domain.com` or `http://10.0.0.10:2283`).
 2. Enter your Immich API Key ([create one in Immich under User Settings > API Keys](https://my.immich.app/user-settings?isOpen=api-keys)).
+3. Select an album or virtual collection and start sorting!
 
 ### 🔐 API Key Permissions
 
@@ -91,7 +93,9 @@ To ensure proper functionality while adhering to the **Principle of Least Privil
 - `userProfileImage.read`
 - `album.create`
 
-3. Select an album or virtual collection and start sorting!
+Optional permissions, needed only for the feature named:
+
+- People management (metadata panel > People): `face.read`, `face.create`, `face.update`, `face.delete`, `person.read`, `person.create` and `person.update`. Viewing the faces alone needs only `face.read` and `person.read`.
 
 ## 📦 Installation
 

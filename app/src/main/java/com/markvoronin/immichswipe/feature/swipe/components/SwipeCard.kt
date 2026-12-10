@@ -946,6 +946,7 @@ fun SwipeCard(
                                 backdrop = glassBackdrop,
                                 onSaveDescription = { actions.saveDescription(asset.id, it) },
                                 onRate = actions.onRate,
+                                onEditPeople = actions.onEditPeople,
                                 onClose = {
                                     scope.launch {
                                         offsetX.animateTo(

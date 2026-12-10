@@ -931,6 +931,33 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `the people dialog opens and closes`() {
+        val vm = openAlbum()
+
+        vm.openPeopleDialog()
+        assertTrue(vm.uiState.value.showPeopleDialog)
+
+        vm.dismissPeopleDialog()
+        assertFalse(vm.uiState.value.showPeopleDialog)
+    }
+
+    @Test
+    fun `the people button follows the settings`() {
+        val vm = openAlbum()
+        assertTrue(vm.uiState.value.showPeopleButton)
+        assertEquals(IconPosition.TOP_LEFT, vm.uiState.value.peopleButtonPosition)
+
+        val base = settings()
+        swipeSettings.value = base.copy(
+            positions = base.positions.copy(people = IconPosition.BOTTOM_LEFT),
+            visibility = base.visibility.copy(people = false)
+        )
+
+        assertFalse(vm.uiState.value.showPeopleButton)
+        assertEquals(IconPosition.BOTTOM_LEFT, vm.uiState.value.peopleButtonPosition)
+    }
+
+    @Test
     fun `download and share requests are delivered to the collector`() = runBlocking {
         val vm = openAlbum()
         vm.downloadAsset(a2)

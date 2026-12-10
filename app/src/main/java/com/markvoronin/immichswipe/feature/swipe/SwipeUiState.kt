@@ -50,6 +50,7 @@ data class SwipeUiState(
     val shareButtonPosition: IconPosition = IconPosition.BOTTOM_RIGHT,
     val infoButtonPosition: IconPosition = IconPosition.BOTTOM_LEFT,
     val fullSizeButtonPosition: IconPosition = IconPosition.BOTTOM_RIGHT,
+    val peopleButtonPosition: IconPosition = IconPosition.TOP_LEFT,
     val buttonStackOrientation: com.markvoronin.immichswipe.core.ButtonStackOrientation = com.markvoronin.immichswipe.core.ButtonStackOrientation.VERTICAL,
     val buttonStackStyle: com.markvoronin.immichswipe.core.ButtonStackStyle = com.markvoronin.immichswipe.core.ButtonStackStyle.CONNECTED,
     val showFullscreenButton: Boolean = true,
@@ -60,6 +61,7 @@ data class SwipeUiState(
     val showShareButton: Boolean = false,
     val showInfoButton: Boolean = false,
     val showFullSizeButton: Boolean = true,
+    val showPeopleButton: Boolean = true,
     val isMuted: Boolean = false,
     val showFavoriteButton: Boolean = true,
     val autoNextOnFav: Boolean = false,
@@ -79,6 +81,7 @@ data class SwipeUiState(
     val toolbarButtonOrder: List<ToolbarButton> = ToolbarButton.entries,
     val showAddToAlbumDialog: Boolean = false,
     val showRatingDialog: Boolean = false,
+    val showPeopleDialog: Boolean = false,
     val albumsForAddToAlbum: List<Album> = emptyList(),
     val isFetchingAlbumsForDialog: Boolean = false,
     // Bumped each time an asset is added to an album, so the toolbar's album tile can confirm it.
