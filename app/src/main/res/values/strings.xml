@@ -242,6 +242,10 @@
     <string name="add_to_album_success">Added to %1$s</string>
     <string name="add_to_album_error">Error adding to album: %1$s</string>
     <string name="add_to_album_permission_error">Couldn\'t add to %1$s. Your API key is missing the %2$s permission.</string>
+    <string name="add_to_album_done">Done</string>
+    <string name="add_to_album_already_in">In this album</string>
+    <string name="remove_from_album_error">Error removing from album: %1$s</string>
+    <string name="remove_from_album_permission_error">Couldn\'t remove from %1$s. Your API key is missing the %2$s permission.</string>
     <string name="add_to_album_items_count" tools:ignore="PluralsCandidate">%1$,d items</string>
     <string name="add_to_album_lock_folder">Locked folder</string>
     <string name="add_to_album_lock_success">Asset locked</string>

@@ -36,6 +36,7 @@ import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -928,6 +929,200 @@ class SwipeViewModelTest {
 
         assertEquals(true to "Fresh", result)
         coVerify { sessionRepository.addRecentAlbumId("n1") }
+    }
+
+    // --- add to album: ticks, removal, multi-select ---
+
+    private val pets = Album("r1", "Pets", assetCount = 3, albumThumbnailAssetId = null)
+    private val food = Album("r2", "Food", assetCount = 5, albumThumbnailAssetId = null)
+
+    /** Opens the dialog on the first asset, a1, which the server says is already in [holding]. */
+    private fun dialogOpenWith(holding: List<Album>): SwipeViewModel {
+        coEvery { albumRepository.getAlbumsRaw() } returns listOf(pets, food)
+        coEvery { albumRepository.getAlbumsForAsset("a1") } returns holding
+        val vm = openAlbum()
+        vm.openAddToAlbumDialog()
+        return vm
+    }
+
+    @Test
+    fun `the add to album dialog ticks the albums that already hold the asset`() {
+        val vm = dialogOpenWith(holding = listOf(food))
+
+        assertEquals(setOf("r2"), vm.uiState.value.albumIdsContainingAsset)
+        assertFalse(vm.uiState.value.isLoadingAlbumMembership)
+
+        vm.dismissAddToAlbumDialog()
+        assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
+    }
+
+    @Test
+    fun `virtual collections are never ticked`() {
+        val orphans = Album(Album.VIRTUAL_ORPHANS_ID, "Orphans", assetCount = 0, albumThumbnailAssetId = null)
+        val vm = dialogOpenWith(holding = listOf(orphans, pets))
+
+        assertEquals(setOf("r1"), vm.uiState.value.albumIdsContainingAsset)
+    }
+
+    @Test
+    fun `the add to album dialog survives a failing membership request`() {
+        coEvery { albumRepository.getAlbumsRaw() } returns listOf(pets, food)
+        coEvery { albumRepository.getAlbumsForAsset("a1") } throws IOException("offline")
+        val vm = openAlbum()
+
+        vm.openAddToAlbumDialog()
+
+        assertTrue(vm.uiState.value.showAddToAlbumDialog)
+        assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
+        assertFalse(vm.uiState.value.isLoadingAlbumMembership)
+    }
+
+    @Test
+    fun `tapping an album without the asset adds it and keeps the dialog open`() {
+        coEvery { albumRepository.addAssetToAlbum("r1", "a1") } returns Result.success(Unit)
+        val vm = dialogOpenWith(holding = emptyList())
+        var outcome: List<Any?>? = null
+
+        vm.toggleAssetInAlbum(pets) { ok, name, removed, missing -> outcome = listOf(ok, name, removed, missing) }
+
+        assertEquals(listOf(true, "Pets", false, null), outcome)
+        assertEquals(setOf("r1"), vm.uiState.value.albumIdsContainingAsset)
+        assertEquals(4, vm.uiState.value.albumsForAddToAlbum.first { it.id == "r1" }.assetCount)
+        assertTrue(vm.uiState.value.albumIdsInFlight.isEmpty())
+        assertTrue(vm.uiState.value.showAddToAlbumDialog)
+        coVerify { sessionRepository.addRecentAlbumId("r1") }
+    }
+
+    @Test
+    fun `tapping an album that holds the asset removes it and keeps the dialog open`() {
+        coEvery { albumRepository.removeAssetsFromAlbum("r1", listOf("a1")) } returns Result.success(Unit)
+        val vm = dialogOpenWith(holding = listOf(pets))
+        var outcome: List<Any?>? = null
+
+        vm.toggleAssetInAlbum(pets) { ok, name, removed, missing -> outcome = listOf(ok, name, removed, missing) }
+
+        assertEquals(listOf(true, "Pets", true, null), outcome)
+        assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
+        assertEquals(2, vm.uiState.value.albumsForAddToAlbum.first { it.id == "r1" }.assetCount)
+        assertTrue(vm.uiState.value.showAddToAlbumDialog)
+        coVerify(exactly = 0) { albumRepository.addAssetToAlbum(any(), any()) }
+        coVerify { assetRepository.deleteAlbumAssets("r1", "u1", listOf("a1")) }
+        coVerify(exactly = 0) { sessionRepository.addRecentAlbumId(any()) }
+    }
+
+    @Test
+    fun `several albums can be changed in a row`() {
+        coEvery { albumRepository.addAssetToAlbum("r1", "a1") } returns Result.success(Unit)
+        coEvery { albumRepository.removeAssetsFromAlbum("r2", listOf("a1")) } returns Result.success(Unit)
+        val vm = dialogOpenWith(holding = listOf(food))
+
+        vm.toggleAssetInAlbum(pets) { _, _, _, _ -> }
+        vm.toggleAssetInAlbum(food) { _, _, _, _ -> }
+
+        assertEquals(setOf("r1"), vm.uiState.value.albumIdsContainingAsset)
+        assertTrue(vm.uiState.value.showAddToAlbumDialog)
+    }
+
+    @Test
+    fun `a failed removal keeps the tick and names the missing permission`() {
+        coEvery { albumRepository.removeAssetsFromAlbum("r1", listOf("a1")) } returns
+            Result.failure(refusedFor("albumAsset.delete"))
+        val vm = dialogOpenWith(holding = listOf(pets))
+        var outcome: List<Any?>? = null
+
+        vm.toggleAssetInAlbum(pets) { ok, _, removed, missing -> outcome = listOf(ok, removed, missing) }
+
+        assertEquals(listOf(false, true, "albumAsset.delete"), outcome)
+        assertEquals(setOf("r1"), vm.uiState.value.albumIdsContainingAsset)
+        assertEquals(3, vm.uiState.value.albumsForAddToAlbum.first { it.id == "r1" }.assetCount)
+        assertTrue(vm.uiState.value.albumIdsInFlight.isEmpty())
+        coVerify(exactly = 0) { assetRepository.deleteAlbumAssets(any(), any(), any()) }
+    }
+
+    @Test
+    fun `album changes follow the photo the dialog was opened on`() {
+        coEvery { albumRepository.addAssetToAlbum("r1", "a1") } returns Result.success(Unit)
+        val vm = dialogOpenWith(holding = emptyList())
+        // Something behind the dialog moves the deck on to the next photo.
+        vm.onSwipe(SwipeDecision.KEEP)
+        assertEquals("a2", vm.uiState.value.currentAsset?.id)
+
+        vm.toggleAssetInAlbum(pets) { _, _, _, _ -> }
+
+        coVerify { albumRepository.addAssetToAlbum("r1", "a1") }
+        coVerify(exactly = 0) { albumRepository.addAssetToAlbum(any(), "a2") }
+        assertEquals(setOf("r1"), vm.uiState.value.albumIdsContainingAsset)
+    }
+
+    @Test
+    fun `a removal also follows the photo the dialog was opened on`() {
+        coEvery { albumRepository.removeAssetsFromAlbum("r1", listOf("a1")) } returns Result.success(Unit)
+        val vm = dialogOpenWith(holding = listOf(pets))
+        vm.onSwipe(SwipeDecision.KEEP)
+
+        vm.toggleAssetInAlbum(pets) { _, _, _, _ -> }
+
+        coVerify { albumRepository.removeAssetsFromAlbum("r1", listOf("a1")) }
+        coVerify(exactly = 0) { albumRepository.removeAssetsFromAlbum(any(), listOf("a2")) }
+        assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
+    }
+
+    @Test
+    fun `a settings write that leaves the sort order alone does not reload the photos`() {
+        // DataStore emits again after any write, whatever changed, and this stands in for that.
+        val sortUpdates = MutableSharedFlow<SortOrder>(replay = 1)
+        sortUpdates.tryEmit(SortOrder.CHRONOLOGICAL_DESC)
+        every { sessionRepository.sortOrder } returns sortUpdates
+        val vm = openAlbum()
+        vm.onSwipe(SwipeDecision.KEEP)
+
+        sortUpdates.tryEmit(SortOrder.CHRONOLOGICAL_DESC)
+
+        verify(exactly = 1) { assetRepository.getAssetsByAlbum("album", any(), any(), any(), any()) }
+        assertEquals("a2", vm.uiState.value.currentAsset?.id)
+    }
+
+    @Test
+    fun `a created album joins the open dialog ticked and the dialog stays open`() {
+        val created = Album("n1", "Fresh", assetCount = 1, albumThumbnailAssetId = null)
+        coEvery { albumRepository.createAlbum("Fresh", listOf("a1")) } returns Result.success(created)
+        val vm = dialogOpenWith(holding = listOf(food))
+        var result: Pair<Boolean, String>? = null
+
+        vm.createAlbumWithCurrentAsset("Fresh") { ok, name, _ -> result = ok to name }
+
+        val state = vm.uiState.value
+        assertEquals(true to "Fresh", result)
+        assertTrue(state.showAddToAlbumDialog)
+        assertEquals(setOf("r2", "n1"), state.albumIdsContainingAsset)
+        assertEquals("n1", state.albumsForAddToAlbum.first().id)
+    }
+
+    @Test
+    fun `a failed album creation leaves the open dialog as it was`() {
+        coEvery { albumRepository.createAlbum("Fresh", listOf("a1")) } returns Result.failure(refusedFor("album.create"))
+        val vm = dialogOpenWith(holding = listOf(food))
+        val albumsBefore = vm.uiState.value.albumsForAddToAlbum
+
+        vm.createAlbumWithCurrentAsset("Fresh") { _, _, _ -> }
+
+        val state = vm.uiState.value
+        assertTrue(state.showAddToAlbumDialog)
+        assertEquals(setOf("r2"), state.albumIdsContainingAsset)
+        assertEquals(albumsBefore, state.albumsForAddToAlbum)
+    }
+
+    @Test
+    fun `a failed add leaves the albums as they were`() {
+        coEvery { albumRepository.addAssetToAlbum("r1", "a1") } returns Result.failure(IOException("offline"))
+        val vm = dialogOpenWith(holding = emptyList())
+        var outcome: List<Any?>? = null
+
+        vm.toggleAssetInAlbum(pets) { ok, _, removed, missing -> outcome = listOf(ok, removed, missing) }
+
+        assertEquals(listOf(false, false, null), outcome)
+        assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
+        assertTrue(vm.uiState.value.albumIdsInFlight.isEmpty())
     }
 
     @Test

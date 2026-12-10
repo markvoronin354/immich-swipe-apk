@@ -162,6 +162,17 @@ fun rememberAddToAlbumMessage(): (success: Boolean, albumName: String, missingPe
     }
 }
 
+/** The toast text for a failed removal of a photo from an album. A removal that worked needs none: its tick goes away. */
+@Composable
+fun rememberRemoveFromAlbumMessage(): (albumName: String, missingPermission: String?) -> String {
+    val errorTemplate = stringResource(R.string.remove_from_album_error)
+    val permissionErrorTemplate = stringResource(R.string.remove_from_album_permission_error)
+    return { albumName, missingPermission ->
+        if (missingPermission != null) permissionErrorTemplate.format(albumName, missingPermission)
+        else errorTemplate.format(albumName)
+    }
+}
+
 /**
  * Albums to drop the dragged card on, rising over the toolbar while a card is pulled down.
  * [showMore] adds the tile that opens the full album picker, for when the toolbar has no album button to do so.

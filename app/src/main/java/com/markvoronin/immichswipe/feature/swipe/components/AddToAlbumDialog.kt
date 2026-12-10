@@ -1,5 +1,6 @@
 package com.markvoronin.immichswipe.feature.swipe.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LibraryAdd
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,6 +96,10 @@ fun AddToAlbumDialog(
     showLockButton: Boolean = false,
     showArchiveButton: Boolean = true,
     baseUrl: String = "",
+    // Albums that already hold the photo are ticked; the caller treats a tap on one as a removal.
+    selectedAlbumIds: Set<String> = emptySet(),
+    busyAlbumIds: Set<String> = emptySet(),
+    isMembershipLoading: Boolean = false,
     onAlbumSelect: (Album) -> Unit,
     onCreateAlbum: ((String) -> Unit)? = null,
     onLockSelect: (() -> Unit)? = null,
@@ -146,7 +153,12 @@ fun AddToAlbumDialog(
     if (showCreateDialog && onCreateAlbum != null) {
         NewAlbumNameDialog(
             initialName = searchQuery.trim(),
-            onConfirm = onCreateAlbum,
+            onConfirm = { name ->
+                // The picker stays open, so close the name dialog and clear the search to show the new album.
+                showCreateDialog = false
+                searchQuery = ""
+                onCreateAlbum(name)
+            },
             onDismiss = { showCreateDialog = false }
         )
     }
@@ -342,7 +354,10 @@ fun AddToAlbumDialog(
                                     AlbumSelectionItem(
                                         album = album,
                                         baseUrl = baseUrlClean,
-                                        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+                                        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
+                                        selected = album.id in selectedAlbumIds,
+                                        busy = album.id in busyAlbumIds,
+                                        enabled = !isMembershipLoading && album.id !in busyAlbumIds
                                     ) {
                                         onAlbumSelect(album)
                                     }
@@ -350,6 +365,16 @@ fun AddToAlbumDialog(
                             }
                         }
                     }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // Tapping an album no longer closes the dialog, so several can be changed before finishing here.
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.add_to_album_done))
                 }
             }
         }
@@ -362,15 +387,21 @@ private fun AlbumSelectionItem(
     album: Album,
     baseUrl: String?,
     shape: Shape,
+    selected: Boolean,
+    busy: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
 
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Row(
             modifier = Modifier
@@ -439,12 +470,24 @@ private fun AlbumSelectionItem(
                 )
             }
 
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+            when {
+                busy -> SolidShapeLoadingIndicator(
+                    modifier = Modifier.padding(start = 8.dp),
+                    size = 24.dp
+                )
+                selected -> Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = stringResource(R.string.add_to_album_already_in),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+                else -> Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
         }
     }
 }

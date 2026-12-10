@@ -229,6 +229,10 @@
     <string name="add_to_album_success">Añadido a %1$s</string>
     <string name="add_to_album_error">Error al añadir al álbum: %1$s</string>
     <string name="add_to_album_permission_error">No se pudo añadir a %1$s. A tu clave de API le falta el permiso %2$s.</string>
+    <string name="add_to_album_done">Hecho</string>
+    <string name="add_to_album_already_in">En este álbum</string>
+    <string name="remove_from_album_error">Error al quitar del álbum: %1$s</string>
+    <string name="remove_from_album_permission_error">No se pudo quitar de %1$s. A tu clave de API le falta el permiso %2$s.</string>
     <string name="add_to_album_items_count">%1$,d elementos</string>
     <string name="add_to_album_lock_folder">Carpeta bloqueada</string>
     <string name="add_to_album_lock_success">Elemento bloqueado</string>
