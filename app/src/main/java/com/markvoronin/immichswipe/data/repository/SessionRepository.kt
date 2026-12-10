@@ -151,6 +151,10 @@ class SessionRepository @Inject constructor(
         it?.let { try { IconPosition.valueOf(it) } catch(_: Exception) { IconPosition.BOTTOM_RIGHT } } ?: IconPosition.BOTTOM_RIGHT
     }
 
+    val peopleButtonPosition: Flow<IconPosition> = dataStore.getPeopleIconPosition().map {
+        it?.let { try { IconPosition.valueOf(it) } catch(_: Exception) { IconPosition.TOP_LEFT } } ?: IconPosition.TOP_LEFT
+    }
+
     val buttonStackOrientation: Flow<ButtonStackOrientation> = dataStore.getButtonStackOrientation().map {
         it?.let { try { ButtonStackOrientation.valueOf(it) } catch(_: Exception) { ButtonStackOrientation.VERTICAL } } ?: ButtonStackOrientation.VERTICAL
     }
@@ -168,6 +172,7 @@ class SessionRepository @Inject constructor(
     val showShareButton: Flow<Boolean> = dataStore.isShowShareIcon()
     val showInfoButton: Flow<Boolean> = dataStore.isShowInfoIcon()
     val showFullSizeButton: Flow<Boolean> = dataStore.isShowFullSizeIcon()
+    val showPeopleButton: Flow<Boolean> = dataStore.isShowPeopleIcon()
     val keepFullResolution: Flow<Boolean> = dataStore.isKeepFullResolution()
 
 
@@ -294,6 +299,10 @@ class SessionRepository @Inject constructor(
         dataStore.saveInfoIconPosition(pos.name)
     }
 
+    suspend fun savePeopleButtonPosition(pos: IconPosition) {
+        dataStore.savePeopleIconPosition(pos.name)
+    }
+
     suspend fun saveFullSizeButtonPosition(pos: IconPosition) {
         dataStore.saveFullSizeIconPosition(pos.name)
     }
@@ -318,6 +327,7 @@ class SessionRepository @Inject constructor(
     suspend fun saveShowShareButton(show: Boolean) { dataStore.saveShowShareIcon(show) }
     suspend fun saveShowInfoButton(show: Boolean) { dataStore.saveShowInfoIcon(show) }
     suspend fun saveShowFullSizeButton(show: Boolean) { dataStore.saveShowFullSizeIcon(show) }
+    suspend fun saveShowPeopleButton(show: Boolean) { dataStore.saveShowPeopleIcon(show) }
     suspend fun saveKeepFullResolution(keep: Boolean) { dataStore.saveKeepFullResolution(keep) }
 
 
@@ -380,7 +390,8 @@ class SessionRepository @Inject constructor(
         dataStore.initializeTutorialStateForInstallOrUpgrade()
     }
 
-    val swipeSettings: Flow<SwipeSettings> = combine(
+    // Everything that came before the People button; swipeSettings adds the People button to it below.
+    private val baseSwipeSettings: Flow<SwipeSettings> = combine(
         combine7(
             fullscreenButtonPosition, immichButtonPosition, cardDisplayButtonPosition,
             muteButtonPosition, downloadButtonPosition, shareButtonPosition, fullSizeButtonPosition
@@ -410,6 +421,15 @@ class SessionRepository @Inject constructor(
         }
     ) { positions, visibility, behavior ->
         SwipeSettings(positions, visibility, behavior)
+    }.distinctUntilChanged()
+
+    val swipeSettings: Flow<SwipeSettings> = combine(
+        baseSwipeSettings, peopleButtonPosition, showPeopleButton
+    ) { settings, peoplePosition, showPeople ->
+        settings.copy(
+            positions = settings.positions.copy(people = peoplePosition),
+            visibility = settings.visibility.copy(people = showPeople)
+        )
     }.distinctUntilChanged()
 
     val hasCompletedSwipeTutorial: Flow<Boolean> = dataStore.hasCompletedSwipeTutorial()

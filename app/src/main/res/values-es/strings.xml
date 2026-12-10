@@ -198,6 +198,7 @@
     <string name="settings_download_pos_label">Posición del botón Descargar</string>
     <string name="settings_share_pos_label">Posición del botón Compartir</string>
     <string name="settings_full_size_pos_label">Posición del botón de resolución completa</string>
+    <string name="settings_people_pos_label">Botón de personas</string>
     <string name="settings_keep_full_resolution">Mantener activado al deslizar</string>
     <string name="settings_show_add_to_album_label">Botón Añadir a un álbum</string>
     <string name="settings_show_swipe_buttons_label">Mostrar botones Keep/Delete</string>
@@ -265,6 +266,8 @@
     <string name="swipe_metadata_camera">Cámara</string>
     <string name="swipe_metadata_albums">Álbumes</string>
     <string name="swipe_metadata_no_albums">Ninguno</string>
+    <string name="swipe_metadata_people">Personas</string>
+    <string name="swipe_metadata_people_edit">Ver y editar</string>
     <string name="swipe_metadata_description">Descripción</string>
     <string name="swipe_metadata_add_description">Añadir una descripción</string>
     <string name="swipe_metadata_description_save">Guardar</string>
@@ -502,6 +505,7 @@
     <string name="cd_download">Descargar</string>
     <string name="cd_share">Compartir</string>
     <string name="cd_full_size">Res. máx.</string>
+    <string name="cd_people">Personas</string>
     <string name="cd_favorite">Favorito</string>
     <string name="cd_video">Vídeo</string>
     <string name="cd_asset_info">Información del recurso</string>
@@ -539,4 +543,21 @@
     <string name="duplicates_unknown_size">Tamaño desconocido</string>
     <string name="duplicates_unknown">Desconocido</string>
     <string name="duplicates_photo_fallback">Foto</string>
+
+    <!-- People -->
+    <string name="people_title">Personas</string>
+    <string name="people_add_face">Añadir un rostro</string>
+    <string name="people_add_face_hint">Arrastra sobre la foto para dibujar un recuadro alrededor de un rostro.</string>
+    <string name="people_no_faces">No se detectaron rostros. Usa el botón de añadir para dibujar uno.</string>
+    <string name="people_unnamed">Sin nombre</string>
+    <string name="people_assign">Asignar persona</string>
+    <string name="people_rename">Nombre</string>
+    <string name="people_save">Guardar</string>
+    <string name="people_remove_face">Quitar rostro</string>
+    <string name="people_remove_face_confirm">¿Quitar este rostro de la foto? No se volverá a detectar.</string>
+    <string name="people_pick_title">Elige una persona</string>
+    <string name="people_search_placeholder">Busca o escribe un nombre nuevo</string>
+    <string name="people_create_named">Crear «%1$s»</string>
+    <string name="people_error">No se pudo guardar el cambio. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="people_error_permission">A tu clave de API le falta el permiso %1$s.</string>
 </resources>

@@ -57,6 +57,10 @@ Afin d'assurer le bon fonctionnement tout en respectant le **Principe de Moindre
 - `userProfileImage.read`
 - `album.create`
 
+Permissions facultatives, nécessaires uniquement pour la fonctionnalité indiquée :
+
+- Gestion des personnes (panneau d'informations > Personnes) : `face.read`, `face.create`, `face.update`, `face.delete`, `person.read`, `person.create` et `person.update`. Consulter simplement les visages ne demande que `face.read` et `person.read`.
+
 3. Sélectionnez un album ou une collection virtuelle et commencez à trier !
 
 ## 📦 Installation

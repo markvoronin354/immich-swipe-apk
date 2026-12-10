@@ -4,6 +4,7 @@ import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.data.local.dao.AlbumAssetDao
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
 import com.markvoronin.immichswipe.data.repository.AssetRepository
+import com.markvoronin.immichswipe.data.repository.PeopleRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,6 +24,12 @@ object RepositoryModule {
     @Singleton
     fun provideAlbumRepository(sessionManager: SessionManager): AlbumRepository {
         return AlbumRepository(sessionManager = sessionManager)
+    }
+
+    @Provides
+    @Singleton
+    fun providePeopleRepository(sessionManager: SessionManager): PeopleRepository {
+        return PeopleRepository(sessionManager = sessionManager)
     }
 
     @Provides

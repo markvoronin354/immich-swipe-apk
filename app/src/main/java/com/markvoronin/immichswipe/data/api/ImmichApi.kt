@@ -2,6 +2,8 @@ package com.markvoronin.immichswipe.data.api
 
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.domain.model.AssetFace
+import com.markvoronin.immichswipe.domain.model.Person
 import com.markvoronin.immichswipe.domain.model.ServerVersion
 import com.markvoronin.immichswipe.domain.model.User
 import retrofit2.Response
@@ -81,6 +83,43 @@ interface ImmichApi {
         @Path("id") assetId: String,
         @Body request: EditAssetRequest
     )
+
+    @GET("api/faces")
+    suspend fun getFaces(@Query("id") assetId: String): List<AssetFace>
+
+    @POST("api/faces")
+    suspend fun createFace(@Body request: CreateFaceRequest): Response<Unit>
+
+    // Despite the URL, the path holds the PERSON's id and the body holds the FACE's id: that is what the
+    // server reads, and what Immich's own web app sends.
+    @PUT("api/faces/{personId}")
+    suspend fun reassignFace(
+        @Path("personId") personId: String,
+        @Body request: ReassignFaceRequest
+    ): Response<Unit>
+
+    // force = false hides the face for good: it is not detected again when the faces are rescanned.
+    @HTTP(method = "DELETE", path = "api/faces/{id}", hasBody = true)
+    suspend fun deleteFace(
+        @Path("id") faceId: String,
+        @Body request: DeleteFaceRequest
+    ): Response<Unit>
+
+    @GET("api/people")
+    suspend fun getPeople(
+        @Query("withHidden") withHidden: Boolean = false,
+        @Query("page") page: Int = 1,
+        @Query("size") size: Int = 500
+    ): PeopleResponse
+
+    @POST("api/people")
+    suspend fun createPerson(@Body request: PersonRequest): Person
+
+    @PUT("api/people/{id}")
+    suspend fun updatePerson(
+        @Path("id") personId: String,
+        @Body request: PersonRequest
+    ): Person
 }
 
 
@@ -160,6 +199,30 @@ data class DuplicateCluster(
 data class AddAssetsToAlbumRequest(
     val ids: List<String>
 )
+
+/** A face drawn by hand. x, y, width and height are in the imageWidth x imageHeight pixel space. */
+data class CreateFaceRequest(
+    val assetId: String,
+    val personId: String,
+    val imageWidth: Int,
+    val imageHeight: Int,
+    val x: Int,
+    val y: Int,
+    val width: Int,
+    val height: Int
+)
+
+/** [id] is the face to give to the person named in the URL. */
+data class ReassignFaceRequest(val id: String)
+
+data class DeleteFaceRequest(val force: Boolean = false)
+
+data class PeopleResponse(
+    val people: List<Person>? = null,
+    val hasNextPage: Boolean? = null
+)
+
+data class PersonRequest(val name: String)
 
 data class CreateAlbumRequest(
     val albumName: String,

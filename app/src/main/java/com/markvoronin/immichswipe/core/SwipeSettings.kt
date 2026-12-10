@@ -8,7 +8,8 @@ data class ButtonPositions(
     val mute: IconPosition,
     val download: IconPosition,
     val share: IconPosition,
-    val fullSize: IconPosition
+    val fullSize: IconPosition,
+    val people: IconPosition = IconPosition.TOP_LEFT
 )
 
 /** Which action buttons are shown. */
@@ -23,7 +24,8 @@ data class ButtonVisibility(
     val favorite: Boolean,
     val lock: Boolean,
     val archive: Boolean,
-    val swipeButtons: Boolean
+    val swipeButtons: Boolean,
+    val people: Boolean = true
 )
 
 /** Behaviour switches of the swipe screen. */

@@ -197,6 +197,7 @@
     <string name="settings_download_pos_label">Download </string>
     <string name="settings_share_pos_label">Share</string>
     <string name="settings_full_size_pos_label">Full resolution</string>
+    <string name="settings_people_pos_label">People</string>
     <string name="settings_keep_full_resolution">Stay enabled while swiping</string>
     <string name="settings_show_add_to_album_label">Add to album button</string>
     <string name="settings_show_swipe_buttons_label">Keep/Delete buttons</string>
@@ -264,6 +265,8 @@
     <string name="swipe_metadata_camera">Camera</string>
     <string name="swipe_metadata_albums">Albums</string>
     <string name="swipe_metadata_no_albums">None</string>
+    <string name="swipe_metadata_people">People</string>
+    <string name="swipe_metadata_people_edit">View and edit</string>
     <string name="swipe_metadata_description">Description</string>
     <string name="swipe_metadata_add_description">Add a description</string>
     <string name="swipe_metadata_description_save">Save</string>
@@ -494,6 +497,7 @@
     <string name="cd_download">Download</string>
     <string name="cd_share">Share</string>
     <string name="cd_full_size">Full-res</string>
+    <string name="cd_people">People</string>
     <string name="cd_favorite">Favorite</string>
     <string name="cd_video">Video</string>
     <string name="cd_asset_info">Asset info</string>
@@ -530,4 +534,21 @@
     <string name="duplicates_unknown_size">Unknown size</string>
     <string name="duplicates_unknown">Unknown</string>
     <string name="duplicates_photo_fallback">Photo</string>
+
+    <!-- People -->
+    <string name="people_title">People</string>
+    <string name="people_add_face">Add a face</string>
+    <string name="people_add_face_hint">Drag on the photo to draw a box around a face.</string>
+    <string name="people_no_faces">No faces detected. Use the add button to draw one.</string>
+    <string name="people_unnamed">Unnamed</string>
+    <string name="people_assign">Assign person</string>
+    <string name="people_rename">Name</string>
+    <string name="people_save">Save</string>
+    <string name="people_remove_face">Remove face</string>
+    <string name="people_remove_face_confirm">Remove this face from the photo? It won\'t be detected again.</string>
+    <string name="people_pick_title">Choose a person</string>
+    <string name="people_search_placeholder">Search or type a new name</string>
+    <string name="people_create_named">Create \"%1$s\"</string>
+    <string name="people_error">Couldn\'t save the change. Check your connection and try again.</string>
+    <string name="people_error_permission">Your API key is missing the %1$s permission.</string>
 </resources>

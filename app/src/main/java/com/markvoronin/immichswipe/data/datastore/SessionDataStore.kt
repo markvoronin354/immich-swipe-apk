@@ -37,6 +37,7 @@ class SessionDataStore(private val context: Context) {
         private val KEY_SHARE_ICON_POS = stringPreferencesKey("share_icon_pos")
         private val KEY_INFO_ICON_POS = stringPreferencesKey("info_icon_pos")
         private val KEY_FULL_SIZE_ICON_POS = stringPreferencesKey("full_size_icon_pos")
+        private val KEY_PEOPLE_ICON_POS = stringPreferencesKey("people_icon_pos")
         private val KEY_BUTTON_STACK_ORIENTATION = stringPreferencesKey("button_stack_orientation")
         private val KEY_BUTTON_STACK_STYLE = stringPreferencesKey("button_stack_style")
         private val KEY_SHOW_FULLSCREEN_ICON = booleanPreferencesKey("show_fullscreen_icon")
@@ -47,6 +48,7 @@ class SessionDataStore(private val context: Context) {
         private val KEY_SHOW_SHARE_ICON = booleanPreferencesKey("show_share_icon")
         private val KEY_SHOW_INFO_ICON = booleanPreferencesKey("show_info_icon")
         private val KEY_SHOW_FULL_SIZE_ICON = booleanPreferencesKey("show_full_size_icon")
+        private val KEY_SHOW_PEOPLE_ICON = booleanPreferencesKey("show_people_icon")
         private val KEY_KEEP_FULL_RESOLUTION = booleanPreferencesKey("keep_full_resolution")
         private val KEY_DEFAULT_LAYOUT_GRID = booleanPreferencesKey("default_layout_grid")
         private val KEY_SHOW_FAVORITE = booleanPreferencesKey("show_favorite")
@@ -223,6 +225,12 @@ class SessionDataStore(private val context: Context) {
         context.dataStore.edit { it[KEY_INFO_ICON_POS] = pos }
     }
 
+    fun getPeopleIconPosition(): Flow<String?> = context.dataStore.data.map { it[KEY_PEOPLE_ICON_POS] }
+
+    suspend fun savePeopleIconPosition(pos: String) {
+        context.dataStore.edit { it[KEY_PEOPLE_ICON_POS] = pos }
+    }
+
     fun getFullSizeIconPosition(): Flow<String?> = context.dataStore.data.map { it[KEY_FULL_SIZE_ICON_POS] }
 
     suspend fun saveFullSizeIconPosition(pos: String) {
@@ -252,6 +260,7 @@ class SessionDataStore(private val context: Context) {
             it.remove(KEY_SHARE_ICON_POS)
             it.remove(KEY_INFO_ICON_POS)
             it.remove(KEY_FULL_SIZE_ICON_POS)
+            it.remove(KEY_PEOPLE_ICON_POS)
             it.remove(KEY_BUTTON_STACK_ORIENTATION)
             it.remove(KEY_BUTTON_STACK_STYLE)
             it.remove(KEY_SHOW_FULLSCREEN_ICON)
@@ -262,6 +271,7 @@ class SessionDataStore(private val context: Context) {
             it.remove(KEY_SHOW_SHARE_ICON)
             it.remove(KEY_SHOW_INFO_ICON)
             it.remove(KEY_SHOW_FULL_SIZE_ICON)
+            it.remove(KEY_SHOW_PEOPLE_ICON)
             it.remove(KEY_KEEP_FULL_RESOLUTION)
             it.remove(KEY_IMMICH_OPEN_MODE)
         }
@@ -315,6 +325,9 @@ class SessionDataStore(private val context: Context) {
 
     fun isShowInfoIcon(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_INFO_ICON] ?: false }
     suspend fun saveShowInfoIcon(show: Boolean) { context.dataStore.edit { it[KEY_SHOW_INFO_ICON] = show } }
+
+    fun isShowPeopleIcon(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_PEOPLE_ICON] ?: true }
+    suspend fun saveShowPeopleIcon(show: Boolean) { context.dataStore.edit { it[KEY_SHOW_PEOPLE_ICON] = show } }
 
     fun isShowFullSizeIcon(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_FULL_SIZE_ICON] ?: true }
     suspend fun saveShowFullSizeIcon(show: Boolean) { context.dataStore.edit { it[KEY_SHOW_FULL_SIZE_ICON] = show } }
