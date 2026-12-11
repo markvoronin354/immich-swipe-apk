@@ -157,7 +157,8 @@ fun SwipeCard(
     var albumNames by remember(asset.id) { mutableStateOf<List<String>?>(null) }
     val isMetadataOpen by remember { derivedStateOf { panelProgress.value > 0f } }
     LaunchedEffect(asset.id, isMetadataOpen) {
-        if (isMetadataOpen && !isNext && config.showAlbums && albumNames == null) {
+        val wantsAlbumNames = config.showAlbums && !isNext && albumNames == null
+        if (isMetadataOpen && wantsAlbumNames) {
             albumNames = actions.loadAlbumNames(asset.id)
         }
     }
