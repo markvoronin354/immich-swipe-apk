@@ -155,6 +155,8 @@ class SwipeViewModelTest {
             assetRepository, sessionRepository, swipeDecisionRepository, albumRepository,
             sessionManager, applyUseCase, localMediaRepository
         )
+        // Sort on the test's dispatcher, so every step runs in order on this thread.
+        vm.sortDispatcher = dispatcher
         vm.initAlbum(album, userQuotaBytes = 5_000L)
         vm.await { it.assets.size == expectedAssets && !it.isLoading && !it.isFetchingAssets }
         return vm

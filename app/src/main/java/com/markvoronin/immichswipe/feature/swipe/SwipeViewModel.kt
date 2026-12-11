@@ -1,5 +1,6 @@
 package com.markvoronin.immichswipe.feature.swipe
 
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.markvoronin.immichswipe.core.AppLogger
@@ -23,6 +24,8 @@ import com.markvoronin.immichswipe.domain.model.ExifInfo
 import com.markvoronin.immichswipe.domain.usecase.ApplySwipeDecisionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -51,6 +54,11 @@ class SwipeViewModel @Inject constructor(
     private val applySwipeDecisionsUseCase: ApplySwipeDecisionsUseCase,
     private val localMediaRepository: LocalMediaRepository
 ) : ViewModel() {
+
+    // Where the deck is sorted. Tests swap in their own dispatcher, so the sort doesn't finish on a real
+    // background thread at a moment that depends on the machine's speed.
+    @VisibleForTesting
+    internal var sortDispatcher: CoroutineDispatcher = Dispatchers.Default
 
     private val _uiState = MutableStateFlow(SwipeUiState(isLoading = true))
     val uiState: StateFlow<SwipeUiState> = _uiState.asStateFlow()
@@ -426,7 +434,7 @@ class SwipeViewModel @Inject constructor(
 
         sortingJob?.cancel()
         sortingJob = viewModelScope.launch {
-            val sorted = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val sorted = kotlinx.coroutines.withContext(sortDispatcher) {
                 assetRepository.applySort(masterWorkPile, order, sessionManager.globalShuffleSeed)
             }
 
