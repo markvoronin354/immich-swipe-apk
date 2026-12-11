@@ -161,8 +161,9 @@ fun PeopleDialog(
                     val context = LocalContext.current
                     val request = remember(assetId, baseUrl) {
                         ImageRequest.Builder(context)
-                            // The unedited picture, because the faces' boxes are in the original's pixels.
-                            .data("${baseUrl.removeSuffix("/")}/api/assets/$assetId/thumbnail?size=preview&format=JPEG&edited=false")
+                            // The edited picture, like the rest of the app: the faces' boxes are in its pixels,
+                            // so on a rotated photo the unedited one would put them in the wrong place.
+                            .data("${baseUrl.removeSuffix("/")}/api/assets/$assetId/thumbnail?size=preview&format=JPEG&edited=true")
                             .crossfade(enable = true)
                             .build()
                     }
