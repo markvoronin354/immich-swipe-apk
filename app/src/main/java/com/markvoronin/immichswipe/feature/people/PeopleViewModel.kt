@@ -7,6 +7,7 @@ import com.markvoronin.immichswipe.data.repository.PeopleRepository
 import com.markvoronin.immichswipe.domain.model.AssetFace
 import com.markvoronin.immichswipe.domain.model.Person
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +24,10 @@ data class PeopleError(val missingPermission: String? = null)
 
 data class PeopleUiState(
     val assetId: String? = null,
+    // The faces are being read.
     val isLoading: Boolean = true,
+    // The list of people to pick from is being read; it can take several pages, so the faces don't wait for it.
+    val isLoadingPeople: Boolean = true,
     // A change is being saved.
     val isBusy: Boolean = false,
     val faces: List<AssetFace> = emptyList(),
@@ -47,15 +51,25 @@ class PeopleViewModel @Inject constructor(
     fun load(assetId: String) {
         _uiState.value = PeopleUiState(assetId = assetId)
         viewModelScope.launch {
+            // Both at once, and the faces shown as soon as they are in.
+            val people = async { repository.getAllPeople() }
             val faces = repository.getFaces(assetId)
-            val people = repository.getAllPeople()
             _uiState.update { state ->
                 if (state.assetId != assetId) return@update state
                 state.copy(
                     isLoading = false,
                     faces = faces.getOrDefault(emptyList()),
-                    people = people.getOrDefault(emptyList()).sortedForPicker(),
-                    error = listOf(faces, people).firstNotNullOfOrNull { it.exceptionOrNull() }?.toPeopleError()
+                    error = state.error ?: faces.exceptionOrNull()?.toPeopleError()
+                )
+            }
+            val loadedPeople = people.await()
+            _uiState.update { state ->
+                // A change that reloaded the people in the meantime has the newer list.
+                if (state.assetId != assetId || !state.isLoadingPeople) return@update state
+                state.copy(
+                    isLoadingPeople = false,
+                    people = loadedPeople.getOrDefault(emptyList()).sortedForPicker(),
+                    error = state.error ?: loadedPeople.exceptionOrNull()?.toPeopleError()
                 )
             }
         }
@@ -122,6 +136,7 @@ class PeopleViewModel @Inject constructor(
                     isBusy = false,
                     faces = shownFaces,
                     people = people?.sortedForPicker() ?: state.people,
+                    isLoadingPeople = state.isLoadingPeople && people == null,
                     selectedFaceId = state.selectedFaceId?.takeIf { id -> shownFaces.any { it.id == id } },
                     error = result.exceptionOrNull()?.toPeopleError()
                 )

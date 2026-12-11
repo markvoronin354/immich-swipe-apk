@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -139,7 +140,8 @@ fun PeopleDialog(
             Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
                 PeopleHeader(
                     addMode = addMode,
-                    enabled = isCurrent && !state.isBusy,
+                    // Not while loading: a face drawn then would miss the existing faces' pixel space.
+                    enabled = isCurrent && !state.isBusy && !state.isLoading,
                     onClose = onDismiss,
                     onToggleAddMode = {
                         addMode = !addMode
@@ -237,6 +239,7 @@ fun PeopleDialog(
     pickerTarget?.let { target ->
         PersonPickerDialog(
             people = state.people,
+            isLoading = state.isLoadingPeople,
             baseUrl = baseUrl,
             onPick = { person ->
                 when (target) {
@@ -495,39 +498,37 @@ private fun DrawFaceOverlay(
 
 @Composable
 private fun PersonAvatar(person: Person?, baseUrl: String, size: Dp) {
-    if (person == null) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Face,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(size * 0.6f)
-            )
-        }
-        return
-    }
-
-    val context = LocalContext.current
-    val request = remember(person.id, baseUrl) {
-        ImageRequest.Builder(context)
-            .data("${baseUrl.removeSuffix("/")}/api/people/${person.id}/thumbnail")
-            .crossfade(enable = true)
-            .build()
-    }
-    AsyncImage(
-        model = request,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
+    // The face icon sits under the photo, so it shows while the photo loads and stays when there is none
+    // (a person just created has no thumbnail yet).
+    Box(
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
-    )
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Face,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(size * 0.6f)
+        )
+        if (person != null) {
+            val context = LocalContext.current
+            val request = remember(person.id, baseUrl) {
+                ImageRequest.Builder(context)
+                    .data("${baseUrl.removeSuffix("/")}/api/people/${person.id}/thumbnail")
+                    .crossfade(enable = true)
+                    .build()
+            }
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
 }
 
 @Composable
@@ -580,6 +581,7 @@ private fun SelectedFacePanel(
                     enabled = enabled,
                     label = { Text(stringResource(R.string.people_rename)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (canSaveName) onRename(nameText) }),
                     trailingIcon = {
                         if (canSaveName) {
                             IconButton(onClick = { onRename(nameText) }) {
@@ -627,6 +629,7 @@ private fun SelectedFacePanel(
 @Composable
 private fun PersonPickerDialog(
     people: List<Person>,
+    isLoading: Boolean,
     baseUrl: String,
     onPick: (Person) -> Unit,
     onCreate: (String) -> Unit,
@@ -637,7 +640,8 @@ private fun PersonPickerDialog(
     val filtered = remember(people, trimmed) {
         if (trimmed.isEmpty()) people else people.filter { it.name.orEmpty().contains(trimmed, ignoreCase = true) }
     }
-    val canCreate = trimmed.isNotEmpty() && people.none { it.name.orEmpty().equals(trimmed, ignoreCase = true) }
+    // Not until the list is in, or a name already taken could be created a second time.
+    val canCreate = !isLoading && trimmed.isNotEmpty() && people.none { it.name.orEmpty().equals(trimmed, ignoreCase = true) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -691,6 +695,16 @@ private fun PersonPickerDialog(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    if (isLoading) {
+                        item(key = "loading") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) { SolidShapeLoadingIndicator(size = 32.dp, color = MaterialTheme.colorScheme.primary) }
+                        }
+                    }
                     if (canCreate) {
                         item(key = "create") {
                             Surface(

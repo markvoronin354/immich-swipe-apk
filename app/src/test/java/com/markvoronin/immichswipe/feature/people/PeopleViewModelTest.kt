@@ -6,6 +6,7 @@ import com.markvoronin.immichswipe.domain.model.Person
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -81,6 +82,44 @@ class PeopleViewModelTest {
         assertTrue(state.faces.isEmpty())
         assertEquals(listOf(ann), state.people)
         assertEquals(PeopleError(missingPermission = "face.read"), state.error)
+    }
+
+    @Test
+    fun `the faces show while the people are still loading`() {
+        val people = CompletableDeferred<Result<List<Person>>>()
+        coEvery { repository.getFaces("a1") } returns Result.success(listOf(face("f1", ann)))
+        coEvery { repository.getAllPeople() } coAnswers { people.await() }
+        val vm = PeopleViewModel(repository)
+
+        vm.load("a1")
+
+        assertFalse(vm.uiState.value.isLoading)
+        assertTrue(vm.uiState.value.isLoadingPeople)
+        assertEquals(listOf("f1"), vm.uiState.value.faces.map { it.id })
+
+        people.complete(Result.success(listOf(bob, ann)))
+
+        assertFalse(vm.uiState.value.isLoadingPeople)
+        assertEquals(listOf(ann, bob), vm.uiState.value.people)
+    }
+
+    @Test
+    fun `people reloaded by a change are not overwritten by the first load`() {
+        val cat = Person("p9", "Cat")
+        val firstLoad = CompletableDeferred<Result<List<Person>>>()
+        coEvery { repository.getFaces("a1") } returns Result.success(listOf(face("f1")))
+        coEvery { repository.getAllPeople() } coAnswers { firstLoad.await() }
+        val vm = PeopleViewModel(repository)
+        vm.load("a1")
+
+        coEvery { repository.createPerson("Cat") } returns Result.success(cat)
+        coEvery { repository.assignFace("f1", "p9") } returns Result.success(Unit)
+        coEvery { repository.getAllPeople() } returns Result.success(listOf(ann, cat))
+        vm.assignFaceToNewPerson("f1", "Cat")
+        firstLoad.complete(Result.success(listOf(ann)))
+
+        assertEquals(listOf(ann, cat), vm.uiState.value.people)
+        assertFalse(vm.uiState.value.isLoadingPeople)
     }
 
     @Test
