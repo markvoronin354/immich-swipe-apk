@@ -57,6 +57,10 @@ Afin d'assurer le bon fonctionnement tout en respectant le **Principe de Moindre
 - `userProfileImage.read`
 - `album.create`
 
+Permission facultative, nécessaire uniquement pour la fonctionnalité indiquée :
+
+- `albumAsset.delete` : retirer une photo d'un album depuis le sélecteur d'albums.
+
 3. Sélectionnez un album ou une collection virtuelle et commencez à trier !
 
 ## 📦 Installation

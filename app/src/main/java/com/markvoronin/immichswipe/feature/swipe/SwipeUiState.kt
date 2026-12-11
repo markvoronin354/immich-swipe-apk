@@ -81,6 +81,14 @@ data class SwipeUiState(
     val showRatingDialog: Boolean = false,
     val albumsForAddToAlbum: List<Album> = emptyList(),
     val isFetchingAlbumsForDialog: Boolean = false,
+    // The photo the add to album dialog was opened for. Changes made in the dialog go to this photo,
+    // even if the deck behind it moves on.
+    val albumDialogAsset: Asset? = null,
+    // Albums that already hold that photo; the add to album dialog shows them ticked.
+    val albumIdsContainingAsset: Set<String> = emptySet(),
+    val isLoadingAlbumMembership: Boolean = false,
+    // Albums whose add or remove request is still running.
+    val albumIdsInFlight: Set<String> = emptySet(),
     // Bumped each time an asset is added to an album, so the toolbar's album tile can confirm it.
     val albumAddSuccessCount: Int = 0,
     val isFullscreenMode: Boolean = false,

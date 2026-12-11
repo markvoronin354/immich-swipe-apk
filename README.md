@@ -39,7 +39,7 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 
 **Swiping & sorting**
 - Choose what each swipe direction does (Keep, Delete, Archive, Favorite, Lock, Add to Album), plus a drag-to-album strip, in their own settings sub menu.
-- Add-to-album picker with recently used albums first, new album creation, and Archive/Lock shortcuts.
+- Add-to-album picker with recently used albums first, new album creation, and Archive/Lock shortcuts. It ticks the albums a photo is already in, tapping one removes the photo from it, and the picker stays open until you tap Done, so you can change several albums at once.
 - Star ratings, editable descriptions, camera info, and the albums an asset belongs to in the metadata panel.
 - Live/motion photos and GIFs.
 - Full-resolution viewing, pinch-to-zoom up to 10x, and a restyled fullscreen viewer.
@@ -71,6 +71,7 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 
 1. Enter your Immich server URL or IP address with port (e.g., `https://immich.your-domain.com` or `http://10.0.0.10:2283`).
 2. Enter your Immich API Key ([create one in Immich under User Settings > API Keys](https://my.immich.app/user-settings?isOpen=api-keys)).
+3. Select an album or virtual collection and start sorting!
 
 ### 🔐 API Key Permissions
 
@@ -91,7 +92,9 @@ To ensure proper functionality while adhering to the **Principle of Least Privil
 - `userProfileImage.read`
 - `album.create`
 
-3. Select an album or virtual collection and start sorting!
+Optional permission, needed only for the feature named:
+
+- `albumAsset.delete`: removing a photo from an album in the add-to-album picker.
 
 ## 📦 Installation
 

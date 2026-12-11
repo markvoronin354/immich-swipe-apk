@@ -9,6 +9,7 @@ import com.markvoronin.immichswipe.core.SortOrder
 import com.markvoronin.immichswipe.core.SwipeAction
 import com.markvoronin.immichswipe.core.SwipeSettings
 import com.markvoronin.immichswipe.core.util.rethrowIfCancelled
+import com.markvoronin.immichswipe.core.util.runCatchingCancellable
 import com.markvoronin.immichswipe.data.api.missingPermission
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
 import com.markvoronin.immichswipe.data.repository.AssetBatch
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -282,7 +284,10 @@ class SwipeViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun fetchAssetsLoop(userId: String) {
         try {
-            combine(sessionRepository.sortOrder, sessionRepository.includeArchived, ::Pair).flatMapLatest { (sortOrder, includeArchived) ->
+            // These settings come from DataStore, which emits again after ANY write (a recent album, say), even
+            // when the value is the same. Without this, such a write reloaded the photos and jumped the deck back
+            // to the first unprocessed one.
+            combine(sessionRepository.sortOrder, sessionRepository.includeArchived, ::Pair).distinctUntilChanged().flatMapLatest { (sortOrder, includeArchived) ->
                 pendingJumpToFirstUnprocessed = true
                 isAssetsLoadingFlow.value = true
                 isFetchingAssetsFlow.value = true
@@ -672,9 +677,37 @@ class SwipeViewModel @Inject constructor(
         false
     }
 
+    // Bumped each time the add to album dialog opens or closes. A request started in the dialog only updates the
+    // dialog's state if this still matches when the request finishes, so a late reply can't tick an album for a
+    // photo the dialog was reopened on, or close a dialog opened after it.
+    private var albumDialogSession = 0
+
+    private fun isAlbumDialogSession(session: Int) =
+        session == albumDialogSession && _uiState.value.showAddToAlbumDialog
+
     fun openAddToAlbumDialog() {
-        _uiState.update { it.copy(showAddToAlbumDialog = true) }
+        albumDialogSession++
+        _uiState.update { it.copy(showAddToAlbumDialog = true, albumDialogAsset = it.currentAsset) }
         loadAlbumsForAddToAlbum()
+        loadAlbumMembership()
+    }
+
+    /** Finds which albums already hold the dialog's photo, so the dialog can tick them. */
+    private fun loadAlbumMembership() {
+        val asset = _uiState.value.albumDialogAsset ?: return
+        val session = albumDialogSession
+        _uiState.update { it.copy(albumIdsContainingAsset = emptySet(), isLoadingAlbumMembership = true) }
+        viewModelScope.launch {
+            val albumIds = runCatchingCancellable { albumRepository.getAlbumsForAsset(asset.id) }
+                .onFailure { AppLogger.e("SwipeViewModel", "Error loading the albums of the asset", it) }
+                .getOrNull()
+                ?.filter { !it.isVirtual }
+                ?.map { it.id }
+                ?.toSet()
+                .orEmpty()
+            if (!isAlbumDialogSession(session)) return@launch
+            _uiState.update { it.copy(albumIdsContainingAsset = albumIds, isLoadingAlbumMembership = false) }
+        }
     }
 
     fun loadAlbumsForAddToAlbum() {
@@ -697,7 +730,16 @@ class SwipeViewModel @Inject constructor(
     }
 
     fun dismissAddToAlbumDialog() {
-        _uiState.update { it.copy(showAddToAlbumDialog = false) }
+        albumDialogSession++
+        _uiState.update {
+            it.copy(
+                showAddToAlbumDialog = false,
+                albumDialogAsset = null,
+                albumIdsContainingAsset = emptySet(),
+                isLoadingAlbumMembership = false,
+                albumIdsInFlight = emptySet()
+            )
+        }
     }
 
     fun dismissRatingDialog() {
@@ -735,6 +777,64 @@ class SwipeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Adds the dialog's photo to the album, or removes it when the album already holds it. The dialog stays
+     * open, so several albums can be changed in a row. It always acts on the photo the dialog was opened for,
+     * not on whatever the deck shows now. [onResult] gets whether it worked, the album's name, whether the
+     * change was a removal, and the permission the API key lacks when the server refused for that.
+     */
+    fun toggleAssetInAlbum(targetAlbum: Album, onResult: (Boolean, String, Boolean, String?) -> Unit) {
+        val asset = _uiState.value.albumDialogAsset ?: return
+        val state = _uiState.value
+        if (state.isLoadingAlbumMembership || targetAlbum.id in state.albumIdsInFlight) return
+        val removing = targetAlbum.id in state.albumIdsContainingAsset
+        val session = albumDialogSession
+        _uiState.update { it.copy(albumIdsInFlight = it.albumIdsInFlight + targetAlbum.id) }
+        viewModelScope.launch {
+            val result = try {
+                if (removing) {
+                    albumRepository.removeAssetsFromAlbum(targetAlbum.id, listOf(asset.id))
+                } else {
+                    albumRepository.addAssetToAlbum(targetAlbum.id, asset.id)
+                }
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
+                Result.failure(e)
+            }
+            val succeeded = result.isSuccess
+            if (succeeded) {
+                // The server has made the change by now, so a failing local write must not undo the tick or crash.
+                try {
+                    if (removing) onAssetRemovedFromAlbum(asset, targetAlbum.id) else onAssetAddedToAlbum(asset, targetAlbum.id)
+                } catch (e: Exception) {
+                    e.rethrowIfCancelled()
+                    AppLogger.e("SwipeViewModel", "Error saving the album change of the asset locally", e)
+                }
+            }
+            // A late reply for a dialog that has since closed or reopened must not touch the new dialog's state.
+            if (isAlbumDialogSession(session)) {
+                _uiState.update { it.afterAlbumToggle(targetAlbum.id, removing, succeeded) }
+                // In Orphans the asset leaves the deck once it is in an album, so the dialog has nothing left to show.
+                if (succeeded && !removing && _uiState.value.albumId == Album.VIRTUAL_ORPHANS_ID) dismissAddToAlbumDialog()
+            }
+            onResult(succeeded, targetAlbum.albumName, removing, result.exceptionOrNull().missingPermission())
+        }
+    }
+
+    private fun SwipeUiState.afterAlbumToggle(albumId: String, removed: Boolean, succeeded: Boolean): SwipeUiState {
+        val inFlight = albumIdsInFlight - albumId
+        if (!succeeded) return copy(albumIdsInFlight = inFlight)
+        val delta = if (removed) -1 else 1
+        return copy(
+            albumIdsInFlight = inFlight,
+            albumIdsContainingAsset = if (removed) albumIdsContainingAsset - albumId else albumIdsContainingAsset + albumId,
+            // The count follows along; the list keeps its order so tiles don't jump while several are changed.
+            albumsForAddToAlbum = albumsForAddToAlbum.map {
+                if (it.id == albumId) it.copy(assetCount = (it.assetCount + delta).coerceAtLeast(0)) else it
+            }
+        )
+    }
+
     /** Puts the new rating into the deck's copy of the asset, so the details panel shows it without a reload. */
     private fun mirrorRating(assetId: String, rating: Int) {
         fun Asset.withRating() = copy(exifInfo = (exifInfo ?: ExifInfo()).copy(rating = rating))
@@ -753,17 +853,44 @@ class SwipeViewModel @Inject constructor(
     }
 
     fun createAlbumWithCurrentAsset(albumName: String, onResult: (Boolean, String, String?) -> Unit) {
-        val asset = _uiState.value.currentAsset ?: return
+        val asset = _uiState.value.albumDialogAsset ?: _uiState.value.currentAsset ?: return
+        val session = albumDialogSession
         viewModelScope.launch {
             try {
                 val created = albumRepository.createAlbum(albumName, listOf(asset.id))
-                created.getOrNull()?.let { onAssetAddedToAlbum(asset, it.id) }
+                created.getOrNull()?.let { album ->
+                    onAssetAddedToAlbum(asset, album.id)
+                    // In Orphans the photo has left the deck, so there is nothing more to change; elsewhere the
+                    // dialog stays open with the new album at the top, ticked.
+                    if (isAlbumDialogSession(session)) {
+                        if (_uiState.value.albumId == Album.VIRTUAL_ORPHANS_ID) dismissAddToAlbumDialog()
+                        else showCreatedAlbumInDialog(album)
+                    }
+                }
                 onResult(created.isSuccess, albumName, created.exceptionOrNull().missingPermission())
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 AppLogger.e("SwipeViewModel", "Error creating album $albumName", e)
                 onResult(false, albumName, null)
             }
+        }
+    }
+
+    private fun showCreatedAlbumInDialog(album: Album) {
+        _uiState.update { state ->
+            if (!state.showAddToAlbumDialog) return@update state
+            state.copy(
+                albumIdsContainingAsset = state.albumIdsContainingAsset + album.id,
+                albumsForAddToAlbum = listOf(album.copy(assetCount = maxOf(album.assetCount, 1))) +
+                    state.albumsForAddToAlbum.filter { it.id != album.id }
+            )
+        }
+    }
+
+    private suspend fun onAssetRemovedFromAlbum(asset: Asset, albumId: String) {
+        val config = sessionRepository.sessionConfig.first()
+        if (config != null) {
+            assetRepository.deleteAlbumAssets(albumId, config.userId, listOf(asset.id))
         }
     }
 

@@ -104,6 +104,7 @@ fun SwipeScreenDialogs(
 
     if (uiState.showAddToAlbumDialog) {
         val resultMessage = rememberAddToAlbumMessage()
+        val removeFailureMessage = rememberRemoveFromAlbumMessage()
         val lockSuccessMessage = stringResource(R.string.add_to_album_lock_success)
         val archiveSuccessMessage = stringResource(R.string.add_to_album_archive_success)
         val swipeActions = listOf(uiState.swipeLeftAction, uiState.swipeRightAction, uiState.swipeUpAction, uiState.swipeDownAction)
@@ -114,16 +115,26 @@ fun SwipeScreenDialogs(
             showLockButton = uiState.showLockButton || SwipeAction.LOCK in swipeActions,
             showArchiveButton = uiState.showArchiveButton || SwipeAction.ARCHIVE in swipeActions,
             baseUrl = uiState.baseUrl,
+            selectedAlbumIds = uiState.albumIdsContainingAsset,
+            busyAlbumIds = uiState.albumIdsInFlight,
+            isMembershipLoading = uiState.isLoadingAlbumMembership,
+            // Tapping an album adds the photo, or removes it from an album that holds it. The dialog stays
+            // open until Done, and the ticks already show what worked, so only a failure needs a message.
             onAlbumSelect = { targetAlbum ->
-                viewModel.addCurrentAssetToAlbum(targetAlbum) { success, albumName, missingPermission ->
-                    viewModel.dismissAddToAlbumDialog()
-                    Toast.makeText(context, resultMessage(success, albumName, missingPermission), Toast.LENGTH_SHORT).show()
+                viewModel.toggleAssetInAlbum(targetAlbum) { success, albumName, removed, missingPermission ->
+                    if (!success) {
+                        val message = if (removed) removeFailureMessage(albumName, missingPermission)
+                        else resultMessage(false, albumName, missingPermission)
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
                 }
             },
             onCreateAlbum = { newAlbumName ->
+                // The picker stays open with the new album ticked, so only a failure needs a message.
                 viewModel.createAlbumWithCurrentAsset(newAlbumName) { success, albumName, missingPermission ->
-                    viewModel.dismissAddToAlbumDialog()
-                    Toast.makeText(context, resultMessage(success, albumName, missingPermission), Toast.LENGTH_SHORT).show()
+                    if (!success) {
+                        Toast.makeText(context, resultMessage(false, albumName, missingPermission), Toast.LENGTH_SHORT).show()
+                    }
                 }
             },
             onLockSelect = {
