@@ -61,7 +61,7 @@ data class SwipeUiState(
     val showShareButton: Boolean = false,
     val showInfoButton: Boolean = false,
     val showFullSizeButton: Boolean = true,
-    val showPeopleButton: Boolean = true,
+    val showPeopleButton: Boolean = false,
     val isMuted: Boolean = false,
     val showFavoriteButton: Boolean = true,
     val autoNextOnFav: Boolean = false,

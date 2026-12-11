@@ -54,7 +54,7 @@ data class SettingsUiState(
     val showShareButton: Boolean = false,
     val showInfoButton: Boolean = false,
     val showFullSizeButton: Boolean = true,
-    val showPeopleButton: Boolean = true,
+    val showPeopleButton: Boolean = false,
     val keepFullResolution: Boolean = false,
     val showFavoriteButton: Boolean = true,
     val autoNextOnFav: Boolean = false,

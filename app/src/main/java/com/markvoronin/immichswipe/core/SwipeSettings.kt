@@ -25,7 +25,7 @@ data class ButtonVisibility(
     val lock: Boolean,
     val archive: Boolean,
     val swipeButtons: Boolean,
-    val people: Boolean = true
+    val people: Boolean = false
 )
 
 /** Behaviour switches of the swipe screen. */

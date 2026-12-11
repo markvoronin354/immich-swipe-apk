@@ -326,7 +326,8 @@ class SessionDataStore(private val context: Context) {
     fun isShowInfoIcon(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_INFO_ICON] ?: false }
     suspend fun saveShowInfoIcon(show: Boolean) { context.dataStore.edit { it[KEY_SHOW_INFO_ICON] = show } }
 
-    fun isShowPeopleIcon(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_PEOPLE_ICON] ?: true }
+    // Off by default: the face.* / person.* permissions are optional, so most existing API keys lack them.
+    fun isShowPeopleIcon(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_PEOPLE_ICON] ?: false }
     suspend fun saveShowPeopleIcon(show: Boolean) { context.dataStore.edit { it[KEY_SHOW_PEOPLE_ICON] = show } }
 
     fun isShowFullSizeIcon(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SHOW_FULL_SIZE_ICON] ?: true }

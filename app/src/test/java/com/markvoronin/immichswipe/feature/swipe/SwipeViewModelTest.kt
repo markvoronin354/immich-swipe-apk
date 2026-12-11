@@ -944,16 +944,17 @@ class SwipeViewModelTest {
     @Test
     fun `the people button follows the settings`() {
         val vm = openAlbum()
-        assertTrue(vm.uiState.value.showPeopleButton)
+        // Hidden by default, since the face.* / person.* permissions are optional.
+        assertFalse(vm.uiState.value.showPeopleButton)
         assertEquals(IconPosition.TOP_LEFT, vm.uiState.value.peopleButtonPosition)
 
         val base = settings()
         swipeSettings.value = base.copy(
             positions = base.positions.copy(people = IconPosition.BOTTOM_LEFT),
-            visibility = base.visibility.copy(people = false)
+            visibility = base.visibility.copy(people = true)
         )
 
-        assertFalse(vm.uiState.value.showPeopleButton)
+        assertTrue(vm.uiState.value.showPeopleButton)
         assertEquals(IconPosition.BOTTOM_LEFT, vm.uiState.value.peopleButtonPosition)
     }
 
