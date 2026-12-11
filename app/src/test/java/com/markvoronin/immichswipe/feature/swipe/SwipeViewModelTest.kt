@@ -34,6 +34,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -1121,6 +1122,97 @@ class SwipeViewModelTest {
         vm.toggleAssetInAlbum(pets) { ok, _, removed, missing -> outcome = listOf(ok, removed, missing) }
 
         assertEquals(listOf(false, false, null), outcome)
+        assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
+        assertTrue(vm.uiState.value.albumIdsInFlight.isEmpty())
+    }
+
+    /** Closes the open dialog, moves the deck on to a2, and opens the dialog again there. */
+    private fun SwipeViewModel.reopenDialogOnNextPhoto() {
+        dismissAddToAlbumDialog()
+        onSwipe(SwipeDecision.KEEP)
+        openAddToAlbumDialog()
+        assertEquals("a2", uiState.value.albumDialogAsset?.id)
+    }
+
+    @Test
+    fun `an add that finishes after the dialog reopened on another photo does not tick it there`() {
+        val reply = CompletableDeferred<Result<Unit>>()
+        coEvery { albumRepository.addAssetToAlbum("r1", "a1") } coAnswers { reply.await() }
+        coEvery { albumRepository.getAlbumsForAsset("a2") } returns emptyList()
+        val vm = dialogOpenWith(holding = emptyList())
+        var outcome: Boolean? = null
+
+        vm.toggleAssetInAlbum(pets) { ok, _, _, _ -> outcome = ok }
+        vm.reopenDialogOnNextPhoto()
+        reply.complete(Result.success(Unit))
+
+        val state = vm.uiState.value
+        assertEquals(true, outcome)
+        assertTrue(state.showAddToAlbumDialog)
+        assertTrue(state.albumIdsContainingAsset.isEmpty())
+        assertTrue(state.albumIdsInFlight.isEmpty())
+        assertEquals(3, state.albumsForAddToAlbum.first { it.id == "r1" }.assetCount)
+        // The change itself still went to a1 and is still recorded.
+        coVerify { sessionRepository.addRecentAlbumId("r1") }
+    }
+
+    @Test
+    fun `a membership reply that arrives after the dialog reopened on another photo is ignored`() {
+        val reply = CompletableDeferred<List<Album>>()
+        coEvery { albumRepository.getAlbumsRaw() } returns listOf(pets, food)
+        coEvery { albumRepository.getAlbumsForAsset("a1") } coAnswers { reply.await() }
+        coEvery { albumRepository.getAlbumsForAsset("a2") } returns emptyList()
+        val vm = openAlbum()
+
+        vm.openAddToAlbumDialog()
+        vm.reopenDialogOnNextPhoto()
+        reply.complete(listOf(pets))
+
+        assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
+        assertFalse(vm.uiState.value.isLoadingAlbumMembership)
+    }
+
+    @Test
+    fun `an album created after the dialog closed is not put into a dialog opened later`() {
+        val reply = CompletableDeferred<Result<Album>>()
+        val created = Album("n1", "Fresh", assetCount = 1, albumThumbnailAssetId = null)
+        coEvery { albumRepository.createAlbum("Fresh", listOf("a1")) } coAnswers { reply.await() }
+        coEvery { albumRepository.getAlbumsForAsset("a2") } returns emptyList()
+        val vm = dialogOpenWith(holding = emptyList())
+
+        vm.createAlbumWithCurrentAsset("Fresh") { _, _, _ -> }
+        vm.reopenDialogOnNextPhoto()
+        reply.complete(Result.success(created))
+
+        val state = vm.uiState.value
+        assertTrue(state.albumIdsContainingAsset.isEmpty())
+        assertTrue(state.albumsForAddToAlbum.none { it.id == "n1" })
+    }
+
+    @Test
+    fun `a failing local write after a successful add neither crashes nor leaves the album busy`() {
+        coEvery { albumRepository.addAssetToAlbum("r1", "a1") } returns Result.success(Unit)
+        coEvery { sessionRepository.addRecentAlbumId(any()) } throws IOException("disk full")
+        val vm = dialogOpenWith(holding = emptyList())
+        var outcome: Boolean? = null
+
+        vm.toggleAssetInAlbum(pets) { ok, _, _, _ -> outcome = ok }
+
+        assertEquals(true, outcome)
+        assertEquals(setOf("r1"), vm.uiState.value.albumIdsContainingAsset)
+        assertTrue(vm.uiState.value.albumIdsInFlight.isEmpty())
+    }
+
+    @Test
+    fun `a failing local write after a successful removal neither crashes nor leaves the album busy`() {
+        coEvery { albumRepository.removeAssetsFromAlbum("r1", listOf("a1")) } returns Result.success(Unit)
+        coEvery { assetRepository.deleteAlbumAssets("r1", any(), any()) } throws IOException("disk full")
+        val vm = dialogOpenWith(holding = listOf(pets))
+        var outcome: Boolean? = null
+
+        vm.toggleAssetInAlbum(pets) { ok, _, _, _ -> outcome = ok }
+
+        assertEquals(true, outcome)
         assertTrue(vm.uiState.value.albumIdsContainingAsset.isEmpty())
         assertTrue(vm.uiState.value.albumIdsInFlight.isEmpty())
     }
