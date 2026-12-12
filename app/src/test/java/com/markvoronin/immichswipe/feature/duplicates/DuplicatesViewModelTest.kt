@@ -607,6 +607,24 @@ class DuplicatesViewModelTest {
     }
 
     @Test
+    fun `decisions made outside the duplicate clusters are not synced`() {
+        // Swiped in an album, still pending: shares the decision map but is not shown or counted here.
+        storedDecisions.value = listOf(
+            entity("album-photo", "DELETE").copy(albumId = "album1"),
+            entity("album-keep", "KEEP").copy(albumId = "album1")
+        )
+        val vm = createViewModel()
+        vm.toggleDecision("small")
+        vm.toggleDecision("small")            // DELETE
+
+        vm.syncDeletions()
+
+        coVerify { api.deleteAssets(match { it.ids == listOf("small") }) }
+        coVerify(exactly = 0) { swipeDecisionRepository.markAsSynced(match { "album-keep" in it }, any()) }
+        coVerify(exactly = 0) { swipeDecisionRepository.removeDecisions(match { "album-photo" in it }, any()) }
+    }
+
+    @Test
     fun `syncing only kept assets marks them synced without deleting`() {
         val vm = createViewModel()
         vm.toggleDecision("large")

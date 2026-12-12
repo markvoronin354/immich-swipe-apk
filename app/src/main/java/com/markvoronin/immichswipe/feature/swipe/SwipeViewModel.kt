@@ -935,7 +935,22 @@ class SwipeViewModel @Inject constructor(
     fun enterBulkMode(isDelete: Boolean) { _uiState.update { it.copy(isBulkDeleteMode = isDelete, isBulkKeepMode = !isDelete, bulkSelection = emptySet()) } }
     fun exitBulkMode() { _uiState.update { it.copy(isBulkDeleteMode = false, isBulkKeepMode = false, bulkSelection = emptySet()) } }
     fun setBulkSelection(ids: Set<String>, last: Int? = null) { _uiState.update { it.copy(bulkSelection = ids, bulkLastIndex = last) } }
-    fun onLocalDeleteIntentHandled() { _uiState.update { it.copy(localDeletePendingIntent = null) } }
+    // Android 10 asks for consent one file at a time: the files still to delete once the current dialog is accepted.
+    private var pendingLocalDeletes: List<android.net.Uri> = emptyList()
+
+    /** The system delete dialog closed; [confirmed] when the user accepted it. */
+    fun onLocalDeleteResult(confirmed: Boolean) {
+        _uiState.update { it.copy(localDeletePendingIntent = null) }
+        val remaining = pendingLocalDeletes
+        pendingLocalDeletes = emptyList()
+        if (!confirmed || remaining.isEmpty()) return
+        viewModelScope.launch {
+            val request = localMediaRepository.requestDeletion(remaining, trash = _uiState.value.trashLocalDeletion)
+                ?: return@launch
+            pendingLocalDeletes = request.remaining
+            _uiState.update { it.copy(localDeletePendingIntent = request.intent) }
+        }
+    }
     fun downloadAsset(asset: Asset) { _downloadRequestChannel.trySend(asset) }
     fun shareAsset(asset: Asset) { _shareRequestChannel.trySend(asset) }
     fun onMoveToAsset(index: Int) {
@@ -1065,14 +1080,19 @@ class SwipeViewModel @Inject constructor(
                 }
 
                 var pendingDeleteIntent: android.app.PendingIntent? = null
-                if (currentState.syncLocalDeletion && result.deletedAssets.isNotEmpty()) {
+                // Off on Android 9 and lower, even if the setting was turned on before this was enforced.
+                if (currentState.syncLocalDeletion && localMediaRepository.isDeletionSupported &&
+                    result.deletedAssets.isNotEmpty()
+                ) {
                     try {
                         val localUris = localMediaRepository.findLocalMediaUris(result.deletedAssets)
                         if (localUris.isNotEmpty()) {
-                            pendingDeleteIntent = localMediaRepository.createDeletePendingIntent(
+                            val request = localMediaRepository.requestDeletion(
                                 uris = localUris,
                                 trash = currentState.trashLocalDeletion
                             )
+                            pendingDeleteIntent = request?.intent
+                            pendingLocalDeletes = request?.remaining.orEmpty()
                         }
                     } catch (e: Exception) {
                         e.rethrowIfCancelled()

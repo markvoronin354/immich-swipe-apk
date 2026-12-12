@@ -53,21 +53,20 @@ class SessionRepository @Inject constructor(
     }
 
 
-    override val sessionConfig: Flow<SessionConfig?> = combine(
-        dataStore.getBaseUrl(),
-        dataStore.getApiKey(),
-        dataStore.getUserId()
-    ) { url, key, userId ->
-        if (url != null && key != null && userId != null) {
-            SessionConfig(url, key, userId)
-        } else {
-            null
-        }
-    }.map { config ->
+    // One snapshot of URL, key and user id, emitted only when the session itself changes. Reading them as
+    // separate flows re-emitted on every preference write and could pair one account's URL with another's key.
+    override val sessionConfig: Flow<SessionConfig?> = dataStore.getSession().map { stored ->
         // The account row holds the custom headers. Read it here, right after the session changes, instead of
         // waiting for the accounts flow to catch up with a login that has just saved both.
-        config?.copy(headers = CustomHeaders.parse(accountRepository.getAccount(config.userId)?.customHeaders))
-    }
+        stored?.let {
+            SessionConfig(
+                baseUrl = it.baseUrl,
+                apiKey = it.apiKey,
+                userId = it.userId,
+                headers = CustomHeaders.parse(accountRepository.getAccount(it.userId)?.customHeaders)
+            )
+        }
+    }.distinctUntilChanged()
 
 
     val playbackBehavior: Flow<PlaybackBehavior> = dataStore.getAudioFocusMode().map { modeString ->

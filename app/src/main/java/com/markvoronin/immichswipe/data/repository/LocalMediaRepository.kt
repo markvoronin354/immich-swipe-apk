@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.annotation.RequiresApi
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.core.util.rethrowIfCancelled
 import com.markvoronin.immichswipe.domain.model.Asset
@@ -14,15 +15,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.math.abs
 
 @Singleton
 class LocalMediaRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     /**
-     * Queries MediaStore for local media URIs matching the given list of Immich assets.
-     * Matches by DISPLAY_NAME (original file name) and optionally SIZE.
+     * Queries MediaStore for the local copies of the given Immich assets.
+     *
+     * A local file only matches when both its name and its exact size equal those of the same asset. Names
+     * alone repeat across cameras (IMG_0001.jpg), and these files get deleted, so assets whose size is
+     * unknown are never matched.
      */
     suspend fun findLocalMediaUris(assets: List<Asset>): List<Uri> = withContext(Dispatchers.IO) {
         if (assets.isEmpty()) return@withContext emptyList()
@@ -30,7 +33,7 @@ class LocalMediaRepository @Inject constructor(
         val matchedUris = mutableListOf<Uri>()
 
         // Map filenames to expected assets
-        val filenameToAssets = assets.mapNotNull { asset ->
+        val filenameToAssets = assets.filter { hasKnownSize(it) }.mapNotNull { asset ->
             asset.originalFileName?.let { name ->
                 val cleanName = name.substringAfterLast('/').substringAfterLast('\\')
                 cleanName to asset
@@ -72,17 +75,8 @@ class LocalMediaRepository @Inject constructor(
                             val size = cursor.getLong(sizeColumn)
 
                             val matchingAssets = filenameToAssets[name]
-                            if (matchingAssets != null) {
-                                // Match by size if available (allow 1MB tolerance)
-                                val sizeMatches = matchingAssets.any { asset ->
-                                    val assetSize = asset.exifInfo?.fileSizeInBytes
-                                    assetSize == null || assetSize == 0L || abs(assetSize - size) < 1024 * 1024
-                                }
-
-                                if (sizeMatches) {
-                                    val uri = ContentUris.withAppendedId(contentUri, id)
-                                    matchedUris.add(uri)
-                                }
+                            if (matchingAssets != null && isSameFile(matchingAssets, size)) {
+                                matchedUris.add(ContentUris.withAppendedId(contentUri, id))
                             }
                         }
                     }
@@ -101,49 +95,63 @@ class LocalMediaRepository @Inject constructor(
     }
 
     /**
-     * Generates a PendingIntent to delete or trash the given URIs on Android 10/11+,
-     * or performs direct deletion on legacy Android versions.
+     * Starts deleting [uris] from the device. Returns the system confirmation the user still has to accept,
+     * or null when there is nothing to confirm.
+     *
+     * Android 11+ asks once for all files, and moves them to the trash when [trash] is set.
+     * Android 10 has no batch request: files are deleted one by one until one needs consent. The returned
+     * request then carries the files still to delete, which the caller passes back here once the user agreed.
+     * Android 9 and lower are not supported (see [isDeletionSupported]): nothing is deleted there.
      */
-    fun createDeletePendingIntent(uris: List<Uri>, trash: Boolean): PendingIntent? {
-        if (uris.isEmpty()) return null
+    suspend fun requestDeletion(uris: List<Uri>, trash: Boolean): LocalDeleteRequest? = withContext(Dispatchers.IO) {
+        if (uris.isEmpty() || !isDeletionSupported) return@withContext null
 
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) { // API 30+ (Android 11+)
-                if (trash) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val intent = if (trash) {
                     MediaStore.createTrashRequest(context.contentResolver, uris, true)
                 } else {
                     MediaStore.createDeleteRequest(context.contentResolver, uris)
                 }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) { // API 29 (Android 10)
-                // createDeleteRequest only exists from API 30. On Android 10 the system asks for
-                // consent through a RecoverableSecurityException, whose action intent we hand back.
-                var consentIntent: PendingIntent? = null
-                for (uri in uris) {
-                    try {
-                        context.contentResolver.delete(uri, null, null)
-                    } catch (e: android.app.RecoverableSecurityException) {
-                        if (consentIntent == null) consentIntent = e.userAction.actionIntent
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        AppLogger.e("LocalMediaRepo", "Failed deletion for $uri: ${e.message}")
-                    }
-                }
-                consentIntent
-            } else { // Android 9 and lower
-                uris.forEach { uri ->
-                    try {
-                        context.contentResolver.delete(uri, null, null)
-                    } catch (e: Exception) {
-                        e.rethrowIfCancelled()
-                        AppLogger.e("LocalMediaRepo", "Failed legacy deletion for $uri: ${e.message}")
-                    }
-                }
-                null
+                LocalDeleteRequest(intent, remaining = emptyList())
+            } else {
+                deleteUntilConsentNeeded(uris)
             }
         } catch (e: Exception) {
             e.rethrowIfCancelled()
-            AppLogger.e("LocalMediaRepo", "Error creating delete PendingIntent: ${e.message}", e)
+            AppLogger.e("LocalMediaRepo", "Error requesting local deletion: ${e.message}", e)
             null
         }
     }
+
+    // Android 10: the system asks for consent per file through a RecoverableSecurityException.
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun deleteUntilConsentNeeded(uris: List<Uri>): LocalDeleteRequest? {
+        uris.forEachIndexed { index, uri ->
+            try {
+                context.contentResolver.delete(uri, null, null)
+            } catch (e: android.app.RecoverableSecurityException) {
+                // The consented file is retried too, so it stays in the remaining list.
+                return LocalDeleteRequest(e.userAction.actionIntent, remaining = uris.drop(index))
+            } catch (e: Exception) {
+                AppLogger.e("LocalMediaRepo", "Failed deletion for $uri: ${e.message}")
+            }
+        }
+        return null
+    }
+
+    /** Local deletion needs the system's consent dialogs, which exist from Android 10. */
+    val isDeletionSupported: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
+    internal companion object {
+        fun hasKnownSize(asset: Asset): Boolean = (asset.exifInfo?.fileSizeInBytes ?: 0L) > 0L
+
+        /** True when a local file of [localSize] bytes is one of [candidates], which share its name. */
+        fun isSameFile(candidates: List<Asset>, localSize: Long): Boolean =
+            candidates.any { hasKnownSize(it) && it.exifInfo?.fileSizeInBytes == localSize }
+    }
 }
+
+/** A system confirmation for deleting local files, and the files to retry once the user accepted it (Android 10). */
+class LocalDeleteRequest(val intent: PendingIntent, val remaining: List<Uri>)

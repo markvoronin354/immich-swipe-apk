@@ -350,8 +350,8 @@ fun SwipeScreen(
 
     val deleteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
-    ) { _ ->
-        viewModel.onLocalDeleteIntentHandled()
+    ) { result ->
+        viewModel.onLocalDeleteResult(confirmed = result.resultCode == android.app.Activity.RESULT_OK)
     }
 
     LaunchedEffect(uiState.localDeletePendingIntent) {
@@ -362,7 +362,7 @@ fun SwipeScreen(
                 )
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
-                viewModel.onLocalDeleteIntentHandled()
+                viewModel.onLocalDeleteResult(confirmed = false)
             }
         }
     }

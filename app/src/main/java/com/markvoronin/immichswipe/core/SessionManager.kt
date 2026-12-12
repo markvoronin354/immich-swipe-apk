@@ -121,6 +121,9 @@ class SessionManager @Inject constructor(
 
     @Synchronized
     fun initialize(config: SessionConfig) {
+        // Login and the saved-session observer both initialize the same session; rebuilding it would drop the
+        // HTTP client, the image cache and the connection status for nothing.
+        if (config == this.config && _api != null) return
         clearImageCache()
         this.config = config
         this._sessionConfig.value = config

@@ -11,6 +11,7 @@ import com.markvoronin.immichswipe.testutil.testSessionManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -459,6 +460,21 @@ class AuthViewModelTest {
         assertEquals("", vm.uiState.value.baseUrl)
         assertEquals("", vm.uiState.value.apiKey)
         assertEquals(listOf("https://a.example.com"), vm.uiState.value.savedServerUrls)
+    }
+
+    @Test
+    fun `a repeated logged-out emission keeps what is being typed`() {
+        val emissions = MutableSharedFlow<SessionConfig?>(replay = 1).apply { tryEmit(null) }
+        val repeatingStore = object : LoginSessionStore by store {
+            override val sessionConfig = emissions
+        }
+        vm = AuthViewModel(repeatingStore, checker, accounts, testSessionManager())
+        enter("https://photos.example.com")
+
+        emissions.tryEmit(null)
+
+        assertEquals("https://photos.example.com", vm.uiState.value.baseUrl)
+        assertEquals("key", vm.uiState.value.apiKey)
     }
 
     private fun http(code: Int) = HttpException(Response.error<Unit>(code, "".toResponseBody()))

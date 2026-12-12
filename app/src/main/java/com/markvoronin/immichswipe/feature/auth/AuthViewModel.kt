@@ -17,6 +17,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -40,11 +42,11 @@ class AuthViewModel @Inject constructor(
 
     private fun observeSessionReset() {
         viewModelScope.launch {
-            sessionRepository.sessionConfig.collect { config ->
-                if (config == null) {
-                    resetState()
-                }
-            }
+            // Reset only when a session ends, so a repeated "no session" emission never wipes what is being typed.
+            sessionRepository.sessionConfig
+                .map { it == null }
+                .distinctUntilChanged()
+                .collect { loggedOut -> if (loggedOut) resetState() }
         }
     }
 

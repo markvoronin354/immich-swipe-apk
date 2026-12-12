@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.markvoronin.immichswipe.core.SecretStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 
@@ -92,17 +93,26 @@ class SessionDataStore(private val context: Context) {
         }
     }
 
-    fun getBaseUrl(): Flow<String?> {
-        return context.dataStore.data.map { it[KEY_BASE_URL] }
-    }
+    /**
+     * URL, API key and user id read from one snapshot, so they always belong to the same account.
+     * Emits only when one of them changes, not on every preference write; null when any is missing.
+     */
+    fun getSession(): Flow<StoredSession?> = context.dataStore.data
+        .map { prefs ->
+            val url = prefs[KEY_BASE_URL]
+            val key = prefs[KEY_API_KEY]
+            val userId = prefs[KEY_USER_ID]
+            if (url != null && key != null && userId != null) Triple(url, key, userId) else null
+        }
+        .distinctUntilChanged()
+        // Decrypt only after the filter, so unrelated writes never touch the Keystore.
+        .map { stored ->
+            stored?.let { (url, encryptedKey, userId) ->
+                SecretStore.default.decrypt(encryptedKey)?.let { StoredSession(url, it, userId) }
+            }
+        }
 
-    fun getApiKey(): Flow<String?> {
-        return context.dataStore.data.map { prefs -> prefs[KEY_API_KEY]?.let { SecretStore.default.decrypt(it) } }
-    }
-
-    fun getUserId(): Flow<String?> {
-        return context.dataStore.data.map { it[KEY_USER_ID] }
-    }
+    data class StoredSession(val baseUrl: String, val apiKey: String, val userId: String)
 
     suspend fun encryptStoredApiKeyIfNeeded() {
         context.dataStore.edit { prefs ->
@@ -460,7 +470,12 @@ class SessionDataStore(private val context: Context) {
     fun getReminderCustomMaxDays(): Flow<Long> = context.dataStore.data.map { it[KEY_REMINDER_CUSTOM_MAX_DAYS] ?: 7L }
     suspend fun saveReminderCustomMaxDays(days: Long) { context.dataStore.edit { it[KEY_REMINDER_CUSTOM_MAX_DAYS] = days } }
 
+    /** Logs out: removes only the active session. App settings and saved server URLs are kept. */
     suspend fun clearSession() {
-        context.dataStore.edit { it.clear() }
+        context.dataStore.edit {
+            it.remove(KEY_BASE_URL)
+            it.remove(KEY_API_KEY)
+            it.remove(KEY_USER_ID)
+        }
     }
 }

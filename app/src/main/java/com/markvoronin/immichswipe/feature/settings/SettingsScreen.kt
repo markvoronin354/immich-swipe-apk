@@ -358,34 +358,37 @@ fun SettingsScreen(
                     onClick = { viewModel.setShowActionButtonsDialog(true) }
                 )
 
-                SettingsItemGap()
+                // Deleting local copies needs the system's consent dialogs, which only exist from Android 10.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    SettingsItemGap()
 
-                SettingsToggleItem(
-                    title = stringResource(R.string.settings_sync_local_deletion_label),
-                    subtitle = stringResource(R.string.settings_sync_local_deletion_desc),
-                    checked = uiState.syncLocalDeletion,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                arrayOf(
-                                    Manifest.permission.READ_MEDIA_IMAGES,
-                                    Manifest.permission.READ_MEDIA_VIDEO,
-                                    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-                                )
-                            } else if (Build.VERSION.SDK_INT >= 33) {
-                                arrayOf(
-                                    Manifest.permission.READ_MEDIA_IMAGES,
-                                    Manifest.permission.READ_MEDIA_VIDEO
-                                )
-                            } else {
-                                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+                    SettingsToggleItem(
+                        title = stringResource(R.string.settings_sync_local_deletion_label),
+                        subtitle = stringResource(R.string.settings_sync_local_deletion_desc),
+                        checked = uiState.syncLocalDeletion,
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                val perms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                    arrayOf(
+                                        Manifest.permission.READ_MEDIA_IMAGES,
+                                        Manifest.permission.READ_MEDIA_VIDEO,
+                                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                                    )
+                                } else if (Build.VERSION.SDK_INT >= 33) {
+                                    arrayOf(
+                                        Manifest.permission.READ_MEDIA_IMAGES,
+                                        Manifest.permission.READ_MEDIA_VIDEO
+                                    )
+                                } else {
+                                    arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+                                }
+                                permissionLauncher.launch(perms)
                             }
-                            permissionLauncher.launch(perms)
-                        }
-                        viewModel.setSyncLocalDeletion(checked)
-                    },
-                    icon = Icons.Default.PhonelinkErase
-                )
+                            viewModel.setSyncLocalDeletion(checked)
+                        },
+                        icon = Icons.Default.PhonelinkErase
+                    )
+                }
 
                 SettingsItemGap()
 

@@ -332,8 +332,10 @@ class DuplicatesViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncing = true) }
             try {
-                // Get all asset IDs marked for deletion and keep
-                val currentDecisions = _uiState.value.decisions
+                // The decision map holds every decision of the user, including ones made in albums. Only the
+                // assets shown here are synced, matching what the confirmation dialog counted.
+                val clusterAssetIds = _uiState.value.clusters.flatMap { cluster -> cluster.assets.map { it.id } }.toSet()
+                val currentDecisions = _uiState.value.decisions.filterKeys { it in clusterAssetIds }
                 val toDeleteSet = currentDecisions.filter { it.value == DuplicateDecision.DELETE }.keys.toSet()
                 val toKeepSet = currentDecisions.filter { it.value == DuplicateDecision.KEEP }.keys.toSet()
 

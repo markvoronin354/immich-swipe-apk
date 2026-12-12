@@ -18,6 +18,7 @@ import com.markvoronin.immichswipe.data.local.entity.SwipeDecisionEntity
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
 import com.markvoronin.immichswipe.data.repository.AssetBatch
 import com.markvoronin.immichswipe.data.repository.AssetRepository
+import com.markvoronin.immichswipe.data.repository.LocalDeleteRequest
 import com.markvoronin.immichswipe.data.repository.LocalMediaRepository
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
@@ -1378,8 +1379,9 @@ class SwipeViewModelTest {
     fun `deleted assets are also removed from the device when that is enabled`() {
         val uris = listOf(mockk<Uri>())
         val intent = mockk<PendingIntent>()
+        every { localMediaRepository.isDeletionSupported } returns true
         coEvery { localMediaRepository.findLocalMediaUris(listOf(a1)) } returns uris
-        every { localMediaRepository.createDeletePendingIntent(uris, trash = false) } returns intent
+        coEvery { localMediaRepository.requestDeletion(uris, trash = false) } returns LocalDeleteRequest(intent, emptyList())
         val vm = openAlbum()
         swipeSettings.value = settings(syncLocalDeletion = true, trashLocalDeletion = false)
         vm.onSwipe(SwipeDecision.DELETE)
@@ -1388,8 +1390,51 @@ class SwipeViewModelTest {
         vm.applyChanges()
 
         assertSame(intent, vm.uiState.value.localDeletePendingIntent)
-        vm.onLocalDeleteIntentHandled()
+        vm.onLocalDeleteResult(confirmed = true)
         assertNull(vm.uiState.value.localDeletePendingIntent)
+    }
+
+    @Test
+    fun `local deletion is skipped where the device does not support it`() {
+        every { localMediaRepository.isDeletionSupported } returns false
+        val vm = openAlbum()
+        swipeSettings.value = settings(syncLocalDeletion = true)
+        vm.onSwipe(SwipeDecision.DELETE)
+        stubApply(applyResult(toDelete = listOf("a1"), deletedAssets = listOf(a1)))
+
+        vm.applyChanges()
+
+        coVerify(exactly = 0) { localMediaRepository.findLocalMediaUris(any()) }
+        assertNull(vm.uiState.value.localDeletePendingIntent)
+    }
+
+    @Test
+    fun `accepting a per-file consent continues with the remaining files`() {
+        val first = mockk<Uri>()
+        val second = mockk<Uri>()
+        val firstIntent = mockk<PendingIntent>()
+        val secondIntent = mockk<PendingIntent>()
+        every { localMediaRepository.isDeletionSupported } returns true
+        coEvery { localMediaRepository.findLocalMediaUris(any()) } returns listOf(first, second)
+        coEvery { localMediaRepository.requestDeletion(listOf(first, second), any()) } returns
+            LocalDeleteRequest(firstIntent, listOf(first, second))
+        val vm = openAlbum()
+        swipeSettings.value = settings(syncLocalDeletion = true)
+        vm.onSwipe(SwipeDecision.DELETE)
+        stubApply(applyResult(toDelete = listOf("a1"), deletedAssets = listOf(a1)))
+        vm.applyChanges()
+        assertSame(firstIntent, vm.uiState.value.localDeletePendingIntent)
+
+        // Accepting retries every remaining file; here the second one then needs its own consent.
+        coEvery { localMediaRepository.requestDeletion(listOf(first, second), any()) } returns
+            LocalDeleteRequest(secondIntent, listOf(second))
+        vm.onLocalDeleteResult(confirmed = true)
+        assertSame(secondIntent, vm.uiState.value.localDeletePendingIntent)
+
+        // Declining stops: nothing more is asked.
+        vm.onLocalDeleteResult(confirmed = false)
+        assertNull(vm.uiState.value.localDeletePendingIntent)
+        coVerify(exactly = 0) { localMediaRepository.requestDeletion(listOf(second), any()) }
     }
 
     @Test
