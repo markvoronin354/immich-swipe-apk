@@ -19,26 +19,28 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,15 +59,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -88,8 +94,12 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-private val NamedFaceColor = Color(0xFF4CAF50)
-private val UnnamedFaceColor = Color(0xFFFFC107)
+private val PhotoCornerRadius = 16.dp
+
+// Share of the window a tall photo may take, so the panel under it stays visible.
+private const val MaxPhotoHeightFraction = 0.55f
+
+private const val DisabledAlpha = 0.38f
 
 // A drag has to cover this much of the picture, both ways, to count as drawing a face rather than a tap.
 private const val MinDrawnFaceFraction = 0.03f
@@ -134,31 +144,28 @@ fun PeopleDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            modifier = Modifier.fillMaxWidth(0.92f),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 10.dp
         ) {
-            Column(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-                PeopleHeader(
-                    addMode = addMode,
-                    // Not while loading: a face drawn then would miss the existing faces' pixel space.
-                    enabled = isCurrent && !state.isBusy && !state.isLoading,
-                    onClose = onDismiss,
-                    onToggleAddMode = {
-                        addMode = !addMode
-                        viewModel.selectFace(null)
-                    }
-                )
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp)
+            ) {
+                PeopleHeader(onClose = onDismiss)
 
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val containerRatio = maxWidth / maxHeight
-                    val photoWidth = if (aspectRatio > containerRatio) maxWidth else maxHeight * aspectRatio
-                    val photoHeight = if (aspectRatio > containerRatio) maxWidth / aspectRatio else maxHeight
+                Spacer(Modifier.height(12.dp))
+
+                // Tall photos are capped so the panel below stays on screen.
+                val maxPhotoHeight = with(LocalDensity.current) {
+                    (LocalWindowInfo.current.containerSize.height * MaxPhotoHeightFraction).toDp()
+                }
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val frameHeight = minOf(maxWidth / aspectRatio, maxPhotoHeight)
+                    val photoWidth = minOf(maxWidth, frameHeight * aspectRatio)
+                    val photoHeight = photoWidth / aspectRatio
 
                     val context = LocalContext.current
                     val request = remember(assetId, baseUrl) {
@@ -173,53 +180,76 @@ fun PeopleDialog(
 
                     Box(
                         modifier = Modifier
-                            .size(photoWidth, photoHeight)
-                            .onSizeChanged { photoPx = it }
+                            .fillMaxWidth()
+                            .height(frameHeight)
+                            .clip(RoundedCornerShape(PhotoCornerRadius))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        contentAlignment = Alignment.Center
                     ) {
-                        AsyncImage(
-                            model = request,
-                            contentDescription = null,
-                            contentScale = ContentScale.FillBounds,
-                            modifier = Modifier.fillMaxSize(),
-                            onSuccess = { success ->
-                                val size = success.painter.intrinsicSize
-                                if (size.width > 0f && size.height > 0f) {
-                                    imageSizePx = IntSize(size.width.toInt(), size.height.toInt())
+                        Box(
+                            modifier = Modifier
+                                .size(photoWidth, photoHeight)
+                                .onSizeChanged { photoPx = it }
+                        ) {
+                            AsyncImage(
+                                model = request,
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize(),
+                                onSuccess = { success ->
+                                    val size = success.painter.intrinsicSize
+                                    if (size.width > 0f && size.height > 0f) {
+                                        imageSizePx = IntSize(size.width.toInt(), size.height.toInt())
+                                    }
                                 }
+                            )
+    
+                            faces.forEach { face ->
+                                FaceBox(
+                                    face = face,
+                                    photoWidth = photoWidth,
+                                    photoHeight = photoHeight,
+                                    selected = face.id == state.selectedFaceId,
+                                    clickable = !addMode,
+                                    onClick = { viewModel.selectFace(face.id) }
+                                )
                             }
-                        )
-
-                        faces.forEach { face ->
-                            FaceBox(
-                                face = face,
-                                photoWidth = photoWidth,
-                                photoHeight = photoHeight,
-                                selected = face.id == state.selectedFaceId,
-                                clickable = !addMode,
-                                onClick = { viewModel.selectFace(face.id) }
-                            )
-                        }
-
-                        if (addMode) {
-                            DrawFaceOverlay(
-                                photoSizePx = photoPx,
-                                onBoxDrawn = { box ->
-                                    val (width, height) = facesPictureSize(state.faces, imageSizePx, aspectRatio)
-                                    pickerTarget = PickerTarget.NewFace(box, width, height)
-                                }
-                            )
-                        }
-
-                        if (!isCurrent || state.isLoading || state.isBusy) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.25f)),
-                                contentAlignment = Alignment.Center
-                            ) { SolidShapeLoadingIndicator(size = 40.dp, color = Color.White) }
+    
+                            if (addMode) {
+                                DrawFaceOverlay(
+                                    photoSizePx = photoPx,
+                                    onBoxDrawn = { box ->
+                                        val (width, height) = facesPictureSize(state.faces, imageSizePx, aspectRatio)
+                                        pickerTarget = PickerTarget.NewFace(box, width, height)
+                                    }
+                                )
+                            }
+    
+                            if (!isCurrent || state.isLoading || state.isBusy) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.25f)),
+                                    contentAlignment = Alignment.Center
+                                ) { SolidShapeLoadingIndicator(size = 40.dp, color = Color.White) }
+                            }
                         }
                     }
                 }
+
+                Spacer(Modifier.height(12.dp))
+
+                AddFaceButton(
+                    addMode = addMode,
+                    // Not while loading: a face drawn then would miss the existing faces' pixel space.
+                    enabled = isCurrent && !state.isBusy && !state.isLoading,
+                    onClick = {
+                        addMode = !addMode
+                        viewModel.selectFace(null)
+                    }
+                )
+
+                Spacer(Modifier.height(12.dp))
 
                 PeopleBottomPanel(
                     state = state,
@@ -297,32 +327,100 @@ private fun facesPictureSize(faces: List<AssetFace>, loaded: IntSize, aspectRati
     return (height * aspectRatio).toInt().coerceAtLeast(1) to height
 }
 
+/** Close on the left and a centred icon and title, like the add-to-album dialog. */
 @Composable
-private fun PeopleHeader(
-    addMode: Boolean,
-    enabled: Boolean,
-    onClose: () -> Unit,
-    onToggleAddMode: () -> Unit
-) {
+private fun PeopleHeader(onClose: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onClose) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
+        IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(R.string.common_close),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(26.dp)
+            )
         }
-        Text(
-            text = stringResource(R.string.people_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
             modifier = Modifier.weight(1f)
-        )
-        FilledTonalIconButton(onClick = onToggleAddMode, enabled = enabled) {
+        ) {
+            Icon(
+                imageVector = Icons.Default.Face,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.people_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Spacer(Modifier.size(44.dp))
+    }
+}
+
+/** Pill that turns face drawing on and off; filled while drawing so the mode is obvious. */
+@Composable
+private fun AddFaceButton(addMode: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = if (addMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (addMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else DisabledAlpha)
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Icon(
                 imageVector = if (addMode) Icons.Default.Check else Icons.Default.PersonAdd,
-                contentDescription = stringResource(R.string.people_add_face)
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(if (addMode) R.string.people_add_face_done else R.string.people_add_face),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+/** A soft tonal note for hints and empty states, rounded like the album tiles. */
+@Composable
+private fun PeopleNote(icon: ImageVector, text: String) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -341,31 +439,37 @@ private fun PeopleBottomPanel(
     onDelete: () -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         state.error?.takeIf { isCurrent }?.let { error ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = error.missingPermission
-                        ?.let { stringResource(R.string.people_error_permission, it) }
-                        ?: stringResource(R.string.people_error),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = onClearError) { Text(stringResource(R.string.common_close)) }
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = error.missingPermission
+                            ?.let { stringResource(R.string.people_error_permission, it) }
+                            ?: stringResource(R.string.people_error),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onClearError) {
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
+                    }
+                }
             }
         }
 
         val selected = state.selectedFace.takeIf { isCurrent }
         when {
-            addMode -> Text(
-                text = stringResource(R.string.people_add_face_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            addMode -> PeopleNote(icon = Icons.Default.Draw, text = stringResource(R.string.people_add_face_hint))
 
             selected != null -> SelectedFacePanel(
                 face = selected,
@@ -376,11 +480,8 @@ private fun PeopleBottomPanel(
                 onDelete = onDelete
             )
 
-            isCurrent && state.faces.isEmpty() && !state.isLoading -> Text(
-                text = stringResource(R.string.people_no_faces),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            isCurrent && state.faces.isEmpty() && !state.isLoading ->
+                PeopleNote(icon = Icons.Outlined.Info, text = stringResource(R.string.people_no_faces))
 
             else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(if (isCurrent) state.faces else emptyList(), key = { it.id }) { face ->
@@ -403,9 +504,10 @@ private fun FaceBox(
     val name = face.person?.name?.takeIf { it.isNotBlank() }
     val color = when {
         selected -> MaterialTheme.colorScheme.primary
-        name != null -> NamedFaceColor
-        else -> UnnamedFaceColor
+        name != null -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.outline
     }
+    val labelTextColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiary
     val x = photoWidth * face.left
     val y = photoHeight * face.top
     val width = photoWidth * (face.right - face.left)
@@ -421,7 +523,7 @@ private fun FaceBox(
     if (name != null) {
         Text(
             text = name,
-            color = Color.White,
+            color = labelTextColor,
             fontSize = 11.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

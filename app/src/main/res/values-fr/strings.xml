@@ -549,7 +549,8 @@
     <string name="people_title">Personnes</string>
     <string name="people_add_face">Ajouter un visage</string>
     <string name="people_add_face_hint">Faites glisser sur la photo pour dessiner un cadre autour d\'un visage.</string>
-    <string name="people_no_faces">Aucun visage détecté. Utilisez le bouton d\'ajout pour en dessiner un.</string>
+    <string name="people_add_face_done">Terminé</string>
+    <string name="people_no_faces">Aucun visage détecté. Touchez « Ajouter un visage » pour en dessiner un.</string>
     <string name="people_unnamed">Sans nom</string>
     <string name="people_assign">Attribuer une personne</string>
     <string name="people_rename">Nom</string>

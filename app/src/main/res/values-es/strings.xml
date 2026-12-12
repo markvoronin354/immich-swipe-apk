@@ -548,7 +548,8 @@
     <string name="people_title">Personas</string>
     <string name="people_add_face">Añadir un rostro</string>
     <string name="people_add_face_hint">Arrastra sobre la foto para dibujar un recuadro alrededor de un rostro.</string>
-    <string name="people_no_faces">No se detectaron rostros. Usa el botón de añadir para dibujar uno.</string>
+    <string name="people_add_face_done">Listo</string>
+    <string name="people_no_faces">No se detectaron rostros. Toca \"Añadir un rostro\" para dibujar uno.</string>
     <string name="people_unnamed">Sin nombre</string>
     <string name="people_assign">Asignar persona</string>
     <string name="people_rename">Nombre</string>

@@ -539,7 +539,8 @@
     <string name="people_title">People</string>
     <string name="people_add_face">Add a face</string>
     <string name="people_add_face_hint">Drag on the photo to draw a box around a face.</string>
-    <string name="people_no_faces">No faces detected. Use the add button to draw one.</string>
+    <string name="people_add_face_done">Done</string>
+    <string name="people_no_faces">No faces detected. Tap \"Add a face\" to draw one.</string>
     <string name="people_unnamed">Unnamed</string>
     <string name="people_assign">Assign person</string>
     <string name="people_rename">Name</string>
