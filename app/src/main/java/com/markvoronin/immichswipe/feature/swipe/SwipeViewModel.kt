@@ -250,6 +250,8 @@ class SwipeViewModel @Inject constructor(
             shareButtonPosition = pos.share,
             showFullSizeButton = vis.fullSize,
             fullSizeButtonPosition = pos.fullSize,
+            showPeopleButton = vis.people,
+            peopleButtonPosition = pos.people,
             showSwipeButtons = vis.swipeButtons,
             autoNextOnFav = behavior.autoNextOnFavorite,
             showArchiveButton = vis.archive,
@@ -752,6 +754,14 @@ class SwipeViewModel @Inject constructor(
 
     fun dismissRatingDialog() {
         _uiState.update { it.copy(showRatingDialog = false) }
+    }
+
+    fun openPeopleDialog() {
+        _uiState.update { it.copy(showPeopleDialog = true) }
+    }
+
+    fun dismissPeopleDialog() {
+        _uiState.update { it.copy(showPeopleDialog = false) }
     }
 
     // onResult gets the permission the API key lacks when the server refused the request for that.

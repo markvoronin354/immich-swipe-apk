@@ -141,6 +141,7 @@ fun SwipeCardDeck(
                             shareButtonPosition = uiState.shareButtonPosition,
                             infoButtonPosition = uiState.infoButtonPosition,
                             fullSizeButtonPosition = uiState.fullSizeButtonPosition,
+                            peopleButtonPosition = uiState.peopleButtonPosition,
                             buttonStackOrientation = uiState.buttonStackOrientation,
                             buttonStackStyle = uiState.buttonStackStyle,
                             showFullscreenButton = uiState.showFullscreenButton,
@@ -153,6 +154,7 @@ fun SwipeCardDeck(
                             showShareButton = uiState.showShareButton,
                             showInfoButton = uiState.showInfoButton,
                             showFullSizeButton = uiState.showFullSizeButton,
+                            showPeopleButton = uiState.showPeopleButton,
                             tapToSwipeEnabled = uiState.tapToSwipeEnabled,
                             swipeLeftAction = uiState.swipeLeftAction,
                             swipeRightAction = uiState.swipeRightAction,
@@ -198,6 +200,7 @@ fun SwipeCardDeck(
                                     Toast.makeText(context, ratingResultMessage(success, stars, missingPermission), Toast.LENGTH_SHORT).show()
                                 }
                             },
+                            onEditPeople = { viewModel.openPeopleDialog() },
                             onSwipeOffsetChanged = { offset ->
                                 if (!isNextCard) {
                                     topCardOffsetX = offset

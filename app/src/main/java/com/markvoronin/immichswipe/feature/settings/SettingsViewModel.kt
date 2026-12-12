@@ -143,6 +143,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            sessionRepository.peopleButtonPosition.collect { pos ->
+                _uiState.value = _uiState.value.copy(peopleButtonPosition = pos)
+            }
+        }
+        viewModelScope.launch {
             sessionRepository.fullSizeButtonPosition.collect { pos ->
                 _uiState.value = _uiState.value.copy(fullSizeButtonPosition = pos)
             }
@@ -190,6 +195,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.showInfoButton.collect { show ->
                 _uiState.value = _uiState.value.copy(showInfoButton = show)
+            }
+        }
+        viewModelScope.launch {
+            sessionRepository.showPeopleButton.collect { show ->
+                _uiState.value = _uiState.value.copy(showPeopleButton = show)
             }
         }
         viewModelScope.launch {
@@ -429,6 +439,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setPeopleButtonPosition(pos: IconPosition) {
+        viewModelScope.launch {
+            sessionRepository.savePeopleButtonPosition(pos)
+        }
+    }
+
     fun setFullSizeButtonPosition(pos: IconPosition) {
         viewModelScope.launch {
             sessionRepository.saveFullSizeButtonPosition(pos)
@@ -461,6 +477,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setShowInfoButton(show: Boolean) {
         viewModelScope.launch { sessionRepository.saveShowInfoButton(show) }
+    }
+
+    fun setShowPeopleButton(show: Boolean) {
+        viewModelScope.launch { sessionRepository.saveShowPeopleButton(show) }
     }
 
     fun setShowFullSizeButton(show: Boolean) {
