@@ -1,5 +1,7 @@
 package com.markvoronin.immichswipe.domain.usecase
 
+import com.markvoronin.immichswipe.data.api.AssetEditsResponse
+import com.markvoronin.immichswipe.data.api.EditAssetRequest
 import com.markvoronin.immichswipe.data.api.ImmichApi
 import com.markvoronin.immichswipe.data.api.UpdateAssetsRequest
 import com.markvoronin.immichswipe.data.local.dao.AlbumAssetDao
@@ -46,6 +48,7 @@ class ApplySwipeDecisionsUseCaseTest {
             val fakeApi = fake<ImmichApi>(api) { name, _ ->
                 when (name) {
                     in failingApi -> throw apiError(name)
+                    "getAssetEdits" -> AssetEditsResponse(edits = emptyList())
                     else -> Unit
                 }
             }
@@ -63,6 +66,10 @@ class ApplySwipeDecisionsUseCaseTest {
 
         fun apiCalls(name: String) = api.filter { it.name == name }
         fun daoCalls(name: String) = decisionDao.filter { it.name == name }
+
+        /** The rotation last stored locally for each asset. */
+        fun storedRotations() = albumAssetDao.filter { it.name == "updateRotation" }
+            .associate { it.args[0] as String to it.args[2] as Int }
     }
 
     private fun asset(id: String) = Asset(id = id, ownerId = "u", fileCreatedAt = "", type = "IMAGE")
@@ -71,6 +78,7 @@ class ApplySwipeDecisionsUseCaseTest {
         env: Env,
         decisions: Map<String, SwipeDecision>,
         favorites: Map<String, Boolean> = emptyMap(),
+        rotations: Map<String, Int> = emptyMap(),
         assets: List<Asset> = decisions.keys.map(::asset),
         unsyncedIds: List<String> = decisions.keys.toList()
     ) = runBlocking {
@@ -79,9 +87,8 @@ class ApplySwipeDecisionsUseCaseTest {
             userId = "u",
             currentAssets = assets,
             decisions = decisions,
-            localRotations = emptyMap(),
+            localRotations = rotations,
             localFavorites = favorites,
-            assetsEditedThisSession = emptySet(),
             deletedCount = decisions.values.count { it == SwipeDecision.DELETE },
             deletedSize = 1000L,
             lockedCount = decisions.values.count { it == SwipeDecision.LOCK }
@@ -244,5 +251,71 @@ class ApplySwipeDecisionsUseCaseTest {
         assertEquals(listOf("del"), result.toDelete)
         assertEquals(1, env.apiCalls("deleteAssets").size)
         assertEquals(1, env.history().deletedCount)
+    }
+
+    @Test
+    fun `a synced rotation is reset locally so the server image is not turned twice`() {
+        val env = Env()
+        val result = apply(env, mapOf("keep" to SwipeDecision.KEEP), rotations = mapOf("keep" to 90))
+
+        assertFalse(result.hasFailures)
+        val sent = env.apiCalls("editAsset").single()
+        assertEquals("keep", sent.args[0])
+        assertEquals(mapOf("angle" to 90), (sent.args[1] as EditAssetRequest).edits.single().parameters)
+        assertEquals(setOf("keep"), result.syncedRotationIds)
+        assertEquals(mapOf("keep" to 0), env.storedRotations())
+    }
+
+    @Test
+    fun `assets being deleted or locked are not rotated`() {
+        val env = Env()
+        val result = apply(
+            env,
+            mapOf("del" to SwipeDecision.DELETE, "lock" to SwipeDecision.LOCK),
+            rotations = mapOf("del" to 90, "lock" to 180)
+        )
+
+        assertTrue(env.apiCalls("getAssetEdits").isEmpty())
+        assertTrue(env.apiCalls("editAsset").isEmpty())
+        assertTrue(result.syncedRotationIds.isEmpty())
+    }
+
+    @Test
+    fun `a failed rotation stays pending and is reported for that asset`() {
+        val env = Env(failingApi = setOf("editAsset"))
+        val result = apply(env, mapOf("keep" to SwipeDecision.KEEP), rotations = mapOf("keep" to 90))
+
+        assertEquals(setOf(SyncStep.ROTATION), result.failedSteps)
+        assertEquals(setOf("keep"), result.failedRotationIds)
+        assertTrue(result.syncedRotationIds.isEmpty())
+        assertEquals(mapOf("keep" to 90), env.storedRotations())
+    }
+
+    @Test
+    fun `a server without the edits API keeps rotations on the device without a failure`() {
+        val env = Env(
+            failingApi = setOf("getAssetEdits"),
+            apiError = { HttpException(Response.error<Unit>(404, "".toResponseBody())) }
+        )
+        val result = apply(
+            env,
+            mapOf("a" to SwipeDecision.KEEP, "b" to SwipeDecision.KEEP),
+            rotations = mapOf("a" to 90, "b" to 270)
+        )
+
+        assertFalse(result.hasFailures)
+        assertTrue(result.syncedRotationIds.isEmpty())
+        assertEquals(mapOf("a" to 90, "b" to 270), env.storedRotations())
+        assertEquals("stops asking once the server said no", 1, env.apiCalls("getAssetEdits").size)
+    }
+
+    @Test
+    fun `a rotation turned all the way round sends nothing and is cleared`() {
+        val env = Env()
+        val result = apply(env, mapOf("keep" to SwipeDecision.KEEP), rotations = mapOf("keep" to 0))
+
+        assertTrue(env.apiCalls("getAssetEdits").isEmpty())
+        assertEquals(setOf("keep"), result.syncedRotationIds)
+        assertEquals(mapOf("keep" to 0), env.storedRotations())
     }
 }

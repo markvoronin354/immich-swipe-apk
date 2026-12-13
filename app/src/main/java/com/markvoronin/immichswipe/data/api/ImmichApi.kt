@@ -6,6 +6,7 @@ import com.markvoronin.immichswipe.domain.model.ServerVersion
 import com.markvoronin.immichswipe.domain.model.User
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
 import retrofit2.http.POST
@@ -76,16 +77,28 @@ interface ImmichApi {
         @Body request: UpdateAssetRequest
     )
 
+    @GET("api/assets/{id}/edits")
+    suspend fun getAssetEdits(@Path("id") assetId: String): AssetEditsResponse
+
+    /** Replaces all edits. The list must hold at least one edit; use [removeAssetEdits] to clear them. */
     @PUT("api/assets/{id}/edits")
     suspend fun editAsset(
         @Path("id") assetId: String,
         @Body request: EditAssetRequest
     )
+
+    @DELETE("api/assets/{id}/edits")
+    suspend fun removeAssetEdits(@Path("id") assetId: String)
 }
 
 
 data class EditAssetRequest(
     val edits: List<AssetEditActionItem>
+)
+
+data class AssetEditsResponse(
+    val assetId: String? = null,
+    val edits: List<AssetEditActionItem>? = null
 )
 
 data class AssetEditActionItem(
@@ -94,7 +107,7 @@ data class AssetEditActionItem(
 )
 
 enum class AssetEditAction {
-    crop, rotate,
+    crop, rotate, mirror,
 }
 
 

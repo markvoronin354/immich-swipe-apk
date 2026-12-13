@@ -21,7 +21,6 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         decisions: Map<String, SwipeDecision>,
         localRotations: Map<String, Int>,
         localFavorites: Map<String, Boolean>,
-        assetsEditedThisSession: Set<String>,
         deletedCount: Int,
         deletedSize: Long,
         lockedCount: Int
@@ -107,12 +106,35 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
             swipeDecisionRepository.markAsSynced(toMarkSynced, userId)
         }
 
-        // 2b. Persist rotation changes locally and sync to Immich server
+        // 2b. Send pending rotations. Assets being deleted or locked are skipped: they leave the deck.
+        // Once the server has a rotation its image shows it, so the local one goes back to 0; otherwise
+        // the picture would be turned twice.
+        val leaving = toDelete.toHashSet().apply { addAll(toLock) }
+        val syncedRotations = HashSet<String>()
+        val failedRotations = HashSet<String>()
+        var editsSupported = true
         localRotations.forEach { (assetId, rot) ->
+            if (assetId in leaving) return@forEach
+            if (AssetRepository.normalizeRotation(rot) == 0) {
+                // Turned all the way round: nothing to send.
+                bestEffortLocal("reset rotation") { assetRepository.updateAssetRotation(assetId, userId, 0) }
+                syncedRotations += assetId
+                return@forEach
+            }
+            // Saved first, so the rotation survives a failed or unsupported sync.
             assetRepository.updateAssetRotation(assetId, userId, rot)
-            if (rot != 0 || assetsEditedThisSession.contains(assetId)) {
-                step(SyncStep.ROTATION, emptyList()) {
-                    assetRepository.syncAssetRotationToServer(assetId, rot)
+            if (!editsSupported) return@forEach
+            var outcome: AssetRepository.RotationSync? = null
+            val ok = step(SyncStep.ROTATION, listOf(assetId)) {
+                outcome = assetRepository.syncAssetRotationToServer(assetId, rot)
+            }
+            when {
+                !ok -> failedRotations += assetId
+                // Servers older than 2.5.0 can't store rotations: keep it on this device, not a failure.
+                outcome == AssetRepository.RotationSync.UNSUPPORTED -> editsSupported = false
+                else -> {
+                    bestEffortLocal("reset rotation") { assetRepository.updateAssetRotation(assetId, userId, 0) }
+                    syncedRotations += assetId
                 }
             }
         }
@@ -155,6 +177,8 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
             deletedAssets = deletedAssets,
             failedSteps = failedSteps,
             failedFavoriteIds = failedFavorites,
+            syncedRotationIds = syncedRotations,
+            failedRotationIds = failedRotations,
             permissionDenied = permissionDenied
         )
     }
@@ -167,6 +191,9 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         val deletedAssets: List<Asset> = emptyList(),
         val failedSteps: Set<SyncStep> = emptySet(),
         val failedFavoriteIds: Set<String> = emptySet(),
+        /** Rotations the server now has (or that turned back to none): drop them from the screen's pending ones. */
+        val syncedRotationIds: Set<String> = emptySet(),
+        val failedRotationIds: Set<String> = emptySet(),
         val permissionDenied: Boolean = false
     ) {
         val hasFailures: Boolean get() = failedSteps.isNotEmpty()

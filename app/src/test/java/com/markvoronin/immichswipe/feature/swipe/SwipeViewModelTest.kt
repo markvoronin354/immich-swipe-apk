@@ -1268,7 +1268,7 @@ class SwipeViewModelTest {
 
     private fun stubApply(result: ApplyResult) = slot<Map<String, SwipeDecision>>().also { decisions ->
         coEvery {
-            applyUseCase(any(), any(), capture(decisions), any(), any(), any(), any(), any(), any())
+            applyUseCase(any(), any(), capture(decisions), any(), any(), any(), any(), any())
         } returns result
     }
 
@@ -1302,6 +1302,22 @@ class SwipeViewModelTest {
 
         dispatcher.scheduler.advanceTimeBy(2_001)
         assertFalse(vm.uiState.value.showSuccessAnimation)
+    }
+
+    @Test
+    fun `a synced rotation is no longer added on top of the server image`() {
+        val vm = openAlbum()
+        val rotated = vm.uiState.value.currentAsset!!.id
+        vm.rotateCurrentAsset()
+        assertEquals(90, vm.uiState.value.getRotation(rotated))
+        stubApply(applyResult().copy(syncedRotationIds = setOf(rotated)))
+
+        vm.applyChanges()
+
+        assertEquals(0, vm.uiState.value.getRotation(rotated))
+        // The screen is told to drop the old cached images (the signal is buffered).
+        val changed = runBlocking { withTimeout(1_000) { vm.imagesChangedSignal.first() } }
+        assertEquals(setOf(rotated), changed)
     }
 
     @Test
@@ -1366,7 +1382,7 @@ class SwipeViewModelTest {
     fun `a crash while applying is reported and stops the spinner`() {
         val vm = openAlbum()
         coEvery {
-            applyUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            applyUseCase(any(), any(), any(), any(), any(), any(), any(), any())
         } throws IOException("server down")
 
         vm.applyChanges()

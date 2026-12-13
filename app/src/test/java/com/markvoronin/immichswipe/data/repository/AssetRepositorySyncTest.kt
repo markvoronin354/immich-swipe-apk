@@ -211,6 +211,34 @@ class AssetRepositorySyncTest {
     }
 
     @Test
+    fun `a pending rotation survives the album's cache being rewritten`() = runBlocking {
+        val db = linkedMapOf("a1" to AlbumAssetEntity("album", "a1", "u", rotation = 90))
+        @Suppress("UNCHECKED_CAST")
+        val dao = fake<AlbumAssetDao> { name, args ->
+            when (name) {
+                "getAssetsChronologicalDesc" -> db.values.toList()
+                "clearAlbumRelations" -> db.clear()
+                "insertAlbumAssets" -> (args[0] as List<AlbumAssetEntity>).forEach { db[it.assetId] = it }
+                else -> Unit
+            }
+        }
+        val sessionManager = mockk<SessionManager> { every { getUserId() } returns "u" }
+        val api = fake<ImmichApi> { name, _ ->
+            when (name) {
+                "getAlbumDetail" -> AlbumDetailResponse(id = "album", albumName = "Album", assets = listOf(asset("a1"), asset("a2")))
+                else -> Unit
+            }
+        }
+        val repo = AssetRepository(sessionManager, api, dao)
+
+        val batches = repo.getAssetsByAlbum("album", userId = "u").toList()
+
+        assertEquals(90, db.getValue("a1").rotation)
+        assertEquals(0, db.getValue("a2").rotation)
+        assertEquals(90, batches.last().assets.single { it.id == "a1" }.rotation)
+    }
+
+    @Test
     fun `hidden clips on a later page are left out of the total and the next open uses the cache`() = runBlocking {
         // The server counts 4 assets: a1, a2 on page 1, then a3 and a hidden live-photo clip on page 2.
         val db = linkedMapOf<String, AlbumAssetEntity>()

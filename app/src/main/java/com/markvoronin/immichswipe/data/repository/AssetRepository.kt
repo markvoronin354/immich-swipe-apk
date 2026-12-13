@@ -161,7 +161,10 @@ class AssetRepository(
         if (isRealAlbum) {
             try {
                 val albumDetail = api.getAlbumDetail(albumId)
+                // Rotations not yet sent to the server only live in the cached rows, so carry them over.
+                val pendingRotations = cachedEntities.filter { it.rotation != 0 }.associate { it.assetId to it.rotation }
                 val serverItems = albumDetail.assets.ownedByUser().withoutHidden().withoutRemoved()
+                    .map { asset -> pendingRotations[asset.id]?.let { asset.copy(rotation = it) } ?: asset }
                 val finalItems = applySort(serverItems, sortOrder, shuffleSeed)
 
                 withContext(Dispatchers.IO) {
@@ -612,31 +615,67 @@ class AssetRepository(
         }
     }
 
-    suspend fun updateAssetEdits(assetId: String, rotation: Int) {
-        val normalizedRotation = ((rotation % 360) + 360) % 360
-        val edit = AssetEditActionItem(
-            action = AssetEditAction.rotate,
-            parameters = mapOf("angle" to normalizedRotation)
-        )
-        api.editAsset(assetId, EditAssetRequest(edits = listOf(edit)))
-    }
-
+    /** Stores the rotation not yet sent to the server, shown on top of the server's (edited) image. */
     suspend fun updateAssetRotation(assetId: String, userId: String, rotation: Int) {
         albumAssetDao?.updateRotation(assetId, userId, rotation)
     }
 
-    suspend fun syncAssetRotationToServer(assetId: String, rotation: Int) {
-        val normalizedRotation = ((rotation % 360) + 360) % 360
-        if (normalizedRotation == 0) return
+    enum class RotationSync {
+        /** The server's image now includes the rotation. */
+        SYNCED,
+        /** The server has no edits API (older than 2.5.0): the rotation can only be kept locally. */
+        UNSUPPORTED
+    }
+
+    /**
+     * Adds [rotation] (clockwise, relative to the image the server shows now) to the asset's edits.
+     * The current edits are read first, so a crop or mirror made in Immich is kept. When the
+     * rotations add up to none and nothing else is left, the edit is removed.
+     */
+    suspend fun syncAssetRotationToServer(assetId: String, rotation: Int): RotationSync {
+        val delta = normalizeRotation(rotation)
+        if (delta == 0) return RotationSync.SYNCED
 
         try {
-            updateAssetEdits(assetId, normalizedRotation)
-            AppLogger.i("AssetRepo", "Successfully synced asset rotation edits to Immich server for asset $assetId")
+            val current = try {
+                api.getAssetEdits(assetId).edits.orEmpty()
+            } catch (e: HttpException) {
+                if (e.code() == 404) {
+                    AppLogger.w("AssetRepo", "Server has no edits API, rotation of $assetId stays local")
+                    return RotationSync.UNSUPPORTED
+                }
+                throw e
+            }
+            val edits = withRotationAdded(current, delta)
+            if (edits.isEmpty()) api.removeAssetEdits(assetId) else api.editAsset(assetId, EditAssetRequest(edits))
+            AppLogger.i("AssetRepo", "Synced rotation of asset $assetId")
+            return RotationSync.SYNCED
         } catch (e: Exception) {
             e.rethrowIfCancelled()
             val errBody = (e as? HttpException)?.response()?.errorBody()?.string()
             AppLogger.e("AssetRepo", "Failed to sync rotation for asset $assetId: ${e.message} body=$errBody", e)
             throw e
+        }
+    }
+
+    internal companion object {
+        fun normalizeRotation(degrees: Int): Int = ((degrees % 360) + 360) % 360
+
+        /**
+         * The edits after rotating the current result by [delta] degrees. Edits apply in order, so the
+         * rotation goes last: merged into a trailing rotate, or appended after a crop or mirror.
+         */
+        fun withRotationAdded(edits: List<AssetEditActionItem>, delta: Int): List<AssetEditActionItem> {
+            val turn = normalizeRotation(delta)
+            if (turn == 0) return edits
+            val last = edits.lastOrNull()
+            if (last?.action != AssetEditAction.rotate) {
+                return edits + AssetEditActionItem(AssetEditAction.rotate, mapOf("angle" to turn))
+            }
+            val previous = (last.parameters["angle"] as? Number)?.toInt() ?: 0
+            val angle = normalizeRotation(previous + turn)
+            val rest = edits.dropLast(1)
+            return if (angle == 0) rest else rest + last.copy(parameters = mapOf("angle" to angle))
         }
     }
 

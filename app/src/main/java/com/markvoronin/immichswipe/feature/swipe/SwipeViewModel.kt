@@ -101,6 +101,10 @@ class SwipeViewModel @Inject constructor(
     private val _syncIssueChannel = Channel<SyncIssue>(Channel.BUFFERED)
     val syncIssueSignal = _syncIssueChannel.receiveAsFlow()
 
+    // Assets whose server image changed (a rotation was saved): the screen drops their cached images.
+    private val _imagesChangedChannel = Channel<Set<String>>(Channel.BUFFERED)
+    val imagesChangedSignal = _imagesChangedChannel.receiveAsFlow()
+
     init {
         observeSettings()
         observeSession()
@@ -913,8 +917,6 @@ class SwipeViewModel @Inject constructor(
         }
         _uiState.update { it.copy(albumAddSuccessCount = it.albumAddSuccessCount + 1) }
     }
-    private val assetsEditedThisSession = mutableSetOf<String>()
-
     fun rotateCurrentAsset() {
         val asset = _uiState.value.currentAsset ?: return
         val currentRot = _uiState.value.getRotation(asset.id)
@@ -922,7 +924,6 @@ class SwipeViewModel @Inject constructor(
         val newRotations = _uiState.value.localRotations.toMutableMap()
         newRotations[asset.id] = nextRot
         _uiState.update { it.copy(localRotations = newRotations) }
-        assetsEditedThisSession.add(asset.id)
 
         viewModelScope.launch {
             val config = sessionRepository.sessionConfig.first() ?: return@launch
@@ -1051,7 +1052,6 @@ class SwipeViewModel @Inject constructor(
                     decisions = currentState.decisions,
                     localRotations = currentState.localRotations,
                     localFavorites = currentState.localFavorites,
-                    assetsEditedThisSession = assetsEditedThisSession,
                     deletedCount = currentState.deletedCount,
                     deletedSize = currentState.deletedSize,
                     lockedCount = currentState.lockedCount
@@ -1068,7 +1068,27 @@ class SwipeViewModel @Inject constructor(
                     }
                     allAssetsFoundFlow.value = updatedWorkPile
                 }
-                
+
+                // The server image now shows these rotations (or there was none left to send), so they are
+                // no longer added on top. The assets' own rotation may still hold the pending one from the cache.
+                val syncedRotations = result.syncedRotationIds
+                if (syncedRotations.isNotEmpty()) {
+                    fun List<Asset>.withoutRotation() =
+                        map { if (it.id in syncedRotations && it.rotation != 0) it.copy(rotation = 0) else it }
+                    masterWorkPile = masterWorkPile.withoutRotation()
+                    allAssetsFoundFlow.value = allAssetsFoundFlow.value.withoutRotation()
+                    _uiState.update { state ->
+                        state.copy(
+                            // Kept if the photo was turned again while the sync ran.
+                            localRotations = state.localRotations.filterNot { (id, rot) ->
+                                id in syncedRotations && rot == currentState.localRotations[id]
+                            },
+                            assets = state.assets.withoutRotation()
+                        )
+                    }
+                    _imagesChangedChannel.trySend(syncedRotations)
+                }
+
                 val toRemoveFromWorkPile = (result.toDelete + result.toLock).toSet()
 
                 if (toRemoveFromWorkPile.isNotEmpty()) {

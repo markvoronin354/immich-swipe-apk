@@ -70,6 +70,7 @@ import com.markvoronin.immichswipe.feature.common.ResetActionButton
 import com.markvoronin.immichswipe.feature.home.components.sharedAlbumName
 import com.markvoronin.immichswipe.feature.swipe.components.SwipeScreenContent
 import com.markvoronin.immichswipe.feature.swipe.components.SwipeScreenDialogs
+import com.markvoronin.immichswipe.feature.swipe.utils.evictAssetImages
 import com.markvoronin.immichswipe.feature.swipe.utils.labelRes
 import com.markvoronin.immichswipe.feature.tutorial.GestureAnimationType
 import com.markvoronin.immichswipe.feature.tutorial.LocalTutorialController
@@ -383,6 +384,12 @@ fun SwipeScreen(
                 SyncIssue.FAILED -> R.string.swipe_sync_partial_failure
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.imagesChangedSignal.collect { ids ->
+            evictAssetImages(context.applicationContext, baseUrl, ids)
         }
     }
 
