@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import androidx.compose.ui.graphics.Color
 import coil3.SingletonImageLoader
 import com.markvoronin.immichswipe.data.api.ImmichApi
@@ -79,7 +78,8 @@ class SessionManager @Inject constructor(
 
         override fun onLost(network: Network) {
             AppLogger.d("SessionManager", "Network connection lost")
-            if (isLoggedIn()) {
+            // Losing one network (wifi dropping while mobile data takes over) isn't being offline.
+            if (isLoggedIn() && !isNetworkAvailable()) {
                 updateStatus(ConnectionLevel.OFFLINE, DiagStatus.NO_INTERNET)
             }
         }
@@ -91,10 +91,8 @@ class SessionManager @Inject constructor(
 
     private fun registerNetworkCallback() {
         try {
-            val request = NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build()
-            connectivityManager?.registerNetworkCallback(request, networkCallback)
+            // Follows the network the system uses, so onLost means that one went away, not just any network.
+            connectivityManager?.registerDefaultNetworkCallback(networkCallback)
         } catch (e: Exception) {
             AppLogger.e("SessionManager", "Failed to register network callback: ${e.message}")
         }
