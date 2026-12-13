@@ -162,6 +162,57 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `starting the screen loads everything once`() {
+        createViewModel()
+
+        coVerify(exactly = 1) { userRepository.getCurrentUser() }
+        coVerify(exactly = 1) { albumRepository.getAlbumsRaw() }
+        coVerify(exactly = 1) { assetRepository.getDuplicatesCount() }
+    }
+
+    @Test
+    fun `an unchanged archived setting doesn't reload`() {
+        createViewModel()
+        includeArchived.value = false
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { albumRepository.getAlbumsRaw() }
+    }
+
+    @Test
+    fun `a newer load cancels the older one so its late albums are dropped`() {
+        val vm = createViewModel()
+        val slow = kotlinx.coroutines.CompletableDeferred<List<Album>>()
+        coEvery { albumRepository.getAlbumsRaw() } coAnswers { slow.await() }
+        vm.refreshAlbums()
+
+        val newer = listOf(Album(id = "new", albumName = "New", assetCount = 1, albumThumbnailAssetId = null))
+        coEvery { albumRepository.getAlbumsRaw() } returns newer
+        coEvery { albumRepository.refineAlbumCounts(newer) } returns newer
+        vm.refreshAlbums()
+        slow.complete(rawAlbums)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(newer, vm.uiState.value.albums)
+        assertFalse(vm.uiState.value.isRefreshing)
+    }
+
+    @Test
+    fun `the empty-list retry doesn't start while a load runs`() {
+        val slow = kotlinx.coroutines.CompletableDeferred<List<Album>>()
+        coEvery { albumRepository.getAlbumsRaw() } coAnswers { slow.await() }
+        val vm = createViewModel()
+
+        vm.refreshAlbumsIfEmpty()
+        slow.complete(rawAlbums)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { albumRepository.getAlbumsRaw() }
+        assertFalse(vm.uiState.value.isRefreshing)
+        assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
     fun `album counts are refined unless archived assets are included`() {
         assertEquals(refinedAlbums, createViewModel().uiState.value.albums)
 

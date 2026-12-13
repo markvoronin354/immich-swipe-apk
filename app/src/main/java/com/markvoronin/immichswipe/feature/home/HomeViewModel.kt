@@ -17,14 +17,18 @@ import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.domain.model.ApiKeyPermissions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -61,9 +65,11 @@ class HomeViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            sessionRepository.includeArchived.collect { include ->
+            // The DataStore flow re-emits on every settings write, so only react to real changes. The first
+            // value is already used by the load that the session starts, so it doesn't refresh.
+            sessionRepository.includeArchived.distinctUntilChanged().collectIndexed { index, include ->
                 _uiState.update { it.copy(includeArchived = include) }
-                refreshAlbums()
+                if (index > 0) refreshAlbums()
             }
         }
 
@@ -222,55 +228,43 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun loadUser() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                AppLogger.d("Home", "Loading user data and albums")
-                
-                val user = userRepository.getCurrentUser()
-                _uiState.update { it.copy(user = user) }
+    /**
+     * The running load. [loadUser] and [refreshAlbums] share it: a new load cancels the previous one and
+     * waits for it to finish, so a slow, older run can't overwrite newer data or reset the new run's spinner.
+     */
+    private var loadJob: Job? = null
 
-                val includeArchived = _uiState.value.includeArchived
-                
-                coroutineScope {
-                    val allCountDeferred = async { assetRepository.getTotalAssetCount(includeArchived) }
-                    val orphansCountDeferred = async { assetRepository.getOrphansCount(includeArchived) }
-                    val duplicatesCountDeferred = async { assetRepository.getDuplicatesCount() }
+    private fun launchLoad(block: suspend () -> Unit) {
+        val previous = loadJob
+        loadJob = viewModelScope.launch {
+            previous?.cancelAndJoin()
+            block()
+        }
+    }
 
-                    val rawAlbums = albumRepository.getAlbumsRaw()
-                    
-                    AppLogger.i("Home", "Raw album list retrieved: ${rawAlbums.size}")
-                    
-                    _uiState.update { 
-                        it.copy(
-                            albums = rawAlbums,
-                            allAssetsCount = allCountDeferred.await().getOrDefault(it.allAssetsCount),
-                            orphansCount = orphansCountDeferred.await().getOrDefault(it.orphansCount),
-                            duplicatesCount = duplicatesCountDeferred.await().getOrDefault(it.duplicatesCount),
-                            isLoading = false,
-                            error = null,
-                            missingPermissions = emptyList()
-                        )
-                    }
+    fun loadUser() = launchLoad {
+        _uiState.update { it.copy(isLoading = true) }
+        try {
+            AppLogger.d("Home", "Loading user data and albums")
 
-                    if (!includeArchived) {
-                        val refinedAlbums = albumRepository.refineAlbumCounts(rawAlbums)
-                        _uiState.update { it.copy(albums = refinedAlbums) }
-                    }
-                }
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                AppLogger.e("Home", "Error during initial loading", e)
-                val missing = missingPermissionsFor(e)
-                _uiState.update { 
-                    it.copy(
-                        error = e.message.orEmpty(), 
-                        missingPermissions = missing,
-                        isLoading = false
-                    )
-                }
+            val user = userRepository.getCurrentUser()
+            _uiState.update { it.copy(user = user) }
+
+            loadAlbumsAndCounts { it.copy(isLoading = false, error = null, missingPermissions = emptyList()) }
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
+            AppLogger.e("Home", "Error during initial loading", e)
+            val missing = missingPermissionsFor(e)
+            _uiState.update {
+                it.copy(
+                    error = e.message.orEmpty(),
+                    missingPermissions = missing,
+                    isLoading = false
+                )
             }
+        } finally {
+            // Also when cancelled by a newer load, which sets its own flag after this has run.
+            _uiState.update { it.copy(isLoading = false) }
         }
     }
 
@@ -281,46 +275,71 @@ class HomeViewModel @Inject constructor(
         return ApiKeyPermissions.missing(granted)
     }
 
-    fun refreshAlbums() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true) }
-            try {
-                val startTime = System.currentTimeMillis()
-                
-                val includeArchived = _uiState.value.includeArchived
-                
-                coroutineScope {
-                    val allCountDeferred = async { assetRepository.getTotalAssetCount(includeArchived) }
-                    val orphansCountDeferred = async { assetRepository.getOrphansCount(includeArchived) }
-                    val duplicatesCountDeferred = async { assetRepository.getDuplicatesCount() }
+    fun refreshAlbums() = launchLoad {
+        _uiState.update { it.copy(isRefreshing = true) }
+        try {
+            val startTime = System.currentTimeMillis()
 
-                    val rawAlbums = albumRepository.getAlbumsRaw()
-                    
-                    _uiState.update { 
-                        it.copy(
-                            albums = rawAlbums,
-                            allAssetsCount = allCountDeferred.await().getOrDefault(it.allAssetsCount),
-                            orphansCount = orphansCountDeferred.await().getOrDefault(it.orphansCount),
-                            duplicatesCount = duplicatesCountDeferred.await().getOrDefault(it.duplicatesCount)
-                        )
-                    }
+            // A refresh can cancel the first load before it got the user, so fetch it here then.
+            if (_uiState.value.user == null) {
+                val user = userRepository.getCurrentUser()
+                _uiState.update { it.copy(user = user) }
+            }
 
-                    if (!includeArchived) {
-                        val refinedAlbums = albumRepository.refineAlbumCounts(rawAlbums)
-                        _uiState.update { it.copy(albums = refinedAlbums) }
-                    }
+            loadAlbumsAndCounts()
 
-                    val duration = System.currentTimeMillis() - startTime
-                    if (duration < 800) {
-                        delay((800 - duration).milliseconds)
-                    }
+            val duration = System.currentTimeMillis() - startTime
+            if (duration < 800) {
+                delay((800 - duration).milliseconds)
+            }
 
-                    _uiState.update { it.copy(isRefreshing = false, error = null, missingPermissions = emptyList()) }
-                }
-            } catch (e: Exception) {
-                e.rethrowIfCancelled()
-                AppLogger.e("Home", "Error in refreshAlbums", e)
-                _uiState.update { it.copy(isRefreshing = false) }
+            _uiState.update { it.copy(isRefreshing = false, error = null, missingPermissions = emptyList()) }
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
+            AppLogger.e("Home", "Error in refreshAlbums", e)
+        } finally {
+            _uiState.update { it.copy(isRefreshing = false) }
+        }
+    }
+
+    /** Refreshes when the album list is empty and no load is running, e.g. after an earlier failure. */
+    fun refreshAlbumsIfEmpty() {
+        if (_uiState.value.albums.isEmpty() && loadJob?.isActive != true) refreshAlbums()
+    }
+
+    /**
+     * Loads the albums and the virtual album counts. [onRawLoaded] is applied with the raw albums, before
+     * the slower count refinement.
+     */
+    private suspend fun loadAlbumsAndCounts(onRawLoaded: (HomeUiState) -> HomeUiState = { it }) {
+        // Read the setting itself: the state may not have its first value yet.
+        val includeArchived = sessionRepository.includeArchived.first()
+
+        coroutineScope {
+            val allCountDeferred = async { assetRepository.getTotalAssetCount(includeArchived) }
+            val orphansCountDeferred = async { assetRepository.getOrphansCount(includeArchived) }
+            val duplicatesCountDeferred = async { assetRepository.getDuplicatesCount() }
+
+            val rawAlbums = albumRepository.getAlbumsRaw()
+            AppLogger.i("Home", "Raw album list retrieved: ${rawAlbums.size}")
+
+            val allCount = allCountDeferred.await()
+            val orphansCount = orphansCountDeferred.await()
+            val duplicatesCount = duplicatesCountDeferred.await()
+            _uiState.update {
+                onRawLoaded(
+                    it.copy(
+                        albums = rawAlbums,
+                        allAssetsCount = allCount.getOrDefault(it.allAssetsCount),
+                        orphansCount = orphansCount.getOrDefault(it.orphansCount),
+                        duplicatesCount = duplicatesCount.getOrDefault(it.duplicatesCount)
+                    )
+                )
+            }
+
+            if (!includeArchived) {
+                val refinedAlbums = albumRepository.refineAlbumCounts(rawAlbums)
+                _uiState.update { it.copy(albums = refinedAlbums) }
             }
         }
     }

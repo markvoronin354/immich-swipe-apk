@@ -148,15 +148,10 @@ fun HomeScreen(
     val currentTopKey = backStack.lastOrNull() ?: NavKey.Home
     val isHome = currentTopKey is NavKey.Home
 
-    LaunchedEffect(Unit) {
-        viewModel.loadUser()
-    }
-
     LaunchedEffect(isHome) {
-        // The ViewModel already loads albums on creation; only retry on entry if that left the list empty.
-        if (isHome && uiState.albums.isEmpty()) {
-            viewModel.refreshAlbums()
-        }
+        // The ViewModel loads the user and albums once the session is known; only retry on entry if that
+        // left the list empty, and never on top of a load that is still running.
+        if (isHome) viewModel.refreshAlbumsIfEmpty()
     }
 
     LaunchedEffect(virtualAllName, virtualAllDesc, virtualOrphansName, virtualOrphansDesc, virtualDuplicatesName, virtualDuplicatesDesc) {
