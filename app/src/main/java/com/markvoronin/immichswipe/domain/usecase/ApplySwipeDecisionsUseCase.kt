@@ -33,6 +33,12 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         val toLock = decisions.filter { it.value == SwipeDecision.LOCK }.keys.toList()
         val keptCount = decisions.count { it.value == SwipeDecision.KEEP && it.key in pendingIds }
         val allSwipedIds = decisions.keys.toList()
+        // The assets leaving the deck. A hash set: membership is checked once per swiped asset, and a
+        // list would make that quadratic on big albums.
+        val leaving = HashSet<String>(toDelete.size + toLock.size).apply {
+            addAll(toDelete)
+            addAll(toLock)
+        }
 
         AppLogger.i(
             "ApplySwipeDecisionsUseCase",
@@ -99,7 +105,7 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         // have no server step, so they wait until everything succeeded and are counted by the retry.
         val allServerStepsOk = deleteOk && archiveOk && lockOk
         val toMarkSynced = allSwipedIds.filter {
-            it !in toDelete && it !in toLock && it !in failedIds &&
+            it !in leaving && it !in failedIds &&
                 (allServerStepsOk || decisions[it] != SwipeDecision.KEEP)
         }
         if (toMarkSynced.isNotEmpty()) {
@@ -109,7 +115,6 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         // 2b. Send pending rotations. Assets being deleted or locked are skipped: they leave the deck.
         // Once the server has a rotation its image shows it, so the local one goes back to 0; otherwise
         // the picture would be turned twice.
-        val leaving = toDelete.toHashSet().apply { addAll(toLock) }
         val syncedRotations = HashSet<String>()
         val failedRotations = HashSet<String>()
         var editsSupported = true
@@ -169,7 +174,8 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         }
 
         val succeededDelete = if (deleteOk) toDelete else emptyList()
-        val deletedAssets = currentAssets.filter { it.id in succeededDelete }
+        val succeededDeleteIds = succeededDelete.toHashSet()
+        val deletedAssets = currentAssets.filter { it.id in succeededDeleteIds }
 
         return@withContext ApplyResult(
             toDelete = succeededDelete,

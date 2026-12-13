@@ -450,6 +450,12 @@ class SwipeViewModel @Inject constructor(
 
     private fun SwipeDecision?.isFinalProcessed(): Boolean = this != null
 
+    // The last sort. A refresh that changes neither the assets nor the order (every swipe causes one) reuses
+    // it instead of sorting the whole album again.
+    private var lastSortInput: List<Asset>? = null
+    private var lastSortOrder: SortOrder? = null
+    private var lastSorted: List<Asset> = emptyList()
+
     private fun refreshSortedWorkPile(
         jumpToFirstUnprocessed: Boolean = false,
         overrideDecisions: Map<String, SwipeDecision>? = null,
@@ -465,8 +471,17 @@ class SwipeViewModel @Inject constructor(
 
         sortingJob?.cancel()
         sortingJob = viewModelScope.launch {
-            val sorted = kotlinx.coroutines.withContext(sortDispatcher) {
-                assetRepository.applySort(masterWorkPile, order, sessionManager.globalShuffleSeed)
+            val pile = masterWorkPile
+            val sorted = if (lastSortOrder == order && lastSortInput == pile) {
+                lastSorted
+            } else {
+                kotlinx.coroutines.withContext(sortDispatcher) {
+                    assetRepository.applySort(pile, order, sessionManager.globalShuffleSeed)
+                }.also {
+                    lastSortInput = pile
+                    lastSortOrder = order
+                    lastSorted = it
+                }
             }
 
             _uiState.update { state ->

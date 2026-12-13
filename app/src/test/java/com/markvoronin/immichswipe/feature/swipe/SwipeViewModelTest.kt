@@ -377,6 +377,37 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `a swipe doesn't sort the whole album again`() {
+        var sorts = 0
+        every { assetRepository.applySort(any(), any(), any()) } answers { sorts++; firstArg() }
+        val vm = openAlbum()
+        val sortsAfterOpening = sorts
+        assertTrue(sortsAfterOpening > 0)
+
+        vm.onSwipe(SwipeDecision.KEEP)
+        storedDecisions.value = listOf(entity("a1", "KEEP"))
+        storedDecisions.value = listOf(entity("a1", "KEEP"), entity("a2", "DELETE"))
+
+        assertEquals(sortsAfterOpening, sorts)
+        assertEquals(listOf("a1", "a2", "a3", "a4"), vm.uiState.value.assets.map { it.id })
+    }
+
+    @Test
+    fun `changing the sort order sorts again`() {
+        var sorts = 0
+        every { assetRepository.applySort(any(), any(), any()) } answers { sorts++; firstArg() }
+        val vm = openAlbum()
+        val sortsAfterOpening = sorts
+
+        vm.setSortOrder(SortOrder.SIZE_DESC)
+        // Any later refresh now sorts for the new order.
+        storedDecisions.value = listOf(entity("a1", "KEEP"))
+        vm.await { it.sortOrder == SortOrder.SIZE_DESC && !it.isLoading }
+
+        assertTrue(sorts > sortsAfterOpening)
+    }
+
+    @Test
     fun `a quick undo is written after the swipe it takes back`() {
         val gate = CompletableDeferred<Unit>()
         coEvery { swipeDecisionRepository.saveDecision(any(), any(), any(), any(), any(), any()) } coAnswers { gate.await() }
