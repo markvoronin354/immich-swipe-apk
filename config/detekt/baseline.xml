@@ -7,6 +7,7 @@
     <ID>ComplexCondition:SwipeCard.kt:asset.type == "VIDEO" &amp;&amp; !isNext &amp;&amp; providedPlayer == null &amp;&amp; !isFullscreenOpen</ID>
     <ID>ComplexCondition:SwipeUiState.kt:SwipeUiState$(albumId == Album.VIRTUAL_ALL_ID || albumId == Album.VIRTUAL_DUPLICATES_ID) &amp;&amp; userQuotaBytes != null &amp;&amp; userQuotaBytes &gt; 0 &amp;&amp; !includeArchived</ID>
     <ID>EnumNaming:ImmichApi.kt:AssetEditAction$crop</ID>
+    <ID>EnumNaming:ImmichApi.kt:AssetEditAction$mirror</ID>
     <ID>EnumNaming:ImmichApi.kt:AssetEditAction$rotate</ID>
     <ID>LoopWithTooManyJumpStatements:AssetRepository.kt:AssetRepository$while</ID>
     <ID>LoopWithTooManyJumpStatements:CacheManager.kt:CacheManager$for</ID>
