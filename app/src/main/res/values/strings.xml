@@ -333,6 +333,7 @@
     <string name="duplicates_select_best_shot_top_2">Top 2</string>
     <string name="duplicates_select_best_shot_top_3">Top 3</string>
     <string name="duplicates_ai_analyzing">Analyzing Best Shot…</string>
+    <string name="duplicates_ai_failed">Best shot analysis failed. Check your connection and try again.</string>
     <string name="duplicates_ai_cluster_progress">Group %1$,d of %2$,d</string>
     <string name="duplicates_deep_analyze">Analyze at full size</string>
     <string name="duplicates_deep_analyze_title">Analyze at full size?</string>

@@ -161,6 +161,12 @@ fun DuplicatesScreen(
     val bottomBarHeightPx = (listBottomPx - bottomBarTopPx).coerceAtLeast(0f)
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val screenContext = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.analysisFailedSignal.collect {
+            Toast.makeText(screenContext, R.string.duplicates_ai_failed, Toast.LENGTH_LONG).show()
+        }
+    }
     var rootWindowOffset by remember { mutableStateOf(Offset.Zero) }
 
     val tutorialController = LocalTutorialController.current

@@ -14,10 +14,10 @@ import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.domain.model.Asset
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,6 +53,10 @@ class DuplicatesViewModel @Inject constructor(
     val uiState: StateFlow<DuplicatesUiState> = _uiState.asStateFlow()
 
     private var aiJob: Job? = null
+
+    // The best shot analysis failed (a photo that can't be read, a dropped connection, ...): the screen says so.
+    private val _analysisFailedChannel = Channel<Unit>(Channel.BUFFERED)
+    val analysisFailedSignal = _analysisFailedChannel.receiveAsFlow()
 
     init {
         observeSavedDecisions()
@@ -551,8 +556,10 @@ class DuplicatesViewModel @Inject constructor(
                 }
 
                 saveClusterDecisions(clusters, newDecisions)
-            } catch (e: CancellationException) {
-                throw e
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
+                AppLogger.e("DuplicatesVM", "Best shot analysis failed", e)
+                _analysisFailedChannel.trySend(Unit)
             } finally {
                 withContext(NonCancellable) {
                     _uiState.update { 
@@ -599,6 +606,10 @@ class DuplicatesViewModel @Inject constructor(
                 if (entitiesToSave.isNotEmpty()) {
                     swipeDecisionRepository.saveDecisions(entitiesToSave)
                 }
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
+                AppLogger.e("DuplicatesVM", "Deep analysis of a cluster failed", e)
+                _analysisFailedChannel.trySend(Unit)
             } finally {
                 withContext(NonCancellable) {
                     _uiState.update { it.copy(isAnalyzingAi = false) }

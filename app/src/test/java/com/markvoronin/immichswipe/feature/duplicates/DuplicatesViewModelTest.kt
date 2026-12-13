@@ -21,9 +21,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -517,6 +520,45 @@ class DuplicatesViewModelTest {
             vm.decisions()
         )
         assertFalse(vm.uiState.value.isAnalyzingAi)
+    }
+
+    @Test
+    fun `a best shot analysis that fails is reported and leaves the decisions alone`() {
+        coEvery { bestShotAnalyzer.analyzeCluster(any(), any()) } throws java.io.IOException("offline")
+        val vm = createViewModel()
+
+        vm.autoSelectBestShot()
+
+        assertTrue(vm.decisions().isEmpty())
+        assertFalse(vm.uiState.value.isAnalyzingAi)
+        assertNull(vm.uiState.value.aiProgress)
+        runBlocking { withTimeout(1_000) { vm.analysisFailedSignal.first() } }
+    }
+
+    @Test
+    fun `a deep analysis that fails is reported`() {
+        coEvery { bestShotAnalyzer.analyzeClusterDeep(any(), any()) } throws java.io.IOException("offline")
+        val vm = createViewModel()
+
+        vm.deepAnalyzeCluster(vm.uiState.value.clusters.first())
+
+        assertTrue(vm.decisions().isEmpty())
+        assertFalse(vm.uiState.value.isAnalyzingAi)
+        runBlocking { withTimeout(1_000) { vm.analysisFailedSignal.first() } }
+    }
+
+    @Test
+    fun `best shot can be run again after a failure`() {
+        clusters = listOf(DuplicateCluster(listOf(small, large)))
+        coEvery { bestShotAnalyzer.analyzeCluster(any(), any()) } throws java.io.IOException("offline")
+        every { bestShotAnalyzer.selectKeptAssetIds(any(), any()) } returns setOf("large")
+        val vm = createViewModel()
+        vm.autoSelectBestShot()
+
+        coEvery { bestShotAnalyzer.analyzeCluster(any(), any()) } returns emptyList()
+        vm.autoSelectBestShot()
+
+        assertEquals(DuplicateDecision.KEEP, vm.decisions()["large"])
     }
 
     @Test

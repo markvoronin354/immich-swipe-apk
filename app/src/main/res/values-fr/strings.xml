@@ -335,6 +335,7 @@
     <string name="duplicates_select_best_shot_top_2">Top 2</string>
     <string name="duplicates_select_best_shot_top_3">Top 3</string>
     <string name="duplicates_ai_analyzing">Analyse de la meilleure photo…</string>
+    <string name="duplicates_ai_failed">L’analyse de la meilleure photo a échoué. Vérifiez votre connexion et réessayez.</string>
     <string name="duplicates_ai_cluster_progress">Groupe %1$,d sur %2$,d</string>
     <string name="duplicates_deep_analyze">Analyser en taille réelle</string>
     <string name="duplicates_deep_analyze_title">Analyser en taille réelle ?</string>
