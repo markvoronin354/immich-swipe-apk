@@ -72,7 +72,10 @@ class SecretStore(private val crypto: SecretCrypto) {
 /** AES-256-GCM with a non-exportable key held in the Android Keystore. */
 class KeystoreCrypto : SecretCrypto {
 
-    private fun key(): SecretKey {
+    // Looking the key up and creating it must not interleave: two threads that both find no key would each
+    // create one, and the second replaces the first, so whatever was encrypted with the first can't be read.
+    // The lock is shared by all instances, since they all use the same Keystore entry.
+    private fun key(): SecretKey = synchronized(KEY_LOCK) {
         val ks = KeyStore.getInstance(PROVIDER).apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER)
@@ -83,7 +86,7 @@ class KeystoreCrypto : SecretCrypto {
                 .setKeySize(256)
                 .build()
         )
-        return generator.generateKey()
+        generator.generateKey()
     }
 
     override fun encrypt(plain: ByteArray): ByteArray {
@@ -101,7 +104,7 @@ class KeystoreCrypto : SecretCrypto {
         while (cause != null) {
             if (cause is KeyPermanentlyInvalidatedException || cause is UnrecoverableKeyException) {
                 AppLogger.w("SecretStore", "Keystore key unusable, creating a new one")
-                KeyStore.getInstance(PROVIDER).apply { load(null) }.deleteEntry(ALIAS)
+                synchronized(KEY_LOCK) { KeyStore.getInstance(PROVIDER).apply { load(null) }.deleteEntry(ALIAS) }
                 return
             }
             cause = cause.cause
@@ -122,5 +125,6 @@ class KeystoreCrypto : SecretCrypto {
         const val ALIAS = "immich_swipe_api_key"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val TAG_BITS = 128
+        val KEY_LOCK = Any()
     }
 }
