@@ -1,0 +1,9 @@
+- People: see who is in a photo, assign faces to people, rename people, add and remove faces.
+- Album picker: shows which albums a photo is already in, and lets you add or remove it.
+- Rotation: a rotated photo now keeps crops and mirrors made in Immich, and is no longer turned twice after a sync.
+- Album totals no longer count hidden live photo clips or other people's photos, and large albums open faster.
+- Home no longer reloads several times at startup or when a setting changes.
+- Deep links open once and no longer jump back after switching accounts.
+- Clearing the cache no longer freezes the app or breaks a playing video.
+- Fixed a crash in Best Shot, a double count of kept and archived photos, and settings lost after logging out.
+- Swiping is smoother in big albums, and a quick undo is always saved in the right order.
