@@ -471,13 +471,13 @@ class SettingsViewModelTest {
     fun `clearing the cache reports success and closes the confirmation`() {
         mockkObject(CacheManager)
         try {
-            every { CacheManager.clearAllCache(context) } just Runs
+            coEvery { CacheManager.clearAllCache(context) } just Runs
             val vm = createViewModel()
             vm.setShowClearCacheConfirmation(true)
 
             vm.clearAppCache(context)
 
-            verify { CacheManager.clearAllCache(context) }
+            coVerify { CacheManager.clearAllCache(context) }
             assertEquals("string:${R.string.settings_clear_cache_success}", vm.uiState.value.databaseActionStatus)
             assertFalse(vm.uiState.value.showClearCacheConfirmation)
         } finally {
@@ -489,7 +489,7 @@ class SettingsViewModelTest {
     fun `a failing cache clear reports the error and closes the confirmation`() {
         mockkObject(CacheManager)
         try {
-            every { CacheManager.clearAllCache(context) } throws IOException("locked")
+            coEvery { CacheManager.clearAllCache(context) } throws IOException("locked")
             val vm = createViewModel()
             vm.setShowClearCacheConfirmation(true)
 

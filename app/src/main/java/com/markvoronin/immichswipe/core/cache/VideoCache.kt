@@ -26,7 +26,7 @@ object VideoCache {
     @Synchronized
     fun getCache(context: Context): SimpleCache {
         if (cache == null) {
-            val cacheDir = File(context.cacheDir, "video_cache")
+            val cacheDir = File(context.cacheDir, DIR_NAME)
             if (!cacheDir.exists()) cacheDir.mkdirs()
             cache = SimpleCache(
                 cacheDir,
@@ -38,22 +38,31 @@ object VideoCache {
     }
 
     /**
-     * Safely closes and releases the SimpleCache instance before clearing cache files from disk.
+     * Empties the video cache. Players may hold the open [SimpleCache], so it is emptied in place rather
+     * than released: a released cache throws on the next read. A player reading a removed file falls back
+     * to the network ([CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR]). Blocking: call it off the main thread.
      */
     @Synchronized
-    fun releaseAndClear(context: Context) {
-        try {
-            cache?.release()
-            cache = null
-            val cacheDir = File(context.cacheDir, "video_cache")
-            if (cacheDir.exists()) {
-                cacheDir.deleteRecursively()
-            }
-            AppLogger.i("VideoCache", "Video cache safely released and cleared")
-        } catch (e: Exception) {
-            AppLogger.e("VideoCache", "Error releasing and clearing video cache", e)
+    fun clear(context: Context) {
+        val open = cache
+        if (open == null) {
+            // Nothing in this process uses the folder, so it can simply go.
+            File(context.cacheDir, DIR_NAME).deleteRecursively()
+            return
         }
+        var failed = 0
+        open.keys.toList().forEach { key ->
+            try {
+                open.removeResource(key)
+            } catch (e: Exception) {
+                failed++
+                AppLogger.w("VideoCache", "Could not remove cached video $key: ${e.message}")
+            }
+        }
+        AppLogger.i("VideoCache", "Video cache cleared ($failed entries could not be removed)")
     }
+
+    const val DIR_NAME = "video_cache"
 
     /**
      * Cached, authenticated upstream for video. The API key and the account's custom headers are added per

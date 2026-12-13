@@ -2,6 +2,7 @@ package com.markvoronin.immichswipe.core.cache
 
 import android.content.Context
 import androidx.work.Constraints
+import coil3.SingletonImageLoader
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -16,6 +17,8 @@ object CacheManager {
     private const val TAG = "CacheManager"
     private const val WORK_NAME = "CacheMaintenanceWork"
     private const val SHARED_ASSETS_DIR = "shared_assets"
+    /** Coil's disk cache folder inside the cache directory. */
+    const val IMAGE_CACHE_DIR = "image_cache"
     private const val EXPIRATION_TIME_MS = 24 * 60 * 60 * 1000L // 24 Hours
     fun schedulePeriodicMaintenance(context: Context) {
         val constraints = Constraints.Builder()
@@ -107,7 +110,7 @@ object CacheManager {
     private fun getFolderSize(file: File): Long {
         var size = 0L
         if (file.isDirectory) {
-            if (file.name == "video_cache" || file.name == "image_cache") return 0L
+            if (file.name == VideoCache.DIR_NAME || file.name == IMAGE_CACHE_DIR) return 0L
             file.listFiles()?.forEach { size += getFolderSize(it) }
         } else {
             size = file.length()
@@ -118,7 +121,7 @@ object CacheManager {
     private fun getAllFiles(file: File): List<File> {
         val result = mutableListOf<File>()
         if (file.isDirectory) {
-            if (file.name == "video_cache" || file.name == "image_cache") return emptyList()
+            if (file.name == VideoCache.DIR_NAME || file.name == IMAGE_CACHE_DIR) return emptyList()
             file.listFiles()?.forEach { result.addAll(getAllFiles(it)) }
         } else {
             result.add(file)
@@ -126,14 +129,22 @@ object CacheManager {
         return result
     }
 
-    fun clearAllCache(context: Context) {
-        // Safe clear for video cache
-        VideoCache.releaseAndClear(context)
+    /**
+     * Empties the image, video and other caches. The image and video caches stay open while screens use
+     * them, so they are cleared through their owners instead of deleting their folders underneath them.
+     */
+    suspend fun clearAllCache(context: Context) {
+        withContext(Dispatchers.IO) {
+            val imageLoader = SingletonImageLoader.get(context)
+            imageLoader.memoryCache?.clear()
+            imageLoader.diskCache?.clear()
 
-        val cacheDir = context.cacheDir
-        cacheDir.listFiles()?.forEach { file ->
-            if (file.name != "video_cache") {
-                deleteRecursive(file)
+            VideoCache.clear(context)
+
+            context.cacheDir.listFiles()?.forEach { file ->
+                if (file.name != VideoCache.DIR_NAME && file.name != IMAGE_CACHE_DIR) {
+                    deleteRecursive(file)
+                }
             }
         }
     }
