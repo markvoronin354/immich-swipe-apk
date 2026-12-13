@@ -1,81 +1,91 @@
 package com.markvoronin.immichswipe.navigation
 
-import android.content.Intent
 import com.markvoronin.immichswipe.domain.model.Album
-import io.mockk.every
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DeepLinkHandlerTest {
-    private fun parse(uri: String) = DeepLinkHandler.parseUri(uri)
+
+    private fun parse(uri: String?) = DeepLinkHandler.parseUri(uri)
 
     @Test
-    fun `swipe and album links open the album from the path`() {
-        assertEquals(NavKey.Swipe("abc"), parse("immichswipe://swipe/abc"))
-        assertEquals(NavKey.Swipe("abc"), parse("immichswipe://album/abc"))
+    fun `a swipe or album link opens that album`() {
+        assertEquals(NavKey.Swipe("abc-123"), parse("immichswipe://swipe/abc-123"))
+        assertEquals(NavKey.Swipe("abc-123"), parse("immichswipe://album/abc-123"))
     }
 
     @Test
-    fun `the album id can also come from a query parameter`() {
-        assertEquals(NavKey.Swipe("abc"), parse("immichswipe://swipe?id=abc"))
+    fun `the album id can be a query parameter`() {
+        assertEquals(NavKey.Swipe("abc-123"), parse("immichswipe://swipe?id=abc-123"))
+        assertEquals(NavKey.Swipe("abc-123"), parse("immichswipe://album?x=1&id=abc-123"))
     }
 
     @Test
-    fun `a swipe link without an id opens all photos`() {
+    fun `the path wins over the query parameter`() {
+        assertEquals(NavKey.Swipe("from-path"), parse("immichswipe://swipe/from-path?id=from-query"))
+    }
+
+    @Test
+    fun `a swipe link without an album opens all photos`() {
         assertEquals(NavKey.Swipe(Album.VIRTUAL_ALL_ID), parse("immichswipe://swipe"))
+        assertEquals(NavKey.Swipe(Album.VIRTUAL_ALL_ID), parse("immichswipe://swipe/"))
     }
 
     @Test
-    fun `friendly names map to the virtual albums`() {
+    fun `short names open the virtual albums`() {
         assertEquals(NavKey.Swipe(Album.VIRTUAL_ALL_ID), parse("immichswipe://swipe/all"))
         assertEquals(NavKey.Swipe(Album.VIRTUAL_ALL_ID), parse("immichswipe://swipe/virtual-all"))
+        assertEquals(NavKey.Swipe(Album.VIRTUAL_ALL_ID), parse("immichswipe://swipe/virtual_all"))
         assertEquals(NavKey.Swipe(Album.VIRTUAL_ORPHANS_ID), parse("immichswipe://swipe/orphans"))
-        assertEquals(NavKey.Swipe(Album.VIRTUAL_DUPLICATES_ID), parse("immichswipe://album/duplicates"))
+        assertEquals(NavKey.Swipe(Album.VIRTUAL_ORPHANS_ID), parse("immichswipe://swipe/virtual-orphans"))
+        assertEquals(NavKey.Swipe(Album.VIRTUAL_DUPLICATES_ID), parse("immichswipe://swipe/duplicates"))
+        assertEquals(NavKey.Swipe(Album.VIRTUAL_DUPLICATES_ID), parse("immichswipe://swipe/virtual-duplicates"))
     }
 
     @Test
-    fun `top level destinations are recognised`() {
+    fun `screens without arguments`() {
         assertEquals(NavKey.Duplicates, parse("immichswipe://duplicates"))
         assertEquals(NavKey.Settings, parse("immichswipe://settings"))
+        assertEquals(NavKey.Home, parse("immichswipe://home"))
     }
 
     @Test
-    fun `home links can point further into the app`() {
-        assertEquals(NavKey.Home, parse("immichswipe://home"))
-        assertEquals(NavKey.Home, parse("immichswipe://home/unknown"))
+    fun `home links can point at a screen below them`() {
         assertEquals(NavKey.Swipe("abc"), parse("immichswipe://home/swipe/abc"))
-        assertEquals(NavKey.Swipe(Album.VIRTUAL_ALL_ID), parse("immichswipe://home/album"))
+        assertEquals(NavKey.Swipe("abc"), parse("immichswipe://home/album/abc"))
+        assertEquals(NavKey.Swipe(Album.VIRTUAL_ALL_ID), parse("immichswipe://home/swipe"))
         assertEquals(NavKey.Duplicates, parse("immichswipe://home/duplicates"))
         assertEquals(NavKey.Settings, parse("immichswipe://home/settings"))
+        assertEquals(NavKey.Home, parse("immichswipe://home/something-else"))
     }
 
     @Test
-    fun `web links are matched on the host like app links`() {
-        assertEquals(NavKey.Swipe("abc"), parse("https://swipe/abc"))
-        assertEquals(NavKey.Settings, parse("http://settings"))
+    fun `web links with a known host are read the same way`() {
+        assertEquals(NavKey.Duplicates, parse("https://duplicates"))
+        assertEquals(NavKey.Swipe("abc"), parse("http://swipe/abc"))
     }
 
     @Test
-    fun `unknown schemes and hosts are ignored`() {
-        assertNull(parse("ftp://swipe/abc"))
+    fun `an unknown host is ignored`() {
         assertNull(parse("immichswipe://nowhere"))
-        assertNull(parse("immichswipe:///swipe/abc"))
+        assertNull(parse("immichswipe://nowhere/swipe/abc"))
     }
 
     @Test
-    fun `intents without data are ignored`() {
-        assertNull(DeepLinkHandler.parseIntent(null))
-        val intent = mockk<Intent>()
-        every { intent.dataString } returns null
-        assertNull(DeepLinkHandler.parseIntent(intent))
+    fun `other schemes are ignored`() {
+        assertNull(parse("ftp://swipe/abc"))
+        assertNull(parse("content://settings"))
+        assertNull(parse("file:///swipe/abc"))
     }
 
     @Test
-    fun `intents carry their link through`() {
-        val intent = mockk<Intent>()
-        every { intent.dataString } returns "immichswipe://duplicates"
-        assertEquals(NavKey.Duplicates, DeepLinkHandler.parseIntent(intent))
+    fun `blank or broken input is ignored`() {
+        assertNull(parse(null))
+        assertNull(parse(""))
+        assertNull(parse("   "))
+        assertNull(parse("not a uri at all"))
+        assertNull(parse("immichswipe:swipe"))
+        assertNull(parse("/swipe/abc"))
     }
 }
