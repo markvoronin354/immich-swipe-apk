@@ -22,7 +22,6 @@ import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.data.repository.AssetRepository
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
-import com.markvoronin.immichswipe.domain.model.Album
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -88,11 +87,11 @@ class ReminderWorker(
 
             if (total <= 0) return null
 
+            // Same count Home shows for "All photos": each asset once, whichever album it was
+            // sorted in.
             val treated = deps.swipeDecisionRepository()
-                .getAllAlbumDecisionCounts(config.userId)
+                .getGlobalUniqueTreatedCount(config.userId)
                 .first()
-                .firstOrNull { it.albumId == Album.VIRTUAL_ALL_ID }
-                ?.totalCount ?: 0
 
             (total - treated).coerceAtLeast(0)
         } catch (e: Exception) {
