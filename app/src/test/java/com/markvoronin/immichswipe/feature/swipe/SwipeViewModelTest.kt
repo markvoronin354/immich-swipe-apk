@@ -31,6 +31,7 @@ import com.markvoronin.immichswipe.domain.usecase.ApplySwipeDecisionsUseCase
 import com.markvoronin.immichswipe.domain.usecase.ApplySwipeDecisionsUseCase.ApplyResult
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -373,6 +374,55 @@ class SwipeViewModelTest {
         assertEquals(mapOf("a2" to SwipeDecision.DELETE), vm.decisions())
         assertEquals(listOf("a2"), vm.uiState.value.history)
         coVerify { swipeDecisionRepository.removeDecision("a1", "u1") }
+    }
+
+    @Test
+    fun `a quick undo is written after the swipe it takes back`() {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { swipeDecisionRepository.saveDecision(any(), any(), any(), any(), any(), any()) } coAnswers { gate.await() }
+        val vm = openAlbum()
+
+        vm.onSwipe(SwipeDecision.DELETE)
+        vm.undo()
+        dispatcher.scheduler.advanceUntilIdle()
+        // The save is still running, so the removal waits behind it instead of overtaking it.
+        coVerify(exactly = 0) { swipeDecisionRepository.removeDecision(any(), any()) }
+
+        gate.complete(Unit)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerifyOrder {
+            swipeDecisionRepository.saveDecision("a1", "album", "u1", "DELETE", 100L)
+            swipeDecisionRepository.removeDecision("a1", "u1")
+        }
+    }
+
+    @Test
+    fun `a queued write keeps the account of the swipe`() {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { swipeDecisionRepository.saveDecision(any(), any(), any(), any(), any(), any()) } coAnswers { gate.await() }
+        val vm = openAlbum()
+
+        vm.onSwipe(SwipeDecision.KEEP)
+        vm.onSwipe(SwipeDecision.DELETE)
+        sessionConfig.value = SessionConfig("https://other.example.com", "key2", "u2")
+        gate.complete(Unit)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { swipeDecisionRepository.saveDecision("a2", "album", "u1", "DELETE", 200L) }
+        coVerify(exactly = 0) { swipeDecisionRepository.saveDecision(any(), any(), "u2", any(), any(), any()) }
+    }
+
+    @Test
+    fun `a failing write doesn't stop the ones after it`() {
+        coEvery { swipeDecisionRepository.saveDecision("a1", any(), any(), any(), any(), any()) } throws java.io.IOException("disk")
+        val vm = openAlbum()
+
+        vm.onSwipe(SwipeDecision.KEEP)
+        vm.onSwipe(SwipeDecision.DELETE)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { swipeDecisionRepository.saveDecision("a2", "album", "u1", "DELETE", 200L) }
     }
 
     // --- favourites, rotation, navigation ---

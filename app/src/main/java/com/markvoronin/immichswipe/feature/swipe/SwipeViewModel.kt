@@ -24,6 +24,7 @@ import com.markvoronin.immichswipe.domain.model.ExifInfo
 import com.markvoronin.immichswipe.domain.usecase.ApplySwipeDecisionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -105,9 +106,35 @@ class SwipeViewModel @Inject constructor(
     private val _imagesChangedChannel = Channel<Set<String>>(Channel.BUFFERED)
     val imagesChangedSignal = _imagesChangedChannel.receiveAsFlow()
 
+    // Every decision write goes through this queue: one consumer runs them in the order the user acted, so a
+    // swipe followed by a quick undo can't reach the database the other way round.
+    private val decisionWrites = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+
     init {
         observeSettings()
         observeSession()
+        viewModelScope.launch { for (write in decisionWrites) write() }
+    }
+
+    /**
+     * Queues [write] behind the earlier decision writes. The account is read now, at the moment of the
+     * action, so a write queued before an account switch can't land in the new account. Returns null (and
+     * queues nothing) when nobody is signed in; the result completes when the write has run.
+     */
+    private fun queueDecisionWrite(write: suspend (userId: String) -> Unit): CompletableDeferred<Unit>? {
+        val userId = sessionManager.sessionConfig.value?.userId ?: return null
+        val done = CompletableDeferred<Unit>()
+        decisionWrites.trySend {
+            try {
+                write(userId)
+                done.complete(Unit)
+            } catch (e: Exception) {
+                e.rethrowIfCancelled()
+                AppLogger.e("SwipeViewModel", "Could not save a decision change", e)
+                done.completeExceptionally(e)
+            }
+        }
+        return done
     }
 
     private fun observeSession() {
@@ -543,11 +570,11 @@ class SwipeViewModel @Inject constructor(
             isFullResolution = it.isFullResolution && it.keepFullResolution
         )}
 
-        viewModelScope.launch {
-            val config = sessionRepository.sessionConfig.first() ?: return@launch
-            swipeDecisionRepository.saveDecision(currentAsset.id, _uiState.value.albumId, config.userId, decision.name, currentAsset.exifInfo?.fileSizeInBytes)
+        val albumId = _uiState.value.albumId
+        queueDecisionWrite { userId ->
+            swipeDecisionRepository.saveDecision(currentAsset.id, albumId, userId, decision.name, currentAsset.exifInfo?.fileSizeInBytes)
         }
-        
+
         if (nextIndex < currentState.assets.size) {
             loadAssetDetail(currentState.assets[nextIndex].id, nextIndex)
         }
@@ -598,30 +625,25 @@ class SwipeViewModel @Inject constructor(
         )}
         swipeFavorites.remove(lastAssetId)
 
-        viewModelScope.launch {
-            val config = sessionRepository.sessionConfig.first() ?: return@launch
-            swipeDecisionRepository.removeDecision(lastAssetId, config.userId)
-        }
+        queueDecisionWrite { userId -> swipeDecisionRepository.removeDecision(lastAssetId, userId) }
     }
-    
+
     fun undoSpecificDecision(assetId: String) {
-        viewModelScope.launch {
-            val config = sessionRepository.sessionConfig.first() ?: return@launch
-            swipeDecisionRepository.removeDecision(assetId, config.userId)
-            
-            _uiState.update { state ->
-                val newHistory = state.history.toMutableList()
-                newHistory.remove(assetId)
-                val newDecisions = state.decisions.toMutableMap()
-                newDecisions.remove(assetId)
-                state.copy(
-                    history = newHistory,
-                    decisions = newDecisions,
-                    localFavorites = favoritesAfterUndoing(state.localFavorites, assetId)
-                )
-            }
-            swipeFavorites.remove(assetId)
+        // Nobody signed in: nothing to undo.
+        queueDecisionWrite { userId -> swipeDecisionRepository.removeDecision(assetId, userId) } ?: return
+
+        _uiState.update { state ->
+            val newHistory = state.history.toMutableList()
+            newHistory.remove(assetId)
+            val newDecisions = state.decisions.toMutableMap()
+            newDecisions.remove(assetId)
+            state.copy(
+                history = newHistory,
+                decisions = newDecisions,
+                localFavorites = favoritesAfterUndoing(state.localFavorites, assetId)
+            )
         }
+        swipeFavorites.remove(assetId)
     }
 
     fun setSortOrder(order: SortOrder) {
@@ -925,10 +947,7 @@ class SwipeViewModel @Inject constructor(
         newRotations[asset.id] = nextRot
         _uiState.update { it.copy(localRotations = newRotations) }
 
-        viewModelScope.launch {
-            val config = sessionRepository.sessionConfig.first() ?: return@launch
-            assetRepository.updateAssetRotation(asset.id, config.userId, nextRot)
-        }
+        queueDecisionWrite { userId -> assetRepository.updateAssetRotation(asset.id, userId, nextRot) }
     }
 
     fun toggleArchive() { onSwipe(SwipeDecision.ARCHIVE) }
@@ -967,15 +986,15 @@ class SwipeViewModel @Inject constructor(
     fun resetAlbumDecisions() {
         viewModelScope.launch {
             try {
-                val config = sessionRepository.sessionConfig.first() ?: return@launch
-                
-                swipeDecisionRepository.deleteDecisionsForAlbum(_uiState.value.albumId, config.userId)
-                swipeFavorites.clear()
-                
+                val albumId = _uiState.value.albumId
                 val currentIds = masterWorkPile.map { it.id }
-                if (currentIds.isNotEmpty()) {
-                    swipeDecisionRepository.removeDecisions(currentIds, config.userId)
-                }
+                // Behind any swipes still being written, so none of them can bring a decision back.
+                val written = queueDecisionWrite { userId ->
+                    swipeDecisionRepository.deleteDecisionsForAlbum(albumId, userId)
+                    if (currentIds.isNotEmpty()) swipeDecisionRepository.removeDecisions(currentIds, userId)
+                } ?: return@launch
+                written.await()
+                swipeFavorites.clear()
 
                 pendingJumpToFirstUnprocessed = true
                 _uiState.update { it.copy(
@@ -1031,11 +1050,11 @@ class SwipeViewModel @Inject constructor(
             loadAssetDetail(s.assets[nextUnprocessedIndex].id, nextUnprocessedIndex)
         }
 
-        viewModelScope.launch {
-            val config = sessionRepository.sessionConfig.first() ?: return@launch
+        val albumId = s.albumId
+        val sizes = s.assets.filter { it.id in selection }.associate { it.id to it.exifInfo?.fileSizeInBytes }
+        queueDecisionWrite { userId ->
             selection.forEach { id ->
-                val asset = s.assets.find { it.id == id }
-                swipeDecisionRepository.saveDecision(id, _uiState.value.albumId, config.userId, decision.name, asset?.exifInfo?.fileSizeInBytes)
+                swipeDecisionRepository.saveDecision(id, albumId, userId, decision.name, sizes[id])
             }
         }
     }
