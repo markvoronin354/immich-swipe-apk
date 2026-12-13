@@ -101,7 +101,16 @@ class SettingsViewModelTest {
     private fun createViewModel() = SettingsViewModel(
         sessionRepository, swipeDecisionRepository, userRepository,
         sessionManager, accountRepository, reminderScheduler
-    )
+    ).also { it.ioDispatcher = UnconfinedTestDispatcher() }
+
+    /** Counts how often work was handed to it, to tell whether something ran on the dispatcher given to it. */
+    private class CountingDispatcher : kotlinx.coroutines.CoroutineDispatcher() {
+        var dispatched = 0
+        override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+            dispatched++
+            block.run()
+        }
+    }
 
     @Test
     fun `the user name and quota are loaded`() {
@@ -423,6 +432,20 @@ class SettingsViewModelTest {
         assertEquals(1, history.captured.single().deletedCount)
         // The message counts only the decisions that are not skips.
         assertEquals("plural:${R.plurals.settings_db_import_success}:1", vm.uiState.value.databaseActionStatus)
+    }
+
+    @Test
+    fun `the backup file is written and read on the IO dispatcher`() {
+        coEvery { swipeDecisionRepository.getAllDecisionsRaw() } returns emptyList()
+        coEvery { swipeDecisionRepository.getAllSyncHistoryRaw() } returns emptyList()
+        val io = CountingDispatcher()
+        val vm = createViewModel().also { it.ioDispatcher = io }
+
+        vm.exportDatabase(DatabaseScope.ALL, ByteArrayOutputStream(), context)
+        assertEquals(1, io.dispatched)
+
+        vm.importDatabase(ByteArrayInputStream("{}".toByteArray()), context)
+        assertEquals(2, io.dispatched)
     }
 
     @Test

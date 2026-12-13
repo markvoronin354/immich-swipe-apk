@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.feature.settings
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.markvoronin.immichswipe.R
@@ -24,11 +25,14 @@ import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
@@ -42,6 +46,10 @@ class SettingsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
     private val reminderScheduler: ReminderScheduler
 ) : ViewModel() {
+
+    // Where backup files are read and written. Tests swap in their own dispatcher.
+    @VisibleForTesting
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -708,8 +716,11 @@ class SettingsViewModel @Inject constructor(
                     userId = if (scope == DatabaseScope.USER) userId else null
                 )
 
-                val json = com.google.gson.Gson().toJson(export)
-                outputStream.use { it.write(json.toByteArray()) }
+                // A big history makes both the JSON and the file write slow: not on the main thread.
+                withContext(ioDispatcher) {
+                    val json = com.google.gson.Gson().toJson(export)
+                    outputStream.use { it.write(json.toByteArray()) }
+                }
 
                 _uiState.value = _uiState.value.copy(
                     databaseActionStatus = context.resources.getQuantityString(R.plurals.settings_db_export_success, decisions.size, decisions.size)
@@ -728,8 +739,10 @@ class SettingsViewModel @Inject constructor(
     fun importDatabase(inputStream: InputStream, context: Context) {
         viewModelScope.launch {
             try {
-                val json = inputStream.bufferedReader().use { it.readText() }
-                val export = com.google.gson.Gson().fromJson(json, DatabaseExport::class.java)
+                val export = withContext(ioDispatcher) {
+                    val json = inputStream.bufferedReader().use { it.readText() }
+                    com.google.gson.Gson().fromJson(json, DatabaseExport::class.java)
+                }
 
                 val rawDecisions = export?.swipeDecisions ?: emptyList()
                 val rawHistory = export?.syncHistory ?: emptyList()
