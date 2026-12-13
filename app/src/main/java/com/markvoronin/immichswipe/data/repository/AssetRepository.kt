@@ -16,6 +16,7 @@ import com.markvoronin.immichswipe.data.api.UpdateAssetRequest
 import com.markvoronin.immichswipe.data.api.UpdateAssetsRequest
 import com.markvoronin.immichswipe.data.local.dao.AlbumAssetDao
 import com.markvoronin.immichswipe.data.local.entity.AlbumAssetEntity
+import com.markvoronin.immichswipe.data.local.entity.AlbumSyncStateEntity
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.domain.model.ExifInfo
@@ -243,10 +244,12 @@ class AssetRepository(
         val page1ServerIds = page1ServerItems.map { it.id }.toSet()
         val cachedIds = cachedEntities.map { it.assetId }.toSet()
 
-        // Use the higher of the two totals if they differ. 
+        // Use the higher of the two totals if they differ.
         // totalFromServer comes from the statistics endpoint which is more reliable for large libraries.
-        // The server counts other users' assets too, and those are skipped, so leave them out of the total.
-        val effectiveTotal = maxOf(totalFromServer, firstPageResp.assets.total) - foreignOnPage1 - hiddenOnPage1
+        val rawServerTotal = maxOf(totalFromServer, firstPageResp.assets.total)
+        // The server also counts other users' assets and hidden clips, which are skipped. Only page 1 shows
+        // how many there are, so this is an estimate until a full sync has counted them all.
+        val page1Estimate = rawServerTotal - foreignOnPage1 - hiddenOnPage1
 
         // 3a. Single-page case: Server returned all assets in page 1
         if (firstPageResp.assets.nextPage == null) {
@@ -281,8 +284,9 @@ class AssetRepository(
                 }
             }
 
+            // Page 1 holds the whole album, so its kept assets are the exact total.
             val finalItems = applySort(page1ServerItems, sortOrder, shuffleSeed)
-            send(AssetBatch(finalItems, effectiveTotal, isLocalCache = false, isSyncing = false, foreignAssetIds = skippedForeign()))
+            send(AssetBatch(finalItems, finalItems.size, isLocalCache = false, isSyncing = false, foreignAssetIds = skippedForeign()))
             return@channelFlow
         }
 
@@ -290,16 +294,28 @@ class AssetRepository(
         val cachedTopPage1Ids = cachedEntities.take(page1ServerItems.size).map { it.assetId }.toSet()
         val staleFromPage1 = cachedTopPage1Ids.filter { it !in page1ServerIds }
         val newFromPage1 = page1ServerItems.filter { it.id !in cachedIds }
-        
-        val isCacheComplete = totalInDb == effectiveTotal &&
-                effectiveTotal > 0 &&
-                newFromPage1.isEmpty() &&
-                staleFromPage1.isEmpty()
+        val page1Matches = newFromPage1.isEmpty() && staleFromPage1.isEmpty()
+
+        val syncState = withContext(Dispatchers.IO) { albumAssetDao.getSyncState(albumId, userId) }
+        val isCacheComplete = totalInDb > 0 && page1Matches && if (syncState != null) {
+            // Unchanged server count since the last full sync, and nothing dropped from the cache since.
+            syncState.rawServerTotal == rawServerTotal && totalInDb == syncState.ownedCount
+        } else {
+            // Not fully synced since the update that added the sync state.
+            totalInDb == page1Estimate
+        }
 
         if (isCacheComplete) {
-            send(AssetBatch(mappedLocal.withoutRemoved(), maxOf(effectiveTotal, mappedLocal.size), isLocalCache = true, isSyncing = false))
+            val cached = mappedLocal.withoutRemoved()
+            send(AssetBatch(cached, cached.size, isLocalCache = true, isSyncing = false))
             return@channelFlow
         }
+
+        // While paging, the last full sync's kept count (moved by however much the server count changed)
+        // is closer than the page 1 estimate, which misses the skipped assets on later pages.
+        val effectiveTotal = syncState
+            ?.let { (it.ownedCount + rawServerTotal - it.rawServerTotal).coerceAtLeast(0) }
+            ?: page1Estimate
 
         // 4. Background Sync (multi-page)
         val allFetchedAssets = mappedLocal.toMutableList()
@@ -418,7 +434,18 @@ class AssetRepository(
             }
         }
         
-        send(AssetBatch(mappedFinal, effectiveTotal, isLocalCache = false, isSyncing = false, foreignAssetIds = skippedForeign()))
+        // After a complete pass the cache holds exactly the kept assets: report that count, and remember it
+        // with the raw server count so the next open can trust the cache without paging again.
+        // An empty pass skips the purge above, so the cache can still hold stale rows then.
+        val finalTotal = if (syncCompleted && (allServerFetchedIds.isNotEmpty() || cachedEntities.isEmpty())) {
+            withContext(Dispatchers.IO) {
+                albumAssetDao.upsertSyncState(AlbumSyncStateEntity(albumId, userId, rawServerTotal, finalEntities.size))
+            }
+            mappedFinal.size
+        } else {
+            effectiveTotal
+        }
+        send(AssetBatch(mappedFinal, finalTotal, isLocalCache = false, isSyncing = false, foreignAssetIds = skippedForeign()))
     }
 
     fun applySort(allAssets: List<Asset>, sortOrder: SortOrder, shuffleSeed: Long?): List<Asset> {

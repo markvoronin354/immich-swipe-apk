@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.markvoronin.immichswipe.data.local.entity.AlbumAssetEntity
+import com.markvoronin.immichswipe.data.local.entity.AlbumSyncStateEntity
 
 @Dao
 interface AlbumAssetDao {
@@ -75,4 +76,10 @@ interface AlbumAssetDao {
 
     @Query("DELETE FROM album_assets WHERE userId = :userId")
     suspend fun deleteAllAlbumAssetsForUser(userId: String)
+
+    @Query("SELECT * FROM album_sync_state WHERE albumId = :albumId AND userId = :userId")
+    suspend fun getSyncState(albumId: String, userId: String): AlbumSyncStateEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSyncState(state: AlbumSyncStateEntity)
 }

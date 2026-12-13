@@ -10,8 +10,10 @@ import com.markvoronin.immichswipe.data.api.SearchResponse
 import com.markvoronin.immichswipe.data.api.SearchStatisticsResponse
 import com.markvoronin.immichswipe.data.local.dao.AlbumAssetDao
 import com.markvoronin.immichswipe.data.local.entity.AlbumAssetEntity
+import com.markvoronin.immichswipe.data.local.entity.AlbumSyncStateEntity
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.testutil.RecordedCall
 import com.markvoronin.immichswipe.testutil.fake
 import io.mockk.every
 import io.mockk.mockk
@@ -140,6 +142,7 @@ class AssetRepositorySyncTest {
                 "insertAlbumAssets" -> (args[0] as List<AlbumAssetEntity>).forEach { db[it.assetId] = it }
                 "deleteAssets" -> (args[0] as List<String>).forEach { db.remove(it) }
                 "deleteAlbumAssets" -> (args[2] as List<String>).forEach { db.remove(it) }
+                "getSyncState" -> null
                 else -> Unit
             }
         }
@@ -180,6 +183,7 @@ class AssetRepositorySyncTest {
                 "getAssetsShuffled" -> db.values.toList()
                 "getAssetCountForAlbum" -> db.size
                 "insertAlbumAssets" -> (args[0] as List<AlbumAssetEntity>).forEach { db[it.assetId] = it }
+                "getSyncState" -> null
                 else -> Unit
             }
         }
@@ -204,5 +208,53 @@ class AssetRepositorySyncTest {
         assertEquals(listOf(1, 2), progress.map { it.loadedCount })
         assertEquals(setOf("a1", "a2"), batches.last().assets.map { it.id }.toSet())
         assertFalse(batches.last().isProgressOnly)
+    }
+
+    @Test
+    fun `hidden clips on a later page are left out of the total and the next open uses the cache`() = runBlocking {
+        // The server counts 4 assets: a1, a2 on page 1, then a3 and a hidden live-photo clip on page 2.
+        val db = linkedMapOf<String, AlbumAssetEntity>()
+        val syncStates = mutableMapOf<String, AlbumSyncStateEntity>()
+        @Suppress("UNCHECKED_CAST")
+        val dao = fake<AlbumAssetDao> { name, args ->
+            when (name) {
+                "getAssetsChronologicalDesc" -> db.values.toList()
+                "getAssetCountForAlbum" -> db.size
+                "insertAlbumAssets" -> (args[0] as List<AlbumAssetEntity>).forEach { db[it.assetId] = it }
+                "getSyncState" -> syncStates[args[0] as String]
+                "upsertSyncState" -> (args[0] as AlbumSyncStateEntity).let { syncStates[it.albumId] = it }
+                else -> Unit
+            }
+        }
+        val sessionManager = mockk<SessionManager> { every { getUserId() } returns "u" }
+        val apiCalls = mutableListOf<RecordedCall>()
+        val api = fake<ImmichApi>(apiCalls) { name, args ->
+            when (name) {
+                "getSearchStatistics" -> SearchStatisticsResponse(4)
+                "searchAssets" -> if ((args[0] as SearchAssetsRequest).page == 1) {
+                    SearchResponse(SearchAssetResult(listOf(asset("a1"), asset("a2")), 4, nextPage = "2"))
+                } else {
+                    SearchResponse(
+                        SearchAssetResult(listOf(asset("a3"), asset("clip").copy(type = "VIDEO", visibility = "hidden")), 4)
+                    )
+                }
+                else -> Unit
+            }
+        }
+        val repo = AssetRepository(sessionManager, api, dao)
+
+        val first = repo.getAssetsByAlbum(Album.VIRTUAL_ALL_ID, userId = "u").toList()
+
+        assertEquals(listOf("a1", "a2", "a3"), first.last().assets.map { it.id })
+        assertEquals(3, first.last().total)
+        assertEquals(AlbumSyncStateEntity(Album.VIRTUAL_ALL_ID, "u", rawServerTotal = 4, ownedCount = 3), syncStates[Album.VIRTUAL_ALL_ID])
+
+        apiCalls.clear()
+        val second = repo.getAssetsByAlbum(Album.VIRTUAL_ALL_ID, userId = "u").toList()
+
+        assertTrue(second.last().isLocalCache)
+        assertEquals(3, second.last().total)
+        val pagesFetched = apiCalls.filter { it.name == "searchAssets" }.map { (it.args[0] as SearchAssetsRequest).page }
+        assertEquals(listOf(1), pagesFetched)
     }
 }

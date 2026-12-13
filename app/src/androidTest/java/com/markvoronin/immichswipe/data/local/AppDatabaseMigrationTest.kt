@@ -95,4 +95,22 @@ class AppDatabaseMigrationTest {
         // The new column accepts a value.
         db.execSQL("INSERT INTO album_assets (albumId, assetId, userId, livePhotoVideoId) VALUES ('album', 'a2', 'u1', 'clip')")
     }
+
+    @Test
+    fun migrate15To16AddsAnEmptySyncStateTableAndKeepsTheCache() {
+        helper.createDatabase(testDbName, 15).apply {
+            execSQL("INSERT INTO album_assets (albumId, assetId, userId, rotation) VALUES ('album', 'a1', 'u1', 90)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(testDbName, 16, true, AppDatabase.MIGRATION_15_16)
+        db.query("SELECT rotation FROM album_assets WHERE assetId = 'a1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(90, cursor.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM album_sync_state").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.execSQL("INSERT INTO album_sync_state (albumId, userId, rawServerTotal, ownedCount) VALUES ('album', 'u1', 4, 3)")
+    }
 }
