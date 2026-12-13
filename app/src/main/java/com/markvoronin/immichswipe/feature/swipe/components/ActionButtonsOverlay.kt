@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Hd
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Hd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -206,6 +207,16 @@ fun ActionButtonsOverlay(
                                     stringResource(R.string.cd_full_size)
                                 )
                             }
+                        }
+                    }
+                }
+
+                // Shown only where the screen can open the people editor, like the Details panel's People row.
+                val onEditPeople = actions.onEditPeople
+                if (config.showPeopleButton && config.peopleButtonPosition == pos && onEditPeople != null) {
+                    buttons.add {
+                        BouncingActionButton(backdrop = backdrop, enabled = !isNext, onClick = onEditPeople) {
+                            ActionIcon(Icons.Outlined.Face, stringResource(R.string.cd_people))
                         }
                     }
                 }

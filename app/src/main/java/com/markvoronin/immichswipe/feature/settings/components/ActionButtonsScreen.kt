@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Hd
@@ -222,6 +223,15 @@ fun ActionButtonsScreen(
                 onPositionSelected = { viewModel.setShareButtonPosition(it) },
                 showIcon = uiState.showShareButton,
                 onShowIconChange = { viewModel.setShowShareButton(it) }
+            )
+
+            IconPositionPickerCard(
+                title = stringResource(R.string.settings_people_pos_label),
+                icon = Icons.Default.Face,
+                selectedPosition = uiState.peopleButtonPosition,
+                onPositionSelected = { viewModel.setPeopleButtonPosition(it) },
+                showIcon = uiState.showPeopleButton,
+                onShowIconChange = { viewModel.setShowPeopleButton(it) }
             )
 
             IconPositionPickerCard(

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.StarOutline
@@ -99,6 +100,7 @@ fun MetadataPanel(
     onClose: () -> Unit,
     onSaveDescription: suspend (String) -> Boolean = { false },
     onRate: ((Int) -> Unit)? = null,
+    onEditPeople: (() -> Unit)? = null,
     onDrag: (Float) -> Unit = {},
     onDragEnd: (Float) -> Unit = {},
     panelProgress: Float = 0f,
@@ -206,7 +208,13 @@ fun MetadataPanel(
                 description = asset.exifInfo?.description?.takeIf { it.isNotBlank() },
                 onClick = { isEditingDescription = true }
             )
-            AssetMetadataRows(asset = asset, albumNames = albumNames, showAlbums = showAlbums, onRate = onRate)
+            AssetMetadataRows(
+                asset = asset,
+                albumNames = albumNames,
+                showAlbums = showAlbums,
+                onRate = onRate,
+                onEditPeople = onEditPeople
+            )
         }
     }
 
@@ -229,7 +237,8 @@ internal fun AssetMetadataRows(
     albumNames: List<String>?,
     showFileName: Boolean = false,
     showAlbums: Boolean = true,
-    onRate: ((Int) -> Unit)? = null
+    onRate: ((Int) -> Unit)? = null,
+    onEditPeople: (() -> Unit)? = null
 ) {
     if (showFileName) {
         MetadataRow(
@@ -274,6 +283,21 @@ internal fun AssetMetadataRows(
             else -> albumNames.joinToString(", ")
         }
         MetadataRow(Icons.Outlined.Collections, stringResource(R.string.swipe_metadata_albums), albumsLabel)
+    }
+    // Only where the caller can open the editor; the rows of the other screens stay as they were.
+    if (onEditPeople != null) {
+        MetadataRowLayout(Icons.Outlined.Face, stringResource(R.string.swipe_metadata_people), showDivider = true) {
+            Text(
+                text = stringResource(R.string.swipe_metadata_people_edit),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClick = onEditPeople)
+                    .padding(vertical = 8.dp)
+            )
+        }
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.SortOrder
 import com.markvoronin.immichswipe.core.SwipeAction
+import com.markvoronin.immichswipe.feature.people.PeopleDialog
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.SwipeViewModel
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
@@ -100,6 +101,16 @@ fun SwipeScreenDialogs(
             },
             onDismiss = { viewModel.dismissRatingDialog() }
         )
+    }
+
+    if (uiState.showPeopleDialog) {
+        uiState.currentAsset?.let { asset ->
+            PeopleDialog(
+                assetId = asset.id,
+                baseUrl = uiState.baseUrl,
+                onDismiss = { viewModel.dismissPeopleDialog() }
+            )
+        }
     }
 
     if (uiState.showAddToAlbumDialog) {

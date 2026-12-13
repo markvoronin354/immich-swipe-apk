@@ -37,6 +37,7 @@ Ce projet est un fork basé sur le projet original [Minos2020/immich-swipe-andro
 
 1. Entrez l'URL ou l'adresse IP avec le port de votre serveur Immich (ex: `https://immich.votre-domaine.fr` ou `http://10.0.0.10:2283`).
 2. Entrez votre clé API Immich ([créez-en une sur Immich dans Paramètres utilisateur > Clés API](https://my.immich.app/user-settings?isOpen=api-keys)).
+3. Sélectionnez un album ou une collection virtuelle et commencez à trier !
 
 ### 🔐 Permissions de la Clé API
 
@@ -57,9 +58,10 @@ Afin d'assurer le bon fonctionnement tout en respectant le **Principe de Moindre
 - `userProfileImage.read`
 - `album.create`
 
-Permission facultative, nécessaire uniquement pour la fonctionnalité indiquée :
+Permissions facultatives, nécessaires uniquement pour la fonctionnalité indiquée :
 
 - `albumAsset.delete` : retirer une photo d'un album depuis le sélecteur d'albums.
+- Gestion des personnes (panneau d'informations > Personnes) : `face.read`, `face.create`, `face.update`, `face.delete`, `person.read`, `person.create` et `person.update`. Consulter simplement les visages ne demande que `face.read` et `person.read`.
 
 3. Sélectionnez un album ou une collection virtuelle et commencez à trier !
 
