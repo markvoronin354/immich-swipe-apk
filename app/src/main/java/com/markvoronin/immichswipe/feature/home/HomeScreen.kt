@@ -114,7 +114,8 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     sessionKey: String,
     modifier: Modifier = Modifier,
-    deepLinkIntent: Intent? = null
+    deepLinkIntent: Intent? = null,
+    onDeepLinkConsumed: () -> Unit = {}
 ) {
     val uiState: HomeUiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -123,6 +124,7 @@ fun HomeScreen(
     }
 
     LaunchedEffect(deepLinkIntent) {
+        if (deepLinkIntent == null) return@LaunchedEffect
         val parsedKey = DeepLinkHandler.parseIntent(deepLinkIntent)
         if (parsedKey != null && backStack.lastOrNull() != parsedKey) {
             if (parsedKey is NavKey.Swipe) {
@@ -135,6 +137,7 @@ fun HomeScreen(
                 backStack.add(parsedKey)
             }
         }
+        onDeepLinkConsumed()
     }
 
     val virtualAllName = stringResource(R.string.home_virtual_all_assets)

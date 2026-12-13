@@ -16,6 +16,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,11 +49,19 @@ class MainActivity : ComponentActivity() {
 
     private var smallestWidthDp = 0
 
+    /**
+     * The deep link not handled yet. Cleared once Home has navigated to it, so a recreated Home (after an
+     * account switch, for example) doesn't open the old album again.
+     */
+    private var pendingDeepLink by mutableStateOf<Intent?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLogger.i("MainActivity", "Application started")
         applyDefaultOrientation()
         smallestWidthDp = resources.configuration.smallestScreenWidthDp
+        // A recreated activity gets its original intent again, which was already handled.
+        if (savedInstanceState == null) pendingDeepLink = intent
 
         setContent {
             val appViewModel: AppViewModel = hiltViewModel()
@@ -104,7 +114,8 @@ class MainActivity : ComponentActivity() {
                                     HomeScreen(
                                         viewModel = hiltViewModel(key = sessionKey),
                                         sessionKey = sessionKey,
-                                        deepLinkIntent = intent
+                                        deepLinkIntent = pendingDeepLink,
+                                        onDeepLinkConsumed = { pendingDeepLink = null }
                                     )
                                 }
                             } else {
@@ -136,5 +147,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        pendingDeepLink = intent
     }
 }
