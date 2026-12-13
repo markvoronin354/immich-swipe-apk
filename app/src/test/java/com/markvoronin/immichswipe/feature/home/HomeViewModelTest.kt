@@ -318,6 +318,99 @@ class HomeViewModelTest {
         assertEquals(refinedAlbums, vm.uiState.value.albums)
     }
 
+    private val user2 = User(id = "u2", email = "x@y.z", name = "Bob")
+    private val config2 = SessionConfig("https://other.example.com", "key2", "u2")
+    private val albums2 = listOf(Album(id = "b1", albumName = "Other", assetCount = 5, albumThumbnailAssetId = null))
+
+    private fun stubSecondAccount() {
+        coEvery { userRepository.getCurrentUser() } returns user2
+        every { swipeDecisionRepository.getGlobalUniqueTreatedCount("u2") } returns MutableStateFlow(0)
+        every { swipeDecisionRepository.getGlobalUnsyncedCount("u2") } returns MutableStateFlow(0)
+        every { swipeDecisionRepository.getAllAlbumDecisionCounts("u2") } returns MutableStateFlow(emptyList())
+        every { swipeDecisionRepository.getSyncHistory("u2") } returns MutableStateFlow(emptyList())
+        every { swipeDecisionRepository.getDecisionCounts("u2") } returns MutableStateFlow(DecisionCounts(0, 0))
+    }
+
+    @Test
+    fun `switching account drops the old albums while the new ones load`() {
+        val vm = createViewModel()
+        assertEquals(refinedAlbums, vm.uiState.value.albums)
+        stubSecondAccount()
+        val slow = kotlinx.coroutines.CompletableDeferred<List<Album>>()
+        coEvery { albumRepository.getAlbumsRaw() } coAnswers { slow.await() }
+
+        sessionConfig.value = config2
+
+        val loading = vm.uiState.value
+        assertEquals(config2.baseUrl, loading.baseUrl)
+        assertEquals(user2, loading.user)
+        assertTrue(loading.albums.isEmpty())
+        assertTrue(loading.isLoading)
+
+        coEvery { albumRepository.refineAlbumCounts(albums2) } returns albums2
+        slow.complete(albums2)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(albums2, vm.uiState.value.albums)
+        assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `a late answer for the old account never reaches the new one`() {
+        val oldAnswer = kotlinx.coroutines.CompletableDeferred<List<Album>>()
+        coEvery { albumRepository.getAlbumsRaw() } coAnswers { oldAnswer.await() }
+        val vm = createViewModel()
+        assertTrue(vm.uiState.value.isLoading)
+
+        stubSecondAccount()
+        coEvery { albumRepository.getAlbumsRaw() } returns albums2
+        coEvery { albumRepository.refineAlbumCounts(albums2) } returns albums2
+        sessionConfig.value = config2
+        dispatcher.scheduler.advanceUntilIdle()
+        oldAnswer.complete(rawAlbums)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(albums2, state.albums)
+        assertEquals(user2, state.user)
+        assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `switching account clears the old treated counts`() {
+        val vm = createViewModel()
+        treatedCount.value = 12
+        albumCounts.value = listOf(AlbumDecisionCount("a1", totalCount = 8, unsyncedCount = 2))
+        assertEquals(8, vm.uiState.value.albumTreatedCounts["a1"])
+        stubSecondAccount()
+
+        sessionConfig.value = config2
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(mapOf(Album.VIRTUAL_ALL_ID to 0), vm.uiState.value.albumTreatedCounts)
+    }
+
+    @Test
+    fun `changing the archived setting while loading replaces the running load`() {
+        val slow = kotlinx.coroutines.CompletableDeferred<List<Album>>()
+        coEvery { albumRepository.getAlbumsRaw() } coAnswers { slow.await() }
+        val vm = createViewModel()
+        assertTrue(vm.uiState.value.isLoading)
+
+        coEvery { albumRepository.getAlbumsRaw() } returns rawAlbums
+        includeArchived.value = true
+        dispatcher.scheduler.advanceUntilIdle()
+        slow.complete(emptyList())
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state.includeArchived)
+        assertEquals(rawAlbums, state.albums)
+        assertFalse(state.isLoading)
+        assertFalse(state.isRefreshing)
+        coVerify { assetRepository.getTotalAssetCount(true) }
+    }
+
     @Test
     fun `logging out of the session clears the user and albums`() {
         val vm = createViewModel()
