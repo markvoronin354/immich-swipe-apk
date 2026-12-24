@@ -139,7 +139,7 @@
     <string name="settings_interactions_dialog_title">Interacciones</string>
     <string name="settings_interactions_reset_label">Restablecer valores predeterminados</string>
     <string name="settings_interactions_reset_title">¿Restablecer interacciones?</string>
-    <string name="settings_interactions_reset_msg">La barra de herramientas y los gestos táctiles volverán a sus valores predeterminados.</string>
+    <string name="settings_interactions_reset_msg">La barra de herramientas, los gestos táctiles y las fotos voladoras volverán a sus valores predeterminados.</string>
     <string name="settings_interactions_reset_confirm">Restablecer</string>
     <string name="settings_toolbar_preview">Vista previa de la barra</string>
     <string name="settings_toolbar_reorder_hint">Mantén pulsado y arrastra para reordenar los botones</string>
@@ -405,6 +405,8 @@
     <string name="settings_clear_cache_confirm_msg">Esto eliminará todos los archivos temporales e imágenes en caché. Se volverán a descargar del servidor según sea necesario. ¿Desea continuar?</string>
     <string name="settings_tap_to_swipe_label">Tocar para clasificar</string>
     <string name="settings_tap_to_swipe_desc">Toca el tercio izquierdo para deslizar a la izquierda y el tercio derecho para deslizar a la derecha. El tercio central permanece para los controles.</string>
+    <string name="settings_flying_photos_label">Fotos voladoras</string>
+    <string name="settings_flying_photos_desc">Las fotos clasificadas vuelan hasta el contador de eliminadas o conservadas, en la parte superior.</string>
     <string name="settings_privacy_policy_label">Política de privacidad</string>
     <string name="settings_privacy_policy_desc">Lea nuestra política de privacidad sobre datos y permisos</string>
     <string name="settings_section_about">Acerca de y Legal</string>

@@ -77,6 +77,7 @@ data class SettingsUiState(
     val swipeUpAction: SwipeAction = SwipeAction.DETAILS,
     val swipeDownAction: SwipeAction = SwipeAction.UNDO,
     val fullscreenSwipeDownUsesAction: Boolean = false,
+    val flyingPhotosEnabled: Boolean = true,
     val showActionButtonsDialog: Boolean = false,
     val showInteractionsDialog: Boolean = false,
     val showSwipeActionsDialog: Boolean = false,

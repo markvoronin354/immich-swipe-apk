@@ -815,9 +815,10 @@ private fun Modifier.bulkDragSelect(
 }
 
 @Composable
-fun SwipeActionBar(
+internal fun SwipeActionBar(
     uiState: SwipeUiState,
     viewModel: SwipeViewModel,
+    counterFlights: CounterFlightState,
     showSortMenu: Boolean,
     onSortMenuToggle: (Boolean) -> Unit
 ) {
@@ -835,6 +836,11 @@ fun SwipeActionBar(
         val canAct = if (action == SwipeAction.UNDO) uiState.history.isNotEmpty() else uiState.currentAsset != null
         if (canAct) haptic.performHapticFeedback(action.hapticType)
         perform()
+    }
+    // For the buttons that do what a swipe does, so the photo flies to its count too.
+    fun swipe(action: SwipeAction) = act(action) {
+        counterFlights.onAction(viewModel.uiState.value, action)
+        viewModel.performSwipeAction(action)
     }
     // Every favourite toggle lands in localFavorites, whoever made it (the toolbar, a double-tap on the card), and even
     // when auto-next has already moved on to the next asset; diffing it tells the heart when and which way to animate.
@@ -865,13 +871,13 @@ fun SwipeActionBar(
         isBulkKeepMode = uiState.isBulkKeepMode,
         swipeLeftAction = uiState.swipeLeftAction,
         swipeRightAction = uiState.swipeRightAction,
-        onSwipeLeft = { if (notBulk) act(uiState.swipeLeftAction) { viewModel.performSwipeAction(uiState.swipeLeftAction) } },
-        onSwipeRight = { if (notBulk) act(uiState.swipeRightAction) { viewModel.performSwipeAction(uiState.swipeRightAction) } },
-        onUndo = { act(SwipeAction.UNDO, viewModel::undo) },
-        onArchive = { act(SwipeAction.ARCHIVE, viewModel::toggleArchive) },
+        onSwipeLeft = { if (notBulk) swipe(uiState.swipeLeftAction) },
+        onSwipeRight = { if (notBulk) swipe(uiState.swipeRightAction) },
+        onUndo = { swipe(SwipeAction.UNDO) },
+        onArchive = { swipe(SwipeAction.ARCHIVE) },
         onFavorite = { act(SwipeAction.FAVORITE, viewModel::toggleFavorite) },
         onAddToAlbum = { act(SwipeAction.ALBUM, viewModel::openAddToAlbumDialog) },
-        onLock = { act(SwipeAction.LOCK, viewModel::toggleLock) },
+        onLock = { swipe(SwipeAction.LOCK) },
         onSort = { onSortMenuToggle(true) },
         leftButtonModifier = bulkModifier(uiState.swipeLeftAction, fromLeft = true),
         rightButtonModifier = bulkModifier(uiState.swipeRightAction, fromLeft = false),

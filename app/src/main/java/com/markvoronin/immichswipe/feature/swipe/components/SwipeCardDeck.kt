@@ -38,11 +38,12 @@ import com.markvoronin.immichswipe.feature.swipe.models.SwipeCardConfig
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
 
 @Composable
-fun SwipeCardDeck(
+internal fun SwipeCardDeck(
     uiState: SwipeUiState,
     viewModel: SwipeViewModel,
     sharedPlayer: ExoPlayer,
     albumDrop: AlbumDropState,
+    counterFlights: CounterFlightState,
     modifier: Modifier = Modifier,
     onTopCardSwipeOffsetChanged: (Float) -> Unit = {}
 ) {
@@ -155,8 +156,12 @@ fun SwipeCardDeck(
                             showAlbums = uiState.albumId != Album.VIRTUAL_ORPHANS_ID
                         ),
                         actions = SwipeCardActions(
-                            onSwipe = { viewModel.performSwipeAction(it) },
+                            onSwipe = { action, cardCenter ->
+                                counterFlights.onAction(viewModel.uiState.value, action, cardCenter)
+                                viewModel.performSwipeAction(action)
+                            },
                             onUndo = {
+                                counterFlights.onAction(viewModel.uiState.value, SwipeAction.UNDO)
                                 undoneAssetId = uiState.history.lastOrNull()
                                 heldNextIndex = nextUnprocessedIndex
                                 viewModel.undo()
@@ -207,8 +212,13 @@ fun SwipeCardDeck(
                             },
                             onAlbumDrop = {
                                 val target = albumDrop.hoveredId
+                                val dropPoint = albumDrop.pointerOnScreen?.let { it - albumDrop.deckOrigin }
                                 albumDrop.end()
                                 val state = viewModel.uiState.value
+                                fun keepDropped() {
+                                    counterFlights.onAction(state, SwipeAction.KEEP, dropPoint)
+                                    viewModel.performSwipeAction(SwipeAction.KEEP)
+                                }
                                 val album = state.albumsForAddToAlbum.firstOrNull { it.id == target }
                                 val rating = target?.toIntOrNull()
                                 when {
@@ -217,7 +227,7 @@ fun SwipeCardDeck(
                                             viewModel.rateCurrentAsset(rating) { success, stars, missingPermission ->
                                                 Toast.makeText(context, ratingResultMessage(success, stars, missingPermission), Toast.LENGTH_SHORT).show()
                                             }
-                                            viewModel.performSwipeAction(SwipeAction.KEEP)
+                                            keepDropped()
                                         }
                                         rating != null
                                     }
@@ -230,7 +240,7 @@ fun SwipeCardDeck(
                                         viewModel.addCurrentAssetToAlbum(album) { success, albumName, missingPermission ->
                                             Toast.makeText(context, albumResultMessage(success, albumName, missingPermission), Toast.LENGTH_SHORT).show()
                                         }
-                                        viewModel.performSwipeAction(SwipeAction.KEEP)
+                                        keepDropped()
                                         true
                                     }
                                 }

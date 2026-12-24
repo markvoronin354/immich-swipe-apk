@@ -48,7 +48,8 @@ data class SwipeCardConfig(
 )
 
 data class SwipeCardActions(
-    val onSwipe: (SwipeAction) -> Unit,
+    // Also gets where the card's center is by then, relative to its top-left at rest; null when it didn't move.
+    val onSwipe: (SwipeAction, Offset?) -> Unit,
     val onUndo: () -> Unit = {},
     val onRotateAsset: () -> Unit = {},
     val onDoubleTap: () -> Unit,

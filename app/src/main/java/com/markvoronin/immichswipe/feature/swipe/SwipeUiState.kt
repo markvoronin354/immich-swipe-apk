@@ -111,6 +111,8 @@ data class SwipeUiState(
     val swipeUpAction: SwipeAction = SwipeAction.DETAILS,
     val swipeDownAction: SwipeAction = SwipeAction.UNDO,
     val fullscreenSwipeDownUsesAction: Boolean = false,
+    // Whether a swiped photo flies into its count in the header.
+    val flyingPhotosEnabled: Boolean = true,
     val localDeletePendingIntent: android.app.PendingIntent? = null,
     val userQuotaBytes: Long? = null,
     val albumId: String = "",

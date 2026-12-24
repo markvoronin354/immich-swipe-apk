@@ -215,6 +215,17 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `flying photos can be turned off`() {
+        every { sessionRepository.flyingPhotosEnabled } returns MutableStateFlow(false)
+
+        val vm = createViewModel()
+        vm.setFlyingPhotosEnabled(false)
+
+        coVerify { sessionRepository.saveFlyingPhotosEnabled(false) }
+        assertFalse(vm.uiState.value.flyingPhotosEnabled)
+    }
+
+    @Test
     fun `the fullscreen swipe down option is saved on its own`() {
         createViewModel().setFullscreenSwipeDownUsesAction(true)
 

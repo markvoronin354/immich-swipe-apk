@@ -321,6 +321,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            sessionRepository.flyingPhotosEnabled.collect { enabled ->
+                _uiState.update { it.copy(flyingPhotosEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
             sessionRepository.reminderEnabled.collect { enabled ->
                 _uiState.update { it.copy(reminderEnabled = enabled) }
             }
@@ -598,6 +603,12 @@ class SettingsViewModel @Inject constructor(
             if (action != SwipeAction.DETAILS && !_uiState.value.showInfoButton) {
                 sessionRepository.saveShowInfoButton(true)
             }
+        }
+    }
+
+    fun setFlyingPhotosEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            sessionRepository.saveFlyingPhotosEnabled(enabled)
         }
     }
 

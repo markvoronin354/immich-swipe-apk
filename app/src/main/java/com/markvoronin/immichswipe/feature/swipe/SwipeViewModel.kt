@@ -246,6 +246,11 @@ class SwipeViewModel @Inject constructor(
                 _uiState.update { it.copy(fullscreenSwipeDownUsesAction = usesAction) }
             }
         }
+        viewModelScope.launch {
+            sessionRepository.flyingPhotosEnabled.collect { enabled ->
+                _uiState.update { it.copy(flyingPhotosEnabled = enabled) }
+            }
+        }
     }
 
     fun completeSwipeTutorial() {

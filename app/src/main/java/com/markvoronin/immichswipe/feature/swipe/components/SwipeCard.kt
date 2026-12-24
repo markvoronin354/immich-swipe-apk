@@ -347,8 +347,8 @@ fun SwipeCard(
         } else if (!ignoreNextTap) {
             val width = size.width.toFloat()
             when {
-                config.tapToSwipeEnabled && offset.x < width * 0.3f -> actions.onSwipe(config.swipeLeftAction)
-                config.tapToSwipeEnabled && offset.x > width * 0.7f -> actions.onSwipe(config.swipeRightAction)
+                config.tapToSwipeEnabled && offset.x < width * 0.3f -> actions.onSwipe(config.swipeLeftAction, null)
+                config.tapToSwipeEnabled && offset.x > width * 0.7f -> actions.onSwipe(config.swipeRightAction, null)
             }
         }
         ignoreNextTap = false
@@ -375,12 +375,12 @@ fun SwipeCard(
                 }
 
                 config.tapToSwipeEnabled && offset.x < width * 0.3f -> {
-                    actions.onSwipe(config.swipeLeftAction)
+                    actions.onSwipe(config.swipeLeftAction, null)
                     ignoreNextTap = true
                 }
 
                 config.tapToSwipeEnabled && offset.x > width * 0.7f -> {
-                    actions.onSwipe(config.swipeRightAction)
+                    actions.onSwipe(config.swipeRightAction, null)
                     ignoreNextTap = true
                 }
             }
@@ -411,6 +411,7 @@ fun SwipeCard(
                     var startProgress = 0f
                     var startTouchPos = Offset.Zero
                     val velocityTracker = VelocityTracker()
+                    fun cardCenter() = Offset(size.width / 2f + offsetX.value, size.height / 2f + offsetY.value)
 
                     detectDragGestures(
                         onDragStart = { offset ->
@@ -455,7 +456,7 @@ fun SwipeCard(
                                         }
                                     } else if (isPullDown && currentSwipeDown != SwipeAction.UNDO) {
                                         offsetY.animateTo(currentWindowHeight, tween(150))
-                                        actions.onSwipe(currentSwipeDown)
+                                        actions.onSwipe(currentSwipeDown, cardCenter())
                                     } else if (currentCanUndo && isPullDown) {
                                         offsetY.animateTo(1500f, tween(150))
                                         actions.onUndo()
@@ -465,13 +466,13 @@ fun SwipeCard(
                                         offsetY.snapTo(0f)
                                     } else if (isPullUp) {
                                         offsetY.animateTo(-currentWindowHeight, tween(150))
-                                        actions.onSwipe(currentSwipeUp)
+                                        actions.onSwipe(currentSwipeUp, cardCenter())
                                     } else if (currentX > 250 || isFlickRight) {
                                         offsetX.animateTo(1500f, tween(150))
-                                        actions.onSwipe(currentSwipeRight)
+                                        actions.onSwipe(currentSwipeRight, cardCenter())
                                     } else if (currentX < -250 || isFlickLeft) {
                                         offsetX.animateTo(-1500f, tween(150))
-                                        actions.onSwipe(currentSwipeLeft)
+                                        actions.onSwipe(currentSwipeLeft, cardCenter())
                                     } else {
                                         launch { offsetY.animateTo(0f, motionScheme.fastSpatialSpec()) }
                                         offsetX.animateTo(0f, motionScheme.fastSpatialSpec())

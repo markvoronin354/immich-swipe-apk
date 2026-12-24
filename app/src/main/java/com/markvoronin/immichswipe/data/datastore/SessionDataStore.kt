@@ -72,6 +72,7 @@ class SessionDataStore(private val context: Context) {
         private val KEY_TAP_TO_SWIPE = booleanPreferencesKey("tap_to_swipe")
         private val KEY_DOUBLE_TAP_ENABLED = booleanPreferencesKey("double_tap_enabled")
         private val KEY_DOUBLE_TAP_ACTION = stringPreferencesKey("double_tap_action")
+        private val KEY_FLYING_PHOTOS = booleanPreferencesKey("flying_photos")
         private val KEY_SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
         private val KEY_SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         private val KEY_SWIPE_DOWN_ACTION = stringPreferencesKey("swipe_down_action")
@@ -301,6 +302,7 @@ class SessionDataStore(private val context: Context) {
             it.remove(KEY_TAP_TO_SWIPE)
             it.remove(KEY_DOUBLE_TAP_ENABLED)
             it.remove(KEY_DOUBLE_TAP_ACTION)
+            it.remove(KEY_FLYING_PHOTOS)
         }
     }
 
@@ -418,6 +420,9 @@ class SessionDataStore(private val context: Context) {
 
     fun getDoubleTapAction(): Flow<String?> = context.dataStore.data.map { it[KEY_DOUBLE_TAP_ACTION] }
     suspend fun saveDoubleTapAction(action: String) { context.dataStore.edit { it[KEY_DOUBLE_TAP_ACTION] = action } }
+
+    fun isFlyingPhotosEnabled(): Flow<Boolean> = context.dataStore.data.map { it[KEY_FLYING_PHOTOS] ?: true }
+    suspend fun saveFlyingPhotosEnabled(enabled: Boolean) { context.dataStore.edit { it[KEY_FLYING_PHOTOS] = enabled } }
 
     fun getSwipeLeftAction(): Flow<String?> = context.dataStore.data.map { it[KEY_SWIPE_LEFT_ACTION] }
     fun getSwipeRightAction(): Flow<String?> = context.dataStore.data.map { it[KEY_SWIPE_RIGHT_ACTION] }

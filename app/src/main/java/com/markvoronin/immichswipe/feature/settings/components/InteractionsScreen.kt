@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Forward
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.AdsClick
+import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Fullscreen
@@ -261,6 +262,16 @@ fun InteractionsScreen(
                         }
                     }
                 }
+
+                SettingsItemGap()
+
+                SettingsToggleItemSmall(
+                    title = stringResource(R.string.settings_flying_photos_label),
+                    checked = uiState.flyingPhotosEnabled,
+                    onCheckedChange = { viewModel.setFlyingPhotosEnabled(it) },
+                    icon = Icons.Default.Animation,
+                    description = stringResource(R.string.settings_flying_photos_desc)
+                )
             }
         }
 

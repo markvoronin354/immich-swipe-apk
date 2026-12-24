@@ -224,6 +224,7 @@ class SessionRepository @Inject constructor(
         SwipeAction.entries.find { it.name == name } ?: SwipeAction.DETAILS
     }
     val fullscreenSwipeDownUsesAction: Flow<Boolean> = dataStore.isFullscreenSwipeDownUsesAction()
+    val flyingPhotosEnabled: Flow<Boolean> = dataStore.isFlyingPhotosEnabled()
     
     val sortOrder: Flow<SortOrder> = dataStore.getSortOrder().map {
         it?.let { try { SortOrder.valueOf(it) } catch(_: Exception) { SortOrder.CHRONOLOGICAL_DESC } } ?: SortOrder.CHRONOLOGICAL_DESC
@@ -357,6 +358,7 @@ class SessionRepository @Inject constructor(
     suspend fun saveSwipeDownAction(action: SwipeAction) { dataStore.saveSwipeDownAction(action.name) }
     suspend fun saveSwipeUpAction(action: SwipeAction) { dataStore.saveSwipeUpAction(action.name) }
     suspend fun saveFullscreenSwipeDownUsesAction(enabled: Boolean) { dataStore.saveFullscreenSwipeDownUsesAction(enabled) }
+    suspend fun saveFlyingPhotosEnabled(enabled: Boolean) { dataStore.saveFlyingPhotosEnabled(enabled) }
     suspend fun saveSortOrder(order: SortOrder) { dataStore.saveSortOrder(order.name) }
 
     suspend fun saveReminderEnabled(enabled: Boolean) { dataStore.saveReminderEnabled(enabled) }
