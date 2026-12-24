@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,9 +61,12 @@ import coil3.request.crossfade
 import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.swipe.SwipeDecision
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.raised
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -151,7 +153,7 @@ fun AlbumFinishedView(
                 FinishedStats(uiState = uiState, play = play)
             }
             Spacer(Modifier.height(32.dp))
-            Button(
+            AppButton(
                 onClick = onSyncClick,
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp)
@@ -234,6 +236,7 @@ private fun FanPhoto(asset: Asset, baseUrl: String, rotation: Int, modifier: Mod
     val context = LocalContext.current
     Box(
         modifier = modifier
+            .raised(RoundedCornerShape(19.dp), ReliefDepth.LOW)
             // An edge in the background color separates overlapping photos, like the white edge of a print.
             .background(MaterialTheme.colorScheme.background, RoundedCornerShape(19.dp))
             .padding(3.dp)

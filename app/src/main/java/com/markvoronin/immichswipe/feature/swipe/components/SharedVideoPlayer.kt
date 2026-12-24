@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -85,6 +86,8 @@ import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.feature.common.PlayPauseIcon
 import com.markvoronin.immichswipe.feature.swipe.utils.formatMediaTime
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
+import com.markvoronin.immichswipe.ui.theme.floating
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -101,6 +104,17 @@ internal fun Modifier.glassSurface(shape: Shape): Modifier = this
 /** `backdrop` and `lensHeight` are unused; kept so call sites don't change. */
 @Suppress("UNUSED_PARAMETER")
 internal fun Modifier.glassSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp): Modifier = glassSurface(shape)
+
+/** The surface of a pill or badge over a photo: glass, or on a neumorphic card a solid one like the rim around it. */
+@Composable
+internal fun Modifier.badgeSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp, isOnCard: Boolean): Modifier =
+    if (isOnCard && isNeumorphic()) floating(shape) else glassSurface(backdrop, shape, lensHeight)
+
+/** For the text and icons on a [badgeSurface]. */
+@Composable
+@ReadOnlyComposable
+internal fun badgeContentColor(isOnCard: Boolean): Color =
+    if (isOnCard && isNeumorphic()) MaterialTheme.colorScheme.onSurface else Color.White
 
 /** Pauses a playing video, or resumes it (restarting from the beginning if it has ended). */
 internal fun Player.togglePlayPause() {
@@ -350,13 +364,13 @@ fun SharedVideoPlayer(
                 Box(
                     modifier = Modifier
                         .requiredSize(64.dp)
-                        .glassSurface(playerBackdrop, CircleShape, 12.dp),
+                        .badgeSurface(playerBackdrop, CircleShape, 12.dp, isOnCard = true),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Pause,
                         contentDescription = stringResource(R.string.cd_paused),
-                        tint = Color.White.copy(alpha = 0.9f),
+                        tint = badgeContentColor(isOnCard = true).copy(alpha = 0.9f),
                         modifier = Modifier.requiredSize(32.dp)
                     )
                 }
@@ -383,12 +397,12 @@ internal fun Modifier.clearOfCornerButtons(start: IntSize, end: IntSize, fromTop
 
 /** The small glass pill for file sizes and the card's video time, on the card and in fullscreen. */
 @Composable
-internal fun GlassPill(text: String, backdrop: Backdrop, modifier: Modifier = Modifier) {
+internal fun GlassPill(text: String, backdrop: Backdrop, modifier: Modifier = Modifier, isOnCard: Boolean = false) {
     // A pill's lens can't exceed its corner radius.
-    Box(modifier = modifier.glassSurface(backdrop, CircleShape, 6.dp).padding(horizontal = 4.dp)) {
+    Box(modifier = modifier.badgeSurface(backdrop, CircleShape, 6.dp, isOnCard).padding(horizontal = 4.dp)) {
         Text(
             text = text,
-            color = Color.White,
+            color = badgeContentColor(isOnCard),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
@@ -407,7 +421,7 @@ private fun PlayPauseTimePill(text: String, isPlaying: Boolean, onTogglePlay: ()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .glassSurface(backdrop, CircleShape, 12.dp)
+            .badgeSurface(backdrop, CircleShape, 12.dp, isOnCard = true)
             .clip(CircleShape)
             .clickable(onClick = onTogglePlay)
             .padding(start = 8.dp, top = 4.dp, bottom = 4.dp, end = 14.dp)
@@ -415,12 +429,12 @@ private fun PlayPauseTimePill(text: String, isPlaying: Boolean, onTogglePlay: ()
         PlayPauseIcon(
             progress = { playProgress.value },
             contentDescription = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
-            color = Color.White
+            color = badgeContentColor(isOnCard = true)
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = text,
-            color = Color.White,
+            color = badgeContentColor(isOnCard = true),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold
         )

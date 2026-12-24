@@ -258,6 +258,7 @@ fun FullscreenViewer(
     var hideSystemBars by remember { mutableStateOf(false) }
     var mediaOrigin by remember { mutableStateOf<Offset?>(null) }
     val cardColor = CardDefaults.cardColors().containerColor
+    val cardCorner = cardPhotoCorner()
     LaunchedEffect(Unit) {
         presence.animateTo(1f, motionScheme.defaultSpatialSpec())
         hideSystemBars = true
@@ -684,7 +685,7 @@ fun FullscreenViewer(
                                 fit.center + (container.topLeft - media.center) / scale,
                                 fit.center + (container.bottomRight - media.center) / scale
                             ),
-                            28.dp.toPx() / scale
+                            cardCorner.toPx() / scale
                         )
                         clip = p != 1f
                         // Crossfades with the card: quickly on the way out of it. On the way back it fades over the second half
@@ -698,7 +699,7 @@ fun FullscreenViewer(
                     .offset { IntOffset(swipeX.value.roundToInt(), swipeY.value.roundToInt()) }
                     .graphicsLayer {
                         rotationZ = swipeX.value / 60f * tilt
-                        shape = RoundedCornerShape(28.dp)
+                        shape = RoundedCornerShape(cardCorner)
                         clip = true
                     }
                     .drawBehind { drawRect(lerp(cardColor, Color.Black, presence.value.coerceIn(0f, 1f)), alpha = fadeAlpha) },

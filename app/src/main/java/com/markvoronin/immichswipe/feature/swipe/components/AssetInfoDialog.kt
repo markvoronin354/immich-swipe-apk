@@ -18,7 +18,6 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +35,10 @@ import androidx.compose.ui.window.Dialog
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.ImmichLauncher
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 /** The asset's details with its file name and albums, plus a button to open it in Immich. Shared by both fullscreen viewers. */
 @Composable
@@ -80,7 +83,7 @@ internal fun AssetInfoDialog(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    IconButton(onClick = onDismiss) {
+                    AppIconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(R.string.common_close)
@@ -100,10 +103,11 @@ internal fun AssetInfoDialog(
 
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = reliefContainerColor(MaterialTheme.colorScheme.primary),
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .raised(CircleShape, ReliefDepth.MEDIUM, MaterialTheme.colorScheme.primary)
                         .clip(CircleShape)
                         .combinedClickable(
                             onClick = {

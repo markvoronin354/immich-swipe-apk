@@ -40,8 +40,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -86,6 +84,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.domain.model.ServerVersion
+import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.settings.components.LogsDialog
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -541,7 +540,7 @@ fun AuthScreen(
 
                 Spacer(Modifier.height(8.dp))
 
-                Button(
+                AppButton(
                     onClick = { viewModel.login() },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -549,10 +548,8 @@ fun AuthScreen(
                     enabled = !state.isLoading,
                     shape = CircleShape,
                     // Disabled only while logging in, so keep the primary colors behind the indicator.
-                    colors = ButtonDefaults.buttonColors(
-                        disabledContainerColor = MaterialTheme.colorScheme.primary,
-                        disabledContentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    disabledContainerColor = MaterialTheme.colorScheme.primary,
+                    disabledContentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
                     if (state.isLoading) {
                         LoadingIndicator(

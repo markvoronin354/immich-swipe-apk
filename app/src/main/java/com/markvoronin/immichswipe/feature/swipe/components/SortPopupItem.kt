@@ -2,7 +2,6 @@ package com.markvoronin.immichswipe.feature.swipe.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -31,6 +30,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 /** A sort option row: the selected one gets a tonal container and a shaped icon badge, and rows spring in on press. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -52,6 +55,11 @@ fun SortPopupItem(
         targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(), label = "sortItemContainer"
     )
+    val selection by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "sortItemSelection"
+    )
 
     Surface(
         onClick = onClick,
@@ -62,9 +70,10 @@ fun SortPopupItem(
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
-            },
+            }
+            .raised(RoundedCornerShape(20.dp), ReliefDepth.LOW, MaterialTheme.colorScheme.primaryContainer, alpha = { selection }),
         shape = RoundedCornerShape(20.dp),
-        color = containerColor
+        color = reliefContainerColor(containerColor)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -73,7 +82,7 @@ fun SortPopupItem(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(
+                    .raisedBackground(
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                         shape = if (selected) MaterialShapes.Cookie6Sided.toShape() else CircleShape
                     ),

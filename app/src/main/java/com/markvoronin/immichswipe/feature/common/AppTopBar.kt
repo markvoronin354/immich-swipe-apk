@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 
 /**
  * A plain header row each screen draws itself, so it moves with the page during navigation. It has no container
@@ -48,19 +48,21 @@ fun AppTopBar(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .height(64.dp)
-            .padding(horizontal = 4.dp),
+            // Raised buttons line up with the cards below by their edge, plain ones by their icon.
+            .padding(horizontal = if (isNeumorphic()) 12.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack) {
+            AppIconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.common_back),
                     tint = colors.onSurface,
                 )
             }
+            if (isNeumorphic()) Spacer(Modifier.width(8.dp))
         } else {
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(if (isNeumorphic()) 4.dp else 12.dp))
         }
         Box(
             modifier = Modifier
@@ -88,7 +90,7 @@ fun AppTopBarTitle(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun ResetActionButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    AppIconButton(onClick = onClick) {
         Icon(
             imageVector = Icons.Default.RestartAlt,
             contentDescription = stringResource(R.string.swipe_reset_button),

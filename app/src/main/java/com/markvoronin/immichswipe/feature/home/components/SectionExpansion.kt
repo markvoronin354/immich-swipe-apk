@@ -77,7 +77,8 @@ internal fun rememberAnimatedRowLimit(itemsPerRow: Int = 1): Int {
 internal fun Modifier.expandFraction(fraction: () -> Float): Modifier = this
     .graphicsLayer {
         alpha = fraction().coerceIn(0f, 1f)
-        clip = true
+        // Only while it shrinks: a full-height neumorphic tile throws its shadow past its bounds.
+        clip = fraction() < 1f
     }
     .layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)

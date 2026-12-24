@@ -26,8 +26,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -72,9 +75,16 @@ import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
+import com.markvoronin.immichswipe.feature.common.countPill
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
-import com.markvoronin.immichswipe.ui.theme.VirtualGold
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
 
 @Composable
@@ -103,11 +113,16 @@ fun AlbumList(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize()
         ) {
+            // Applied outside the list, so that the cards drawn behind it stretch along with it.
+            val overscrollEffect = rememberOverscrollEffect()
             LazyColumn(
                 state = state,
+                overscrollEffect = overscrollEffect?.withoutVisualEffect(),
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalFadingEdges(state, AlbumFadeLength, enabled = { !isSwitching() })
+                    .overscroll(overscrollEffect)
+                    .reliefSections(state, headerGap = SectionGap, sidePadding = 16.dp)
                     .onPlaced { listCoordinates = it },
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 85.dp)
             ) {
@@ -118,7 +133,7 @@ fun AlbumList(
                     if (!albumsInStatus.isNullOrEmpty()) {
                         val isCollapsed = collapsedCategories.contains(status)
 
-                        item(key = "header_${status.name}") {
+                        item(key = albumHeaderKey(status.name)) {
                             val statusLabel = when(status) {
                                 AlbumStatus.IN_PROGRESS -> stringResource(R.string.home_status_in_progress)
                                 AlbumStatus.NOT_STARTED -> stringResource(R.string.home_status_not_started)
@@ -131,13 +146,13 @@ fun AlbumList(
                                 isCollapsed = isCollapsed,
                                 attachedBelow = !isCollapsed,
                                 labelColor = if (status == AlbumStatus.VIRTUAL)
-                                    VirtualGold
+                                    virtualGold()
                                 else
                                     MaterialTheme.colorScheme.primary,
                                 onClick = { onToggleCategory(status) },
                                 modifier = Modifier
                                     .animateItem(placementSpec = null)
-                                    .padding(top = if (status == firstStatus) 0.dp else 18.dp)
+                                    .padding(top = if (status == firstStatus) 0.dp else SectionGap)
                             )
                         }
 
@@ -263,7 +278,7 @@ fun AlbumItem(
         modifier = modifier
             .fillMaxWidth(),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
         ),
         verticalAlignment = Alignment.CenterVertically,
         leadingContent = {
@@ -298,6 +313,7 @@ fun AlbumItem(
 
                     Surface(
                         modifier = Modifier
+                            .coverWell()
                             .sharedAlbumCover(album.id, coverOrder, ListCoverCorner, otherCorner = GridCoverCorner, isOnScreen)
                             .fillMaxSize(),
                         shape = tileShape,
@@ -313,6 +329,7 @@ fun AlbumItem(
                     }
                 } else {
                     val (icon, brush, tint) = getVirtualCollectionStyle(album.id)
+                    Box(Modifier.matchParentSize().raised(tileShape, ReliefDepth.LOW))
                     Box(
                         modifier = Modifier
                             .clip(tileShape)
@@ -395,7 +412,13 @@ fun AlbumItem(
                         else -> MaterialTheme.colorScheme.primary
                     }
                 )
-                if (progress > 0 && !isCompleted) {
+                if (progress > 0 && !isCompleted && isNeumorphic()) {
+                    ReliefProgressBar(
+                        progress = progress,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 6.dp).fillMaxWidth()
+                    )
+                } else if (progress > 0 && !isCompleted) {
                     LinearProgressIndicator(
                         progress = { progress },
                         modifier = Modifier
@@ -425,6 +448,13 @@ fun AlbumItem(
         }
     }
 }
+
+/** In the neumorphic style, sets a photo into the row, with the edge of the well showing around it. */
+@Composable
+private fun Modifier.coverWell(): Modifier =
+    if (isNeumorphic()) pressed(RoundedCornerShape(ListCoverCorner + 4.dp), ReliefDepth.LOW).padding(4.dp) else this
+
+private val SectionGap = 18.dp
 
 // Corner radii matching the app's other grouped surfaces (Settings groups, popups, dialogs)
 private val GroupOuterCorner = 28.dp
@@ -522,7 +552,7 @@ fun SectionHeader(
         ),
         modifier = modifier.fillMaxWidth(),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainer)
         ),
         verticalAlignment = Alignment.CenterVertically,
         interactionSource = interactionSource,
@@ -531,7 +561,8 @@ fun SectionHeader(
                 Text(
                     text = "%,d".format(count),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.countPill()
                 )
                 Spacer(Modifier.width(8.dp))
                 Icon(

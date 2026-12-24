@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -60,6 +61,10 @@ import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import kotlin.math.abs
 
 // How fast (in scale per second) a landing photo knocks its badge up; the spring brings it back.
@@ -89,9 +94,10 @@ internal fun SwipeHeader(
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding, vertical = 2.dp)
             .height(44.dp)
+            .raised(RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
             // The card's container color: on custom palettes surfaceVariant equals the ring's track color.
-            .background(CardDefaults.cardColors().containerColor)
+            .background(reliefContainerColor(CardDefaults.cardColors().containerColor))
             .clickable { onSummaryClick() }
             .padding(start = 12.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -114,9 +120,9 @@ internal fun SwipeHeader(
                 ) {
                     CircularProgressIndicator(
                         progress = { animatedProgress },
-                        modifier = Modifier.size(LeadingIndicatorSize),
+                        modifier = Modifier.size(LeadingIndicatorSize).pressed(CircleShape, ReliefDepth.LOW),
                         strokeWidth = 3.dp,
-                        trackColor = MaterialTheme.colorScheme.outlineVariant,
+                        trackColor = reliefContainerColor(MaterialTheme.colorScheme.outlineVariant),
                         gapSize = 0.dp
                     )
                     RemainingInfo(

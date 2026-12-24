@@ -88,6 +88,8 @@ import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.CookieLoadingIndicator
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.common.WavyLoadingIndicator
@@ -95,6 +97,13 @@ import com.markvoronin.immichswipe.feature.duplicates.components.DuplicateVideoP
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.tileGap
+import com.markvoronin.immichswipe.ui.theme.tileShape
 import kotlinx.coroutines.launch
 
 
@@ -154,7 +163,7 @@ fun SummaryDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onDismiss) {
+                    AppIconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(28.dp))
                     }
                     Text(
@@ -176,10 +185,10 @@ fun SummaryDialog(
                     Spacer(Modifier.height(12.dp))
 
                     // Connected 2x2 group: tiles sit close with a small gap; a corner is fully rounded only when nothing touches it.
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(tileGap())) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(tileGap())
                         ) {
                             StatSummaryBox(
                                 label = stringResource(R.string.swipe_keep),
@@ -207,7 +216,7 @@ fun SummaryDialog(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            horizontalArrangement = Arrangement.spacedBy(tileGap())
                         ) {
                             StatSummaryBox(
                                 label = stringResource(R.string.swipe_archive),
@@ -279,9 +288,12 @@ fun SummaryDialog(
                         val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size
                         // Wraps short lists; otherwise fills the space left in the popup.
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                             shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.weight(1f, fill = false).fillMaxWidth()
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .fillMaxWidth()
+                                .pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
                         ) {
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(3),
@@ -327,9 +339,9 @@ fun SummaryDialog(
                         }
                     } else if (uiState.deletedCount > 0) {
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                             shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.fillMaxWidth().height(100.dp)
+                            modifier = Modifier.fillMaxWidth().height(100.dp).pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 SolidShapeLoadingIndicator(size = 40.dp)
@@ -337,9 +349,9 @@ fun SummaryDialog(
                         }
                     } else {
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                             shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.fillMaxWidth().height(100.dp)
+                            modifier = Modifier.fillMaxWidth().height(100.dp).pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -357,17 +369,14 @@ fun SummaryDialog(
                 Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp)) {
                     val hasChanges = uiState.processedCount > 0 || uiState.localFavorites.isNotEmpty()
 
-                    Button(
+                    val scheme = MaterialTheme.colorScheme
+                    val deletes = uiState.deletedCount > 0
+
+                    AppButton(
                         onClick = onApply,
                         enabled = !uiState.isSyncing && hasChanges,
-                        colors = if (uiState.deletedCount > 0) {
-                            ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError
-                            )
-                        } else {
-                            ButtonDefaults.buttonColors()
-                        },
+                        containerColor = if (deletes) scheme.error else scheme.primary,
+                        contentColor = if (deletes) scheme.onError else scheme.onPrimary,
                         modifier = Modifier.fillMaxWidth().height(56.dp).trashFloor(trash)
                     ) {
                         val totalSize = formatSize(uiState.deletedSize)
@@ -436,9 +445,9 @@ fun StatSummaryBox(
     shape: Shape = RoundedCornerShape(16.dp),
 ) {
     Surface(
-        modifier = modifier,
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        modifier = modifier.pressed(tileShape(shape), ReliefDepth.MEDIUM),
+        shape = tileShape(shape),
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         // Compact two-row layout: badge + count on top, size centered below.
         Column(
@@ -457,7 +466,7 @@ fun StatSummaryBox(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(badgeColor, MaterialShapes.Cookie9Sided.toShape()),
+                        .raisedBackground(badgeColor, MaterialShapes.Cookie9Sided.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     // No visible label; the badge announces it for accessibility.
@@ -507,6 +516,7 @@ fun DeletedAssetThumbnail(
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .raised(RoundedCornerShape(12.dp), ReliefDepth.LOW)
             .clip(RoundedCornerShape(12.dp))
             .clickable(enabled = enabled) { onClick() }
     ) {

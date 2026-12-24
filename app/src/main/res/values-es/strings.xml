@@ -94,6 +94,9 @@
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_style_label">Estilo de la aplicación</string>
+    <string name="settings_style_standard">Estándar</string>
+    <string name="settings_style_neumorphic">Neumórfico</string>
     <string name="settings_palette_label">Paleta de colores</string>
     <string name="settings_palette_desc">Elige el color de acento de la app. Fondo de pantalla sigue los colores de tu sistema.</string>
     <string name="settings_palette_ocean">Océano</string>

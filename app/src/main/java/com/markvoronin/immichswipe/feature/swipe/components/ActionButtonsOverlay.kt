@@ -37,15 +37,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.kyant.backdrop.Backdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
@@ -61,6 +64,9 @@ import com.markvoronin.immichswipe.feature.swipe.models.SwipeCardActions
 import com.markvoronin.immichswipe.feature.swipe.models.SwipeCardConfig
 import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotation
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
+import com.markvoronin.immichswipe.ui.theme.LocalReliefColors
+import com.markvoronin.immichswipe.ui.theme.floating
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import kotlinx.coroutines.launch
 
 @Composable
@@ -225,8 +231,11 @@ fun ActionButtonsOverlay(
             }
 
             val horizontal = config.buttonStackOrientation == ButtonStackOrientation.HORIZONTAL
+            val isNeumorphic = isNeumorphic()
             val separate = config.buttonStackStyle == ButtonStackStyle.SEPARATE
-            val buttonSize = fittingButtonSize(cornerButtons.mapValues { it.value.size }, horizontal, maxWidth, maxHeight, separate)
+            // Neumorphic buttons are smaller than their touch targets, which sets them apart already.
+            val gap = if (separate && !isNeumorphic) ButtonGap else 0.dp
+            val buttonSize = fittingButtonSize(cornerButtons.mapValues { it.value.size }, horizontal, maxWidth, maxHeight, separate = gap > 0.dp)
 
             cornerButtons.forEach { (pos, buttons) ->
                 val alignment = when (pos) {
@@ -243,7 +252,7 @@ fun ActionButtonsOverlay(
                         modifier = Modifier
                             .align(alignment)
                             .onSizeChanged { onCornerSizeChanged(pos, it) }
-                            .padding(8.dp)
+                            .padding(if (isNeumorphic) CornerInset - SolidButtonInset else CornerInset)
                     ) {
                         val merged = buttons.size > 1 && !separate
                         CompositionLocalProvider(
@@ -251,7 +260,9 @@ fun ActionButtonsOverlay(
                             LocalSwipeActionButtonMerged provides merged
                         ) {
                             // Several buttons in a corner touch edge to edge inside one pill.
-                            val pill = if (merged) {
+                            val pill = if (merged && isNeumorphic) {
+                                Modifier.solidPill(buttons.size, buttonSize, horizontal)
+                            } else if (merged) {
                                 Modifier.glassCircle(backdrop).clip(CircleShape).drawBehind {
                                     // A hairline at each seam, inset from the pill's edges; it takes no layout room.
                                     val inset = buttonSize.toPx() / 4
@@ -268,7 +279,6 @@ fun ActionButtonsOverlay(
                             } else {
                                 Modifier
                             }
-                            val gap = if (separate) ButtonGap else 0.dp
                             if (horizontal) {
                                 Row(modifier = pill, horizontalArrangement = Arrangement.spacedBy(gap)) {
                                     buttons.forEach { button -> button() }
@@ -284,6 +294,36 @@ fun ActionButtonsOverlay(
             }
         }
     }
+}
+
+/** One neumorphic pill behind [count] buttons, with a groove at each seam. */
+@Composable
+private fun Modifier.solidPill(count: Int, buttonSize: Dp, horizontal: Boolean): Modifier {
+    val colors = LocalReliefColors.current ?: return this
+    return drawWithContent {
+        // The grooves lie on the pill, which the modifiers below draw.
+        drawContent()
+        val line = 1.dp.toPx()
+        val inset = buttonSize.toPx() / 3
+        for (i in 1 until count) {
+            listOf(colors.shadow to -line / 2, colors.highlight to line / 2).forEach { (color, shift) ->
+                val at = buttonSize.toPx() * i + shift
+                drawLine(
+                    color = color,
+                    start = if (horizontal) Offset(at, inset) else Offset(inset, at),
+                    end = if (horizontal) Offset(at, size.height - inset) else Offset(size.width - inset, at),
+                    strokeWidth = line
+                )
+            }
+        }
+    }.padding(SolidButtonInset).floating(CircleShape).outset(SolidButtonInset)
+}
+
+/** Lets the content reach out of its bounds by [amount] on each side. */
+private fun Modifier.outset(amount: Dp): Modifier = layout { measurable, constraints ->
+    val reach = amount.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = reach * 2, vertical = reach * 2))
+    layout(placeable.width - reach * 2, placeable.height - reach * 2) { placeable.place(-reach, -reach) }
 }
 
 private val ButtonGap = 8.dp

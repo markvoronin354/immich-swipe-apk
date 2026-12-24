@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.settings.DatabaseAction
 import com.markvoronin.immichswipe.feature.settings.DatabaseScope
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,7 +60,7 @@ fun DatabaseActionDialog(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(
+                    .raisedBackground(
                         if (isDelete) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondaryContainer,
                         if (isDelete) MaterialShapes.Gem.toShape() else MaterialShapes.Cookie6Sided.toShape()
                     ),

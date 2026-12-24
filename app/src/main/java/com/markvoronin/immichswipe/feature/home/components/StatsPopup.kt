@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.LibraryAddCheck
 import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -48,10 +47,19 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
 import com.markvoronin.immichswipe.feature.home.StatsUiData
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.tileGap
+import com.markvoronin.immichswipe.ui.theme.tileShape
 
 @Composable
 fun StatsPopup(
@@ -81,7 +89,7 @@ fun StatsPopup(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onClose) {
+                AppIconButton(onClick = onClose) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(28.dp))
                 }
                 Text(
@@ -112,11 +120,11 @@ fun StatsPopup(
                 // Connected 2x2 group: tiles sit close with a small gap; only the group's outer corners are fully rounded.
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(tileGap())
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(tileGap())
                     ) {
                         StatCard(
                             label = stringResource(R.string.stats_deleted_count),
@@ -140,7 +148,7 @@ fun StatsPopup(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(tileGap())
                     ) {
                         StatCard(
                             label = stringResource(R.string.stats_swiped_count),
@@ -173,7 +181,7 @@ fun StatsPopup(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(tileGap())
                 ) {
                     WeeklyStatTile(
                         label = stringResource(R.string.stats_deleted_count),
@@ -258,9 +266,9 @@ private fun WeeklyStatTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier,
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        modifier = modifier.pressed(tileShape(shape), ReliefDepth.MEDIUM),
+        shape = tileShape(shape),
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Column(
             modifier = Modifier
@@ -286,9 +294,9 @@ fun StatCard(
     shape: Shape = RoundedCornerShape(16.dp)
 ) {
     Surface(
-        modifier = modifier,
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        modifier = modifier.pressed(tileShape(shape), ReliefDepth.MEDIUM),
+        shape = tileShape(shape),
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         // Compact two-row layout (same as the sorting summary): badge + value on top, label centered below.
         Column(
@@ -306,7 +314,7 @@ fun StatCard(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(badgeColor, MaterialShapes.Cookie9Sided.toShape()),
+                        .raisedBackground(badgeColor, MaterialShapes.Cookie9Sided.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(icon, contentDescription = null, tint = badgeContentColor, modifier = Modifier.size(22.dp))
@@ -341,6 +349,10 @@ fun DistributionBar(label: String, percentValue: Float, color: Color) {
             Text(text = "${(percentValue * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(6.dp))
+        if (isNeumorphic()) {
+            ReliefProgressBar(progress = percentValue, color = color, modifier = Modifier.fillMaxWidth(), height = 12.dp)
+            return@Column
+        }
         LinearProgressIndicator(
             progress = { percentValue },
             modifier = Modifier

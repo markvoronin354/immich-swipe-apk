@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.core.AppPalette
+import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.IconPosition
@@ -103,6 +104,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.customPaletteStyle.collect { style ->
                 _uiState.value = _uiState.value.copy(customPaletteStyle = style)
+            }
+        }
+        viewModelScope.launch {
+            sessionRepository.appStyle.collect { style ->
+                _uiState.value = _uiState.value.copy(appStyle = style)
             }
         }
         viewModelScope.launch {
@@ -362,6 +368,12 @@ class SettingsViewModel @Inject constructor(
     fun setPalette(palette: AppPalette) {
         viewModelScope.launch {
             sessionRepository.saveAppPalette(palette)
+        }
+    }
+
+    fun setAppStyle(style: AppStyle) {
+        viewModelScope.launch {
+            sessionRepository.saveAppStyle(style)
         }
     }
 

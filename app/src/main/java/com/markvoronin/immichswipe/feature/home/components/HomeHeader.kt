@@ -33,6 +33,11 @@ import androidx.compose.ui.unit.sp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.ConnectionStatus
 import com.markvoronin.immichswipe.domain.model.User
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 @Composable
 fun HomeLogo(modifier: Modifier = Modifier) {
@@ -62,7 +67,15 @@ fun ProfileButton(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.padding(end = 16.dp),
+        modifier = if (isNeumorphic()) {
+            modifier
+                .padding(horizontal = 4.dp)
+                .size(40.dp)
+                .raised(CircleShape, ReliefDepth.MEDIUM)
+                .padding(4.dp)
+        } else {
+            modifier.padding(end = 16.dp)
+        },
         contentAlignment = Alignment.BottomEnd
     ) {
         UserAvatar(
@@ -99,6 +112,7 @@ fun SearchBarField(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
+            .pressed(searchShape)
             .clip(searchShape)
             .height(52.dp),
         placeholder = { Text(stringResource(R.string.home_search_placeholder), fontSize = 13.sp) },
@@ -113,8 +127,8 @@ fun SearchBarField(
         singleLine = true,
         shape = searchShape,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedContainerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+            unfocusedContainerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             focusedBorderColor = Color.Transparent,
             unfocusedBorderColor = Color.Transparent
         ),

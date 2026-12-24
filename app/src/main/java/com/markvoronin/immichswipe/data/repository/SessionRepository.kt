@@ -2,6 +2,7 @@ package com.markvoronin.immichswipe.data.repository
 
 import android.content.Context
 import com.markvoronin.immichswipe.core.AppPalette
+import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.ButtonPositions
@@ -92,6 +93,10 @@ class SessionRepository @Inject constructor(
 
     val customPaletteStyle: Flow<PaletteStyle> = dataStore.getCustomPaletteStyle().map {
         it?.let { try { PaletteStyle.valueOf(it) } catch (_: Exception) { null } } ?: PaletteStyle.BALANCED
+    }
+
+    val appStyle: Flow<AppStyle> = dataStore.getAppStyle().map {
+        it?.let { try { AppStyle.valueOf(it) } catch (_: Exception) { null } } ?: AppStyle.STANDARD
     }
 
 
@@ -256,6 +261,10 @@ class SessionRepository @Inject constructor(
 
     suspend fun saveCustomPaletteStyle(style: PaletteStyle) {
         dataStore.saveCustomPaletteStyle(style.name)
+    }
+
+    suspend fun saveAppStyle(style: AppStyle) {
+        dataStore.saveAppStyle(style.name)
     }
 
 

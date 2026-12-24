@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -140,6 +141,7 @@ fun SwipeScreenContent(
                     )
                 }
 
+                val cardFrame = with(LocalDensity.current) { cardFrameWidth().toPx() }
                 SwipeCardDeck(
                     uiState = uiState,
                     viewModel = viewModel,
@@ -150,12 +152,12 @@ fun SwipeScreenContent(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = deckHorizontalPadding(), vertical = 4.dp)
                         .onPlaced { counterFlights.deck = it }
-                        // The top card fills the deck, so these are its bounds at rest.
+                        // The top card fills the deck, so inside its frame are the photo's bounds at rest.
                         .onGloballyPositioned {
                             albumDrop.deckOrigin = it.positionOnScreen()
-                            onCardBoundsChanged(Rect(it.positionOnScreen(), it.size.toSize()))
+                            onCardBoundsChanged(Rect(it.positionOnScreen(), it.size.toSize()).deflate(cardFrame))
                         }
                         .tutorialTarget("swipe_deck", tutorialController)
                         .zIndex(1f)

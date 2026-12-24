@@ -32,7 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +64,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.auth.AuthScreen
 import com.markvoronin.immichswipe.feature.auth.AuthViewModel
+import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppTopBar
 import com.markvoronin.immichswipe.feature.common.AppTopBarTitle
 import com.markvoronin.immichswipe.feature.common.ResetActionButton
@@ -92,6 +92,7 @@ import com.markvoronin.immichswipe.feature.tutorial.TutorialOverlay
 import com.markvoronin.immichswipe.feature.tutorial.rememberTutorialController
 import com.markvoronin.immichswipe.navigation.DeepLinkHandler
 import com.markvoronin.immichswipe.navigation.NavKey
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 private val navKeySaver = Saver<SnapshotStateList<NavKey>, List<String>>(
     save = { list -> list.map { it.route } },
@@ -247,13 +248,13 @@ fun HomeScreen(
                                 AppTopBar(
                                     title = { HomeLogo() },
                                     actions = {
-                                        IconButton(onClick = { viewModel.toggleStatsPopup(visible = true) }) {
+                                        AppIconButton(onClick = { viewModel.toggleStatsPopup(visible = true) }) {
                                             Icon(
                                                 imageVector = Icons.Default.BarChart,
                                                 contentDescription = stringResource(R.string.stats_popup_title)
                                             )
                                         }
-                                        IconButton(
+                                        AppIconButton(
                                             onClick = {
                                                 // Halfway through a switch both layouts are on screen and already lined up.
                                                 if (!layoutTransition.isRunning) {
@@ -419,7 +420,7 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie6Sided.toShape()),
+                        .raisedBackground(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie6Sided.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

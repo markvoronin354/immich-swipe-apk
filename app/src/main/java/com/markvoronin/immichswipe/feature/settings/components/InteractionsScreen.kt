@@ -4,11 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +34,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
@@ -56,9 +52,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.DoubleTapAction
+import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.settings.SettingsUiState
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
 import com.markvoronin.immichswipe.feature.swipe.components.SwipeActionBarLayout
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 @Composable
 fun InteractionsScreen(
@@ -237,12 +235,7 @@ fun InteractionsScreen(
                         enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
                         exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec())
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
+                        SettingsToggleRow(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
                             ThemeModeButton(
                                 text = stringResource(R.string.settings_double_tap_fullscreen),
                                 icon = Icons.Default.Fullscreen,
@@ -277,7 +270,7 @@ fun InteractionsScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        OutlinedButton(
+        AppOutlinedButton(
             onClick = { showResetDialog = true },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -299,7 +292,7 @@ private fun ResetInteractionsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primary, MaterialShapes.Gem.toShape()),
+                    .raisedBackground(MaterialTheme.colorScheme.primary, MaterialShapes.Gem.toShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

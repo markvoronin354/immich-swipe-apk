@@ -1,6 +1,5 @@
 package com.markvoronin.immichswipe.feature.settings.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +47,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressedBackground
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -68,7 +71,7 @@ fun CustomReminderDialog(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()),
+                    .raisedBackground(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -186,10 +189,7 @@ private fun DayCounterRow(
                 modifier = Modifier
                     .width(56.dp)
                     .height(40.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        shape = RoundedCornerShape(12.dp)
-                    )
+                    .pressedBackground(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
                     .padding(horizontal = 4.dp),
                 decorationBox = { innerTextField ->
                     Row(
@@ -240,14 +240,13 @@ private fun RepeatingIconButton(
         }
     }
 
-    FilledTonalIconButton(
-        onClick = {
-            if (!repeated) currentOnStep()
-            repeated = false
-        },
-        enabled = enabled,
-        interactionSource = interactionSource
-    ) {
-        content()
+    val onClick = {
+        if (!repeated) currentOnStep()
+        repeated = false
+    }
+    if (isNeumorphic()) {
+        AppIconButton(onClick, enabled = enabled, interactionSource = interactionSource, content = content)
+    } else {
+        FilledTonalIconButton(onClick, enabled = enabled, interactionSource = interactionSource, content = content)
     }
 }

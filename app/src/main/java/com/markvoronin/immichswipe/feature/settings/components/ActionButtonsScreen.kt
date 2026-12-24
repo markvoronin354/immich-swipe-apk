@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,9 +48,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -80,8 +80,11 @@ import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.ImmichOpenMode
+import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.settings.SettingsUiState
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -105,7 +108,7 @@ fun ActionButtonsScreen(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(MaterialTheme.colorScheme.primary, MaterialShapes.Gem.toShape()),
+                        .raisedBackground(MaterialTheme.colorScheme.primary, MaterialShapes.Gem.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -273,7 +276,7 @@ fun ActionButtonsScreen(
                 }
             )
 
-            OutlinedButton(
+            AppOutlinedButton(
                 onClick = { showResetDialog = true },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -298,12 +301,7 @@ fun IconPositionPickerCard(
     isBeta: Boolean = false,
     extraContent: (@Composable () -> Unit)? = null
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp
-    ) {
+    SettingsCard {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
@@ -317,23 +315,7 @@ fun IconPositionPickerCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Surface(
-                        shape = animatedCookieShape(showIcon, MaterialTheme.motionScheme.fastSpatialSpec()),
-                        color = if (showIcon) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (showIcon) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                    SettingsItemIcon(icon, checked = showIcon, size = 38.dp, iconSize = 20.dp)
 
                     Column {
                         if (isBeta) {
@@ -369,12 +351,8 @@ fun IconPositionPickerCard(
                     )
                     Spacer(Modifier.height(12.dp))
 
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    SettingsToggleGrid {
+                        Row(horizontalArrangement = Arrangement.spacedBy(toggleGap())) {
                             CornerButton(
                                 position = IconPosition.TOP_LEFT,
                                 selected = selectedPosition == IconPosition.TOP_LEFT,
@@ -386,7 +364,7 @@ fun IconPositionPickerCard(
                                 onClick = { onPositionSelected(IconPosition.TOP_RIGHT) }
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(toggleGap())) {
                             CornerButton(
                                 position = IconPosition.BOTTOM_LEFT,
                                 selected = selectedPosition == IconPosition.BOTTOM_LEFT,
@@ -491,12 +469,7 @@ fun ImmichCardAction(
     openMode: ImmichOpenMode,
     onOpenModeSelected: (ImmichOpenMode) -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp
-    ) {
+    SettingsCard {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -508,16 +481,7 @@ fun ImmichCardAction(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Surface(
-                        shape = animatedCookieShape(showIcon, MaterialTheme.motionScheme.fastSpatialSpec()),
-                        color = if (showIcon) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = if (showIcon) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                        }
-                    }
+                    SettingsItemIcon(icon, checked = showIcon, size = 38.dp, iconSize = 20.dp)
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleSmall,
@@ -551,12 +515,8 @@ fun ImmichCardAction(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
 
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    SettingsToggleGrid {
+                        Row(horizontalArrangement = Arrangement.spacedBy(toggleGap())) {
                             CornerButton(
                                 position = IconPosition.TOP_LEFT,
                                 selected = selectedPosition == IconPosition.TOP_LEFT,
@@ -568,7 +528,7 @@ fun ImmichCardAction(
                                 onClick = { onPositionSelected(IconPosition.TOP_RIGHT) }
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(toggleGap())) {
                             CornerButton(
                                 position = IconPosition.BOTTOM_LEFT,
                                 selected = selectedPosition == IconPosition.BOTTOM_LEFT,
@@ -592,24 +552,23 @@ fun ImmichCardAction(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
-                    ) {
-                        OpenModeButton(
-                            text = stringResource(R.string.settings_immich_open_mode_app),
-                            icon = Icons.Default.PhoneAndroid,
-                            selected = openMode == ImmichOpenMode.APP,
-                            onClick = { onOpenModeSelected(ImmichOpenMode.APP) },
-                            index = 0, count = 2
-                        )
-                        OpenModeButton(
-                            text = stringResource(R.string.settings_immich_open_mode_web),
-                            icon = Icons.Default.Language,
-                            selected = openMode == ImmichOpenMode.WEB,
-                            onClick = { onOpenModeSelected(ImmichOpenMode.WEB) },
-                            index = 1, count = 2
-                        )
+                    SettingsToggleGrid {
+                        Row(horizontalArrangement = Arrangement.spacedBy(toggleGap())) {
+                            OpenModeButton(
+                                text = stringResource(R.string.settings_immich_open_mode_app),
+                                icon = Icons.Default.PhoneAndroid,
+                                selected = openMode == ImmichOpenMode.APP,
+                                onClick = { onOpenModeSelected(ImmichOpenMode.APP) },
+                                index = 0, count = 2
+                            )
+                            OpenModeButton(
+                                text = stringResource(R.string.settings_immich_open_mode_web),
+                                icon = Icons.Default.Language,
+                                selected = openMode == ImmichOpenMode.WEB,
+                                onClick = { onOpenModeSelected(ImmichOpenMode.WEB) },
+                                index = 1, count = 2
+                            )
+                        }
                     }
 
                     Row(
@@ -698,12 +657,7 @@ fun ButtonStackingCard(
     style: ButtonStackStyle,
     onStyleSelected: (ButtonStackStyle) -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp
-    ) {
+    SettingsCard {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
@@ -712,23 +666,7 @@ fun ButtonStackingCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = MaterialShapes.Cookie6Sided.toShape(),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Layers,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                SettingsItemIcon(Icons.Default.Layers, size = 38.dp, iconSize = 20.dp)
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -753,10 +691,7 @@ fun ButtonStackingCard(
             Spacer(Modifier.height(12.dp))
 
             StackingSectionLabel(stringResource(R.string.settings_button_stacking_direction))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
-            ) {
+            SettingsToggleRow {
                 StackToggleButton(
                     text = stringResource(R.string.settings_button_stacking_horizontal),
                     selected = orientation == ButtonStackOrientation.HORIZONTAL,
@@ -778,10 +713,7 @@ fun ButtonStackingCard(
             Spacer(Modifier.height(16.dp))
 
             StackingSectionLabel(stringResource(R.string.settings_button_style_label))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
-            ) {
+            SettingsToggleRow {
                 StackToggleButton(
                     text = stringResource(R.string.settings_button_style_connected),
                     selected = style == ButtonStackStyle.CONNECTED,
@@ -907,7 +839,7 @@ fun StackToggleButton(
             exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()) + shrinkHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec(), shrinkTowards = Alignment.Start)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                icon(tint)
+                icon(if (isNeumorphic()) LocalContentColor.current else tint)
                 Spacer(Modifier.width(8.dp))
             }
         }

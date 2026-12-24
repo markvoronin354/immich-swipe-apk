@@ -65,6 +65,8 @@ import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
 import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotation
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.raised
 import kotlin.math.abs
 
 private const val UNFOCUSED_ITEM_SCALE = 0.8f
@@ -256,6 +258,7 @@ private fun AssetTimelineItem(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .raised(MaterialTheme.shapes.medium, ReliefDepth.LOW)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(
