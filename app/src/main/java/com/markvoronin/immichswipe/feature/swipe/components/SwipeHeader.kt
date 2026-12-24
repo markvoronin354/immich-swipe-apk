@@ -65,6 +65,9 @@ import kotlin.math.abs
 // How fast (in scale per second) a landing photo knocks its badge up; the spring brings it back.
 private const val BUMP_VELOCITY = 12f
 
+// Shared by the progress ring and the fetching spinner, so nothing shifts when they crossfade.
+private val LeadingIndicatorSize = 22.dp
+
 @Composable
 internal fun SwipeHeader(
     uiState: SwipeUiState,
@@ -102,8 +105,7 @@ internal fun SwipeHeader(
             if (fetching) {
                 FetchingAssetsIndicator(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = infoFontSize,
-                    iconSize = 16.dp
+                    fontSize = infoFontSize
                 )
             } else {
                 Row(
@@ -112,7 +114,7 @@ internal fun SwipeHeader(
                 ) {
                     CircularProgressIndicator(
                         progress = { animatedProgress },
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(LeadingIndicatorSize),
                         strokeWidth = 3.dp,
                         trackColor = MaterialTheme.colorScheme.outlineVariant,
                         gapSize = 0.dp
@@ -262,7 +264,7 @@ fun FetchingAssetsIndicator(
     color: Color,
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 13.sp,
-    iconSize: Dp = 16.dp
+    iconSize: Dp = LeadingIndicatorSize
 ) {
     Row(
         modifier = modifier,
@@ -270,7 +272,7 @@ fun FetchingAssetsIndicator(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         SolidShapeLoadingIndicator(
-            size = iconSize * 1.5f,
+            size = iconSize,
             color = color
         )
         Text(
