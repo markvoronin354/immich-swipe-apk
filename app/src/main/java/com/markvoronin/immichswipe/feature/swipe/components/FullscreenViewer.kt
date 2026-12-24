@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,6 +97,7 @@ import com.markvoronin.immichswipe.feature.swipe.utils.parseDurationMs
 import com.markvoronin.immichswipe.feature.swipe.utils.fullResolutionRequest
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
+import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -182,6 +184,8 @@ fun FullscreenViewer(
 
     val swipeY = remember { Animatable(0f) }
     val swipeX = remember { Animatable(0f) }
+    // From where the finger took hold of the media. Only changes while it is upright, so catching it mid-flight doesn't flip it.
+    var tilt by remember { mutableFloatStateOf(1f) }
 
     val currentOnSwipe by rememberUpdatedState(onSwipe)
 
@@ -191,6 +195,8 @@ fun FullscreenViewer(
     val performSwipe: (toRight: Boolean) -> Unit = { toRight ->
         scope.launch {
             if (currentIsHolding) return@launch
+            // Swiped by a tap rather than a drag.
+            if (swipeX.value == 0f) tilt = 1f
             val targetX = if (toRight) 2000f else -2000f
             launch { swipeY.animateTo(0f, tween(180)) }
             swipeX.animateTo(targetX, tween(180))
@@ -593,6 +599,9 @@ fun FullscreenViewer(
                     .pointerInput(isZoomedIn) {
                         if (isZoomedIn) return@pointerInput
                         detectDragGestures(
+                            onDragStart = { offset ->
+                                if (swipeX.value == 0f) tilt = tiltFactor(offset.y, size.height.toFloat())
+                            },
                             onDragEnd = {
                                 scope.launch {
                                     if (currentIsHolding) {
@@ -688,7 +697,7 @@ fun FullscreenViewer(
                     }
                     .offset { IntOffset(swipeX.value.roundToInt(), swipeY.value.roundToInt()) }
                     .graphicsLayer {
-                        rotationZ = swipeX.value / 60f
+                        rotationZ = swipeX.value / 60f * tilt
                         shape = RoundedCornerShape(28.dp)
                         clip = true
                     }

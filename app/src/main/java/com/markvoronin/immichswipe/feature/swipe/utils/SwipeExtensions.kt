@@ -43,6 +43,19 @@ fun rememberContinuousRotation(angle: Int): Float {
     return state.target
 }
 
+// Keeps a photo grabbed around its middle from sliding along stiffly.
+private const val MinTilt = 0.35f
+
+/**
+ * How a dragged photo tilts when held at [grabY] of its [height]: 1 at the top edge down to -1 at the bottom edge, where
+ * it swings the other way like a real print.
+ */
+fun tiltFactor(grabY: Float, height: Float): Float {
+    if (height <= 0f) return 1f
+    val factor = (1f - 2f * grabY / height).coerceIn(-1f, 1f)
+    return if (factor >= 0f) factor.coerceAtLeast(MinTilt) else factor.coerceAtMost(-MinTilt)
+}
+
 fun Modifier.rotateLayout(rotation: Int) = layout { measurable, constraints ->
     val isRotated = (rotation % 180) != 0
     val newConstraints = if (isRotated) {

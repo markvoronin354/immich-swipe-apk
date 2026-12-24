@@ -103,6 +103,7 @@ import com.markvoronin.immichswipe.feature.swipe.utils.indicatorColor
 import com.markvoronin.immichswipe.feature.swipe.utils.indicatorLabelRes
 import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotation
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
+import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -199,6 +200,8 @@ fun SwipeCard(
     var isDropMode by remember(asset.id) { mutableStateOf(false) }
     // Where on the card the finger took hold of it, which the thumbnail keeps under the finger.
     var dropAnchor by remember(asset.id) { mutableStateOf(Offset.Zero) }
+    // From where the finger took hold of the card, kept until the next drag so it also settles and flies off that way.
+    var tilt by remember(asset.id) { mutableFloatStateOf(1f) }
     val dropScale by animateFloatAsState(
         targetValue = if (isDropMode) DropScale else 1f,
         animationSpec = motionScheme.fastSpatialSpec(),
@@ -594,6 +597,8 @@ fun SwipeCard(
 
                                     when (dragDirection) {
                                         1 -> {
+                                            // Set here, as the offset jumps to the finger, so a card caught while settling doesn't flip first.
+                                            tilt = tiltFactor(startTouchPos.y, size.height.toFloat())
                                             scope.launch {
                                                 panelProgress.snapTo(startProgress)
                                                 offsetX.snapTo(totalDX)
@@ -660,7 +665,7 @@ fun SwipeCard(
                     if (!isNext) {
                         val dx = offsetX.value
                         val dy = offsetY.value
-                        val angle = dx / 40f
+                        val angle = dx / 40f * tilt
                         rotationZ = angle
                         translationX = dx
                         translationY = dy
