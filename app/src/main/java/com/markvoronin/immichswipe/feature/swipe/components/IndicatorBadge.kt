@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,16 +42,19 @@ fun IndicatorBadge(
     text: String,
     color: Color,
     align: Alignment,
+    hapticType: HapticFeedbackType,
     topPadding: Dp = 60.dp,
     bottomPadding: Dp = 28.dp,
     alpha: () -> Float
 ) {
     // Springs in on appearance and pops slightly once the drag is far enough to commit.
-    val committed by remember { derivedStateOf { alpha() >= MaxAlpha - 0.02f } }
+    // The card passes a new lambda for every drag position, so the remembered state has to read the latest one.
+    val currentAlpha by rememberUpdatedState(alpha)
+    val committed by remember { derivedStateOf { currentAlpha() >= MaxAlpha - 0.02f } }
     val scale = remember { Animatable(0.6f) }
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(committed) {
-        if (committed) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        if (committed) haptics.performHapticFeedback(hapticType)
         scale.animateTo(
             targetValue = if (committed) 1.12f else 1f,
             animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)

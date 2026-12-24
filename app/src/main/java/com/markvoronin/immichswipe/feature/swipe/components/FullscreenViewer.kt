@@ -87,6 +87,7 @@ import com.markvoronin.immichswipe.feature.duplicates.components.RoundRectClip
 import com.markvoronin.immichswipe.feature.duplicates.components.fitRect
 import com.markvoronin.immichswipe.feature.duplicates.components.rectAround
 import com.markvoronin.immichswipe.feature.duplicates.components.withoutBounce
+import com.markvoronin.immichswipe.feature.swipe.utils.hapticType
 import com.markvoronin.immichswipe.feature.swipe.utils.indicatorColor
 import com.markvoronin.immichswipe.feature.swipe.utils.indicatorLabelRes
 import com.markvoronin.immichswipe.feature.swipe.utils.findActivity
@@ -846,18 +847,21 @@ fun FullscreenViewer(
                 stringResource(swipeDownAction.indicatorLabelRes),
                 swipeDownAction.indicatorColor(),
                 Alignment.TopCenter,
+                swipeDownAction.hapticType,
                 topPadding = FullscreenBadgeTopPadding
             ) { (swipeY.value / 200f).coerceIn(0f, 1f) * 0.9f }
             else if (swipeX.value > 0f) IndicatorBadge(
                 stringResource(swipeRightAction.indicatorLabelRes),
                 swipeRightAction.indicatorColor(),
                 Alignment.TopStart,
+                swipeRightAction.hapticType,
                 topPadding = FullscreenBadgeTopPadding
             ) { (swipeX.value / 200f).coerceIn(0f, 1f) * 0.9f }
             else if (swipeX.value < 0f) IndicatorBadge(
                 stringResource(swipeLeftAction.indicatorLabelRes),
                 swipeLeftAction.indicatorColor(),
                 Alignment.TopEnd,
+                swipeLeftAction.hapticType,
                 topPadding = FullscreenBadgeTopPadding
             ) { (-swipeX.value / 200f).coerceIn(0f, 1f) * 0.9f }
 

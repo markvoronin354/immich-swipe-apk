@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.SwipeAction
 
@@ -58,6 +59,23 @@ val SwipeAction.indicatorLabelRes: Int
         SwipeAction.DETAILS -> R.string.swipe_details // opens a panel, so it is never shown as a badge
         SwipeAction.ALBUM -> R.string.swipe_album_upper
         SwipeAction.RATING -> R.string.swipe_rating_upper
+    }
+
+/**
+ * Tells the actions apart by feel: a heavy bump for delete, a click for undo and a light tick for the rest.
+ * AndroidX swaps in older effects where Android lacks these, and the three stay different there too.
+ */
+val SwipeAction.hapticType: HapticFeedbackType
+    get() = when (this) {
+        SwipeAction.DELETE -> HapticFeedbackType.LongPress
+        SwipeAction.UNDO -> HapticFeedbackType.Confirm
+        SwipeAction.KEEP,
+        SwipeAction.ARCHIVE,
+        SwipeAction.LOCK,
+        SwipeAction.FAVORITE,
+        SwipeAction.DETAILS,
+        SwipeAction.ALBUM,
+        SwipeAction.RATING -> HapticFeedbackType.SegmentTick
     }
 
 @Composable

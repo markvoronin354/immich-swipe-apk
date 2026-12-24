@@ -98,6 +98,7 @@ import com.markvoronin.immichswipe.feature.swipe.models.SwipeCardActions
 import com.markvoronin.immichswipe.feature.swipe.models.SwipeCardConfig
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.feature.swipe.utils.fullResolutionRequest
+import com.markvoronin.immichswipe.feature.swipe.utils.hapticType
 import com.markvoronin.immichswipe.feature.swipe.utils.indicatorColor
 import com.markvoronin.immichswipe.feature.swipe.utils.indicatorLabelRes
 import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotation
@@ -1035,6 +1036,7 @@ fun SwipeCard(
                             stringResource(config.swipeDownAction.indicatorLabelRes),
                             config.swipeDownAction.indicatorColor(),
                             Alignment.TopCenter,
+                            config.swipeDownAction.hapticType,
                             topPadding = badgeTop
                         ) { (currentY / 200f).coerceIn(0f, 1f) * 0.9f }
                     } else if (currentSwipeUp != SwipeAction.DETAILS && -currentY > abs(currentX)) {
@@ -1042,6 +1044,7 @@ fun SwipeCard(
                             stringResource(config.swipeUpAction.indicatorLabelRes),
                             config.swipeUpAction.indicatorColor(),
                             Alignment.TopCenter,
+                            config.swipeUpAction.hapticType,
                             topPadding = badgeTop
                         ) { (-currentY / 200f).coerceIn(0f, 1f) * 0.9f }
                     } else if (currentX > 0f) {
@@ -1049,6 +1052,7 @@ fun SwipeCard(
                             stringResource(config.swipeRightAction.indicatorLabelRes),
                             config.swipeRightAction.indicatorColor(),
                             Alignment.TopStart,
+                            config.swipeRightAction.hapticType,
                             topPadding = badgeTop
                         ) { (currentX / 200f).coerceIn(0f, 1f) * 0.9f }
                     } else if (currentX < 0f) {
@@ -1056,6 +1060,7 @@ fun SwipeCard(
                             stringResource(config.swipeLeftAction.indicatorLabelRes),
                             config.swipeLeftAction.indicatorColor(),
                             Alignment.TopEnd,
+                            config.swipeLeftAction.hapticType,
                             topPadding = badgeTop
                         ) { (-currentX / 200f).coerceIn(0f, 1f) * 0.9f }
                     }

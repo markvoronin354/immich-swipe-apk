@@ -100,6 +100,7 @@ import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.SwipeViewModel
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
+import com.markvoronin.immichswipe.feature.swipe.utils.hapticType
 import com.markvoronin.immichswipe.feature.swipe.utils.icon
 import com.markvoronin.immichswipe.feature.swipe.utils.labelRes
 import kotlinx.coroutines.CoroutineStart
@@ -829,6 +830,12 @@ fun SwipeActionBar(
         SwipeAction.KEEP -> Modifier.bulkDragSelect(haptic, { currentUiState }, viewModel, isDelete = false, fromLeft = fromLeft)
         else -> Modifier
     }
+    // The same feedback as swiping, and like there none when the action has nothing to act on.
+    fun act(action: SwipeAction, perform: () -> Unit) {
+        val canAct = if (action == SwipeAction.UNDO) uiState.history.isNotEmpty() else uiState.currentAsset != null
+        if (canAct) haptic.performHapticFeedback(action.hapticType)
+        perform()
+    }
     // Every favourite toggle lands in localFavorites, whoever made it (the toolbar, a double-tap on the card), and even
     // when auto-next has already moved on to the next asset; diffing it tells the heart when and which way to animate.
     var favoriteToggles by remember { mutableStateOf(FavoriteToggles(0, false)) }
@@ -858,13 +865,13 @@ fun SwipeActionBar(
         isBulkKeepMode = uiState.isBulkKeepMode,
         swipeLeftAction = uiState.swipeLeftAction,
         swipeRightAction = uiState.swipeRightAction,
-        onSwipeLeft = { if (notBulk) viewModel.performSwipeAction(uiState.swipeLeftAction) },
-        onSwipeRight = { if (notBulk) viewModel.performSwipeAction(uiState.swipeRightAction) },
-        onUndo = viewModel::undo,
-        onArchive = viewModel::toggleArchive,
-        onFavorite = viewModel::toggleFavorite,
-        onAddToAlbum = viewModel::openAddToAlbumDialog,
-        onLock = viewModel::toggleLock,
+        onSwipeLeft = { if (notBulk) act(uiState.swipeLeftAction) { viewModel.performSwipeAction(uiState.swipeLeftAction) } },
+        onSwipeRight = { if (notBulk) act(uiState.swipeRightAction) { viewModel.performSwipeAction(uiState.swipeRightAction) } },
+        onUndo = { act(SwipeAction.UNDO, viewModel::undo) },
+        onArchive = { act(SwipeAction.ARCHIVE, viewModel::toggleArchive) },
+        onFavorite = { act(SwipeAction.FAVORITE, viewModel::toggleFavorite) },
+        onAddToAlbum = { act(SwipeAction.ALBUM, viewModel::openAddToAlbumDialog) },
+        onLock = { act(SwipeAction.LOCK, viewModel::toggleLock) },
         onSort = { onSortMenuToggle(true) },
         leftButtonModifier = bulkModifier(uiState.swipeLeftAction, fromLeft = true),
         rightButtonModifier = bulkModifier(uiState.swipeRightAction, fromLeft = false),
