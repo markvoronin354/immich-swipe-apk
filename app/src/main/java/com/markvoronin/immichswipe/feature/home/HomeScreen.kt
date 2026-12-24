@@ -2,7 +2,7 @@ package com.markvoronin.immichswipe.feature.home
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -69,6 +71,7 @@ import com.markvoronin.immichswipe.feature.common.ResetActionButton
 import com.markvoronin.immichswipe.feature.duplicates.DuplicatesScreen
 import com.markvoronin.immichswipe.feature.duplicates.DuplicatesViewModel
 import com.markvoronin.immichswipe.feature.home.components.AlbumGrid
+import com.markvoronin.immichswipe.feature.home.components.AlbumLayoutSwitcher
 import com.markvoronin.immichswipe.feature.home.components.AlbumList
 import com.markvoronin.immichswipe.feature.home.components.ErrorView
 import com.markvoronin.immichswipe.feature.home.components.HomeLogo
@@ -76,6 +79,8 @@ import com.markvoronin.immichswipe.feature.home.components.ProfileButton
 import com.markvoronin.immichswipe.feature.home.components.ProfilePopup
 import com.markvoronin.immichswipe.feature.home.components.SearchBarField
 import com.markvoronin.immichswipe.feature.home.components.SharedTransitionHost
+import com.markvoronin.immichswipe.feature.home.components.albumSectionSizes
+import com.markvoronin.immichswipe.feature.home.components.alignHiddenAlbumLayout
 import com.markvoronin.immichswipe.feature.home.components.sharedAlbumName
 import com.markvoronin.immichswipe.feature.home.components.StatsPopup
 import com.markvoronin.immichswipe.feature.settings.SettingsScreen
@@ -235,6 +240,9 @@ fun HomeScreen(
                     },
                     entryProvider = entryProvider {
                         entry<NavKey.Home> {
+                            val listState = rememberLazyListState()
+                            val gridState = rememberLazyGridState()
+                            val layoutTransition = updateTransition(uiState.isGridView, label = "LayoutSwitch")
                             Column(modifier = Modifier.fillMaxSize()) {
                                 AppTopBar(
                                     title = { HomeLogo() },
@@ -245,7 +253,20 @@ fun HomeScreen(
                                                 contentDescription = stringResource(R.string.stats_popup_title)
                                             )
                                         }
-                                        IconButton(onClick = { viewModel.toggleLayoutMode() }) {
+                                        IconButton(
+                                            onClick = {
+                                                // Halfway through a switch both layouts are on screen and already lined up.
+                                                if (!layoutTransition.isRunning) {
+                                                    alignHiddenAlbumLayout(
+                                                        isGridVisible = uiState.isGridView,
+                                                        listState = listState,
+                                                        gridState = gridState,
+                                                        sectionSizes = albumSectionSizes(uiState.groupedAlbums, uiState.collapsedCategories)
+                                                    )
+                                                }
+                                                viewModel.toggleLayoutMode()
+                                            }
+                                        ) {
                                             Icon(
                                                 imageVector = if (uiState.isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
                                                 contentDescription = stringResource(
@@ -285,13 +306,15 @@ fun HomeScreen(
                                             }
                                         }
                                     } else {
-                                        Crossfade(
-                                            targetState = uiState.isGridView,
-                                            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-                                            label = "LayoutSwitch"
+                                        AlbumLayoutSwitcher(
+                                            layoutTransition = layoutTransition,
+                                            listState = listState,
+                                            gridState = gridState,
+                                            modifier = Modifier.fillMaxSize()
                                         ) { isGrid ->
                                             if (isGrid) {
                                                 AlbumGrid(
+                                                    state = gridState,
                                                     groupedAlbums = uiState.groupedAlbums,
                                                     treatedCounts = uiState.albumTreatedCounts,
                                                     unsyncedChanges = uiState.albumUnsyncedChanges,
@@ -312,6 +335,7 @@ fun HomeScreen(
                                                 )
                                             } else {
                                                 AlbumList(
+                                                    state = listState,
                                                     groupedAlbums = uiState.groupedAlbums,
                                                     treatedCounts = uiState.albumTreatedCounts,
                                                     unsyncedChanges = uiState.albumUnsyncedChanges,

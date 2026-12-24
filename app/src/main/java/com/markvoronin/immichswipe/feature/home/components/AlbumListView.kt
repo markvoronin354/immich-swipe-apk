@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -69,10 +70,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
@@ -82,6 +79,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AlbumList(
+    state: LazyListState,
     groupedAlbums: Map<AlbumStatus, List<Album>>,
     treatedCounts: Map<String, Int>,
     unsyncedChanges: Map<String, Int>,
@@ -94,9 +92,9 @@ fun AlbumList(
     modifier: Modifier = Modifier,
     baseUrl: String = "",
 ) {
-    val state = rememberLazyListState()
     val sectionExpansions = rememberSectionExpansions(collapsedCategories)
     val animatedRowLimit = rememberAnimatedRowLimit()
+    val isSwitching = isAlbumLayoutSwitching()
     var listCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -109,19 +107,13 @@ fun AlbumList(
                 state = state,
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalFadingEdges(state, length = 32.dp)
+                    .verticalFadingEdges(state, AlbumFadeLength, enabled = { !isSwitching() })
                     .onPlaced { listCoordinates = it },
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 85.dp)
             ) {
-                val statusOrder = listOf(
-                    AlbumStatus.VIRTUAL,
-                    AlbumStatus.IN_PROGRESS,
-                    AlbumStatus.NOT_STARTED,
-                    AlbumStatus.COMPLETED
-                )
-                val firstStatus = statusOrder.firstOrNull { !groupedAlbums[it].isNullOrEmpty() }
+                val firstStatus = AlbumSectionOrder.firstOrNull { !groupedAlbums[it].isNullOrEmpty() }
 
-                statusOrder.forEach { status ->
+                AlbumSectionOrder.forEach { status ->
                     val albumsInStatus = groupedAlbums[status]
                     if (!albumsInStatus.isNullOrEmpty()) {
                         val isCollapsed = collapsedCategories.contains(status)
@@ -155,7 +147,8 @@ fun AlbumList(
                         if (expansion.rowsPresent) {
                             itemsIndexed(
                                 items = if (expansion.settled) albumsInStatus else albumsInStatus.take(animatedRowLimit),
-                                key = { _, album -> "album_${status.name}_${album.id}" }
+                                key = { _, album -> albumItemKey(status, album) },
+                                contentType = { _, _ -> AlbumContentType }
                             ) { index, album ->
                                 AlbumItem(
                                     album = album,
@@ -166,6 +159,11 @@ fun AlbumList(
                                     onClick = { onAlbumClick(album) },
                                     shapes = albumRowShapes(index = index + 1, count = albumsInStatus.size + 1),
                                     nameViewport = { listCoordinates },
+                                    coverOrder = albumCoverOrder(status, index),
+                                    isOnScreen = {
+                                        val key = albumItemKey(status, album)
+                                        state.layoutInfo.visibleItemsInfo.any { it.key == key }
+                                    },
                                     modifier = Modifier
                                         .animateItem(placementSpec = null)
                                         .expandFraction { expansion.progress.value }
@@ -183,7 +181,7 @@ fun AlbumList(
         ScrollToTopButton(
             visible = showScrollToTop,
             onClick = { scope.launch { state.animateScrollToItem(0) } },
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomCenter).aboveSharedCovers()
         )
 
         val scrollFraction by remember {
@@ -245,6 +243,8 @@ fun AlbumItem(
     onClick: () -> Unit,
     shapes: ListItemShapes,
     nameViewport: () -> LayoutCoordinates?,
+    coverOrder: Int,
+    isOnScreen: () -> Boolean,
     modifier: Modifier = Modifier,
     baseUrl: String = "",
 ) {
@@ -267,7 +267,7 @@ fun AlbumItem(
         ),
         verticalAlignment = Alignment.CenterVertically,
         leadingContent = {
-            Box(modifier = Modifier.size(60.dp)) {
+            Box(modifier = Modifier.size(AlbumListThumbnailSize)) {
                 val isVirtualCollection = album.id == Album.VIRTUAL_ALL_ID ||
                         album.id == Album.VIRTUAL_ORPHANS_ID ||
                         album.id == Album.VIRTUAL_DUPLICATES_ID
@@ -281,27 +281,28 @@ fun AlbumItem(
                     if (badgeAnchor != null) {
                         Modifier
                             .align(AbsoluteAlignment.TopLeft)
-                            .absoluteOffset(x = 60.dp * badgeAnchor.x - badgeSize / 2, y = 60.dp * badgeAnchor.y - badgeSize / 2)
+                            .absoluteOffset(
+                                x = AlbumListThumbnailSize * badgeAnchor.x - badgeSize / 2,
+                                y = AlbumListThumbnailSize * badgeAnchor.y - badgeSize / 2
+                            )
                     } else {
                         Modifier.align(Alignment.TopEnd).offset(x = cornerOffset, y = -cornerOffset)
                     }
 
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    shape = tilePolygon?.toShape() ?: RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    if (!isVirtualCollection && album.albumThumbnailAssetId != null && baseUrlClean.isNotEmpty()) {
-                        val imageRequest = remember(album.albumThumbnailAssetId, baseUrlClean) {
-                            ImageRequest.Builder(context)
-                                .data("$baseUrlClean/api/assets/${album.albumThumbnailAssetId}/thumbnail?format=WEBP&size=thumbnail")
-                                .crossfade(true)
-                                .precision(Precision.INEXACT)
-                                .memoryCachePolicy(CachePolicy.ENABLED)
-                                .diskCachePolicy(CachePolicy.ENABLED)
-                                .build()
-                        }
+                val hasPhoto = !isVirtualCollection && album.albumThumbnailAssetId != null && baseUrlClean.isNotEmpty()
+                val tileShape = tilePolygon?.toShape() ?: RoundedCornerShape(ListCoverCorner)
+                if (hasPhoto) {
+                    val imageRequest = remember(album.albumThumbnailAssetId, baseUrlClean) {
+                        albumCoverRequest(context, baseUrlClean, album.albumThumbnailAssetId)
+                    }
 
+                    Surface(
+                        modifier = Modifier
+                            .sharedAlbumCover(album.id, coverOrder, ListCoverCorner, otherCorner = GridCoverCorner, isOnScreen)
+                            .fillMaxSize(),
+                        shape = tileShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
                         AsyncImage(
                             model = imageRequest,
                             contentDescription = null,
@@ -309,25 +310,44 @@ fun AlbumItem(
                             placeholder = rememberVectorPainter(Icons.Default.PhotoLibrary),
                             error = rememberVectorPainter(Icons.Default.PhotoLibrary)
                         )
-                    } else {
-                        val (icon, brush, tint) = getVirtualCollectionStyle(album.id)
-                        Box(
-                            modifier = Modifier.fillMaxSize().background(brush),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = tint
+                    }
+                } else {
+                    val (icon, brush, tint) = getVirtualCollectionStyle(album.id)
+                    Box(
+                        modifier = Modifier
+                            .clip(tileShape)
+                            .sharedAlbumTile(
+                                albumId = album.id,
+                                order = coverOrder,
+                                listPolygon = tilePolygon,
+                                isInGrid = false,
+                                isOnScreen = isOnScreen
                             )
-                        }
+                            .fillMaxSize()
+                            .background(brush)
+                    )
+                    Box(
+                        modifier = Modifier.sharedAlbumIcon(album.id, coverOrder, isOnScreen).fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = tint
+                        )
                     }
                 }
-                
+                // Stays empty: the grid's label shrinks into it while it fades out.
+                Box(
+                    modifier = Modifier
+                        .sharedAlbumLabel(album.id, coverOrder, isInGrid = false, isOnScreen)
+                        .fillMaxSize()
+                )
+
                 if (isCompleted) {
                     Surface(
-                        modifier = badgePosition(badgeSize = 16.dp, cornerOffset = 6.dp),
+                        modifier = badgePosition(badgeSize = 16.dp, cornerOffset = 6.dp).sharedCoverBadge(coverOrder),
                         color = Color(0xFF388E3C),
                         shape = CircleShape,
                         border = BorderStroke(2.dp, MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -337,6 +357,7 @@ fun AlbumItem(
                 } else if (isNotStarted) {
                     Box(
                         modifier = badgePosition(badgeSize = 14.dp, cornerOffset = 4.dp)
+                            .sharedCoverBadge(coverOrder)
                             .size(14.dp)
                             .background(MaterialTheme.colorScheme.tertiary, CircleShape)
                             .border(2.dp, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)

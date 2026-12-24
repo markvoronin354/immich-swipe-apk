@@ -40,12 +40,15 @@ fun Modifier.sharedAlbumName(albumId: String, listViewport: () -> LayoutCoordina
     val boundsSpec = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
     val boundsTransform = remember(boundsSpec) { BoundsTransform { _, _ -> boundsSpec } }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // The grid and the list are both on screen while they switch; only the one that stays may own the name.
+    val albumLayout = LocalAlbumLayoutScope.current
     // Re-checked mid-flight: on the way back, the list item is first placed after the transition has started.
     // Measured against the list, not the screen, so the page slides can't hide the name.
-    val config = remember(listViewport) {
+    val config = remember(listViewport, albumLayout) {
         object : SharedTransitionScope.SharedContentConfig {
             override val SharedTransitionScope.SharedContentState.isEnabled: Boolean
                 get() {
+                    if (albumLayout?.isCurrent == false) return false
                     val list = listViewport()?.takeIf { it.isAttached } ?: return true
                     val name = coordinates?.takeIf { it.isAttached } ?: return true
                     val bounds = list.localBoundingBoxOf(name, clipBounds = false)

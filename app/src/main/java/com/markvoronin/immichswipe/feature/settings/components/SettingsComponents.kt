@@ -103,119 +103,57 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val JiggleGrow = 0.07f
 
+/** How far content fades out at the top and bottom of a scrolling area, in pixels. */
+internal data class FadingEdges(val top: Float, val bottom: Float)
+
+private fun ScrollState.fadingEdges(lengthPx: Float): FadingEdges {
+    val remainingScroll = (maxValue - value).toFloat().coerceAtLeast(0f)
+    return FadingEdges(
+        top = minOf(value.toFloat(), lengthPx),
+        bottom = if (maxValue == Int.MAX_VALUE) lengthPx else minOf(remainingScroll, lengthPx)
+    )
+}
+
+internal fun LazyListState.fadingEdges(lengthPx: Float) = FadingEdges(
+    top = if (firstVisibleItemIndex == 0) minOf(firstVisibleItemScrollOffset.toFloat(), lengthPx) else lengthPx,
+    bottom = if (canScrollForward) lengthPx else 0f
+)
+
+internal fun LazyGridState.fadingEdges(lengthPx: Float) = FadingEdges(
+    top = if (firstVisibleItemIndex == 0) minOf(firstVisibleItemScrollOffset.toFloat(), lengthPx) else lengthPx,
+    bottom = if (canScrollForward) lengthPx else 0f
+)
+
 fun Modifier.verticalFadingEdges(
     scrollState: ScrollState,
     length: Dp = 32.dp
-): Modifier = this
-    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-    .drawWithContent {
-        drawContent()
-
-        val lengthPx = length.toPx()
-        if (lengthPx <= 0f) return@drawWithContent
-
-        val topFadePx = minOf(scrollState.value.toFloat(), lengthPx)
-
-        val remainingScroll = (scrollState.maxValue - scrollState.value).toFloat().coerceAtLeast(0f)
-        val bottomFadePx = if (scrollState.maxValue > 0 && scrollState.maxValue != Int.MAX_VALUE) {
-            minOf(remainingScroll, lengthPx)
-        } else if (scrollState.maxValue == Int.MAX_VALUE) {
-            lengthPx
-        } else {
-            0f
-        }
-
-        if (topFadePx > 0f) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.Black, Color.Transparent),
-                    startY = 0f,
-                    endY = topFadePx
-                ),
-                blendMode = BlendMode.DstOut
-            )
-        }
-
-        if (bottomFadePx > 0f) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, Color.Black),
-                    startY = size.height - bottomFadePx,
-                    endY = size.height
-                ),
-                blendMode = BlendMode.DstOut
-            )
-        }
-    }
+): Modifier = verticalFadingEdges(length) { scrollState.fadingEdges(it) }
 
 fun Modifier.verticalFadingEdges(
     lazyListState: LazyListState,
-    length: Dp = 32.dp
-): Modifier = this
-    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-    .drawWithContent {
-        drawContent()
-
-        val lengthPx = length.toPx()
-        if (lengthPx <= 0f) return@drawWithContent
-
-        val topFadePx = if (lazyListState.firstVisibleItemIndex == 0) {
-            minOf(lazyListState.firstVisibleItemScrollOffset.toFloat(), lengthPx)
-        } else {
-            lengthPx
-        }
-
-        val bottomFadePx = if (lazyListState.canScrollForward) {
-            lengthPx
-        } else {
-            0f
-        }
-
-        if (topFadePx > 0f) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.Black, Color.Transparent),
-                    startY = 0f,
-                    endY = topFadePx
-                ),
-                blendMode = BlendMode.DstOut
-            )
-        }
-
-        if (bottomFadePx > 0f) {
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, Color.Black),
-                    startY = size.height - bottomFadePx,
-                    endY = size.height
-                ),
-                blendMode = BlendMode.DstOut
-            )
-        }
-    }
+    length: Dp = 32.dp,
+    enabled: () -> Boolean = { true }
+): Modifier = verticalFadingEdges(length, enabled) { lazyListState.fadingEdges(it) }
 
 fun Modifier.verticalFadingEdges(
     lazyGridState: LazyGridState,
-    length: Dp = 32.dp
+    length: Dp = 32.dp,
+    enabled: () -> Boolean = { true }
+): Modifier = verticalFadingEdges(length, enabled) { lazyGridState.fadingEdges(it) }
+
+/** [edges] gets [length] in pixels. */
+internal fun Modifier.verticalFadingEdges(
+    length: Dp,
+    enabled: () -> Boolean = { true },
+    edges: (lengthPx: Float) -> FadingEdges
 ): Modifier = this
-    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .graphicsLayer { compositingStrategy = if (enabled()) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
     .drawWithContent {
         drawContent()
 
         val lengthPx = length.toPx()
-        if (lengthPx <= 0f) return@drawWithContent
-
-        val topFadePx = if (lazyGridState.firstVisibleItemIndex == 0) {
-            minOf(lazyGridState.firstVisibleItemScrollOffset.toFloat(), lengthPx)
-        } else {
-            lengthPx
-        }
-
-        val bottomFadePx = if (lazyGridState.canScrollForward) {
-            lengthPx
-        } else {
-            0f
-        }
+        if (lengthPx <= 0f || !enabled()) return@drawWithContent
+        val (topFadePx, bottomFadePx) = edges(lengthPx)
 
         if (topFadePx > 0f) {
             drawRect(
