@@ -704,6 +704,7 @@ class SwipeViewModel @Inject constructor(
         toggleFavoriteFor(asset.id)
     }
     fun toggleSummary(visible: Boolean) { _uiState.update { it.copy(showSummary = visible) } }
+    fun onSummaryAnimationFinished() { _uiState.update { it.copy(isSummaryAnimating = false) } }
     fun toggleTimeline() { viewModelScope.launch { sessionRepository.saveShowTimeline(!_uiState.value.showTimeline) } }
     fun toggleFullscreen(visible: Boolean) { _uiState.update { it.copy(isFullscreenMode = visible) } }
     fun toggleResetConfirmation(visible: Boolean) { _uiState.update { it.copy(showResetConfirmation = visible) } }
@@ -1103,7 +1104,7 @@ class SwipeViewModel @Inject constructor(
         viewModelScope.launch {
             val config = sessionRepository.sessionConfig.first() ?: return@launch
             val currentState = _uiState.value
-            _uiState.update { it.copy(isSyncing = true) }
+            _uiState.update { it.copy(isSyncing = true, isSummaryAnimating = it.showSummary && it.deletedCount > 0) }
             try {
                 val result = applySwipeDecisionsUseCase(
                     userId = config.userId,
@@ -1195,9 +1196,15 @@ class SwipeViewModel @Inject constructor(
                 )
 
                 isFetchingAssetsFlow.first { !it }
+                val deleteFailed = ApplySwipeDecisionsUseCase.SyncStep.DELETE in result.failedSteps
+                // The sync itself is done here. A quick one only waits to close the summary, so its animation isn't
+                // cut off; closing the summary by hand ends the wait.
+                if (!deleteFailed) _uiState.first { !it.isSummaryAnimating || !it.showSummary }
                 _uiState.update { it.copy(
                     isSyncing = false,
-                    showSummary = false,
+                    isSummaryAnimating = false,
+                    // Stays open when the photos could not be deleted, so they come back and can be tried again.
+                    showSummary = it.showSummary && deleteFailed,
                     showSuccessAnimation = !result.hasFailures,
                     localDeletePendingIntent = pendingDeleteIntent
                 ) }
@@ -1212,7 +1219,7 @@ class SwipeViewModel @Inject constructor(
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 AppLogger.e("SwipeViewModel", "Error applying changes: ${e.message}", e)
-                _uiState.update { it.copy(isSyncing = false, error = e.message) }
+                _uiState.update { it.copy(isSyncing = false, isSummaryAnimating = false, error = e.message) }
             }
         }
     }

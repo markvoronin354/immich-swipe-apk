@@ -28,7 +28,8 @@ fun SwipeScreenDialogs(
             uiState = uiState,
             onDismiss = { viewModel.toggleSummary(false) },
             onApply = { viewModel.applyChanges() },
-            onUndoDecision = { viewModel.undoSpecificDecision(it) }
+            onUndoDecision = { viewModel.undoSpecificDecision(it) },
+            onAnimationFinished = { viewModel.onSummaryAnimationFinished() }
         )
     }
 

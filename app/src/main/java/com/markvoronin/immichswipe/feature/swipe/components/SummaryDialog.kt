@@ -49,12 +49,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,9 +103,34 @@ fun SummaryDialog(
     uiState: SwipeUiState,
     onDismiss: () -> Unit,
     onApply: () -> Unit,
-    onUndoDecision: (String) -> Unit
+    onUndoDecision: (String) -> Unit,
+    onAnimationFinished: () -> Unit
 ) {
     var previewAsset by remember { mutableStateOf<Asset?>(null) }
+    val isSyncing = uiState.isSyncing
+    // A sync drops the deleted photos from the state shortly before this popup closes. The grid keeps its photos
+    // until then, so the popup doesn't change size under the flying thumbnails.
+    val deletedAssets = remember(
+        isSyncing,
+        uiState.decisions.takeUnless { isSyncing },
+        uiState.assets.takeUnless { isSyncing },
+        uiState.masterWorkPile.takeUnless { isSyncing }
+    ) { uiState.deletedAssets }
+
+    val gridState = rememberLazyGridState()
+    // Reopened during a sync, the photos are already gone.
+    val suction = remember { ThumbnailSuctionState(isEmptied = isSyncing) }
+    val suctionSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val currentOnAnimationFinished by rememberUpdatedState(onAnimationFinished)
+    LaunchedEffect(isSyncing) {
+        if (isSyncing) {
+            suction.suckIn(gridState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }, suctionSpec)
+            currentOnAnimationFinished()
+        } else {
+            // Still open after the sync: it failed.
+            suction.bringBack(suctionSpec)
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -117,7 +144,7 @@ fun SummaryDialog(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
-            Column {
+            Column(modifier = Modifier.suctionOverlay(suction)) {
                 // Header: sits outside the scrolling content so it stays pinned
                 Row(
                     modifier = Modifier
@@ -227,29 +254,28 @@ fun SummaryDialog(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        val isLoadingDeletedAssets = uiState.deletedCount > uiState.deletedAssets.size
+                        val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size
                         if (isLoadingDeletedAssets) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 WavyLoadingIndicator(size = 12.dp, strokeWidth = 2.dp, delayed = true)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    "%,d / %,d".format(uiState.deletedAssets.size, uiState.deletedCount),
+                                    "%,d / %,d".format(deletedAssets.size, uiState.deletedCount),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                        } else if (uiState.deletedAssets.isNotEmpty()) {
+                        } else if (deletedAssets.isNotEmpty()) {
                             Text(
-                                pluralStringResource(R.plurals.swipe_summary_photos_count, uiState.deletedAssets.size, uiState.deletedAssets.size),
+                                pluralStringResource(R.plurals.swipe_summary_photos_count, deletedAssets.size, deletedAssets.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    if (uiState.deletedAssets.isNotEmpty()) {
-                        val isLoadingDeletedAssets = uiState.deletedCount > uiState.deletedAssets.size
-                        val gridState = rememberLazyGridState()
+                    if (deletedAssets.isNotEmpty()) {
+                        val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size
                         // Wraps short lists; otherwise fills the space left in the popup.
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -259,20 +285,27 @@ fun SummaryDialog(
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(3),
                                 state = gridState,
+                                userScrollEnabled = !suction.isEmptied,
                                 contentPadding = PaddingValues(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxWidth().verticalFadingEdges(gridState, length = 32.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .suctionGrid(suction)
+                                    .verticalFadingEdges(gridState, length = 32.dp)
                             ) {
                                 items(
-                                    items = uiState.deletedAssets,
+                                    items = deletedAssets,
                                     key = { it.id }
                                 ) { asset ->
                                     DeletedAssetThumbnail(
                                         asset = asset,
                                         uiState = uiState,
                                         onClick = { previewAsset = asset },
-                                        modifier = Modifier.animateItem()
+                                        enabled = !suction.isEmptied,
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .suctionSource(rememberSuctionSource(suction, asset.id))
                                     )
                                 }
                                 if (isLoadingDeletedAssets) {
@@ -342,7 +375,7 @@ fun SummaryDialog(
                         } else {
                             ButtonDefaults.buttonColors()
                         },
-                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                        modifier = Modifier.fillMaxWidth().height(56.dp).suctionTarget(suction)
                     ) {
                         val totalSize = formatSize(uiState.deletedSize)
                         Text(
@@ -358,7 +391,7 @@ fun SummaryDialog(
     if (previewAsset != null) {
         SummaryFullscreenPreviewDialog(
             initialAsset = previewAsset!!,
-            assets = uiState.deletedAssets.ifEmpty { listOf(previewAsset!!) },
+            assets = deletedAssets.ifEmpty { listOf(previewAsset!!) },
             uiState = uiState,
             onDismiss = { previewAsset = null },
             onRevert = { assetToRevert ->
@@ -454,7 +487,8 @@ fun DeletedAssetThumbnail(
     asset: Asset,
     uiState: SwipeUiState,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val context = LocalContext.current
     val baseUrl = uiState.baseUrl.removeSuffix("/")
@@ -475,7 +509,7 @@ fun DeletedAssetThumbnail(
         modifier = modifier
             .aspectRatio(1f)
             .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick() }
+            .clickable(enabled = enabled) { onClick() }
     ) {
         AsyncImage(
             model = imageRequest,

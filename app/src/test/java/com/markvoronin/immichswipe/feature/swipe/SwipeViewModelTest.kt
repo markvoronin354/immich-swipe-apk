@@ -1521,6 +1521,56 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `the summary stays open only when the photos could not be deleted`() {
+        fun summaryAfterFailureOf(step: ApplySwipeDecisionsUseCase.SyncStep): Boolean {
+            val vm = openAlbum()
+            vm.onSwipe(SwipeDecision.DELETE)
+            vm.toggleSummary(true)
+            stubApply(applyResult(failed = setOf(step)))
+            vm.applyChanges()
+            // A failed delete doesn't wait for the animation: the photos turn around.
+            if (step != ApplySwipeDecisionsUseCase.SyncStep.DELETE) vm.onSummaryAnimationFinished()
+            assertFalse(vm.uiState.value.isSyncing)
+            return vm.uiState.value.showSummary
+        }
+
+        assertTrue(summaryAfterFailureOf(ApplySwipeDecisionsUseCase.SyncStep.DELETE))
+        assertFalse(summaryAfterFailureOf(ApplySwipeDecisionsUseCase.SyncStep.FAVORITES))
+    }
+
+    @Test
+    fun `a quick sync leaves the summary open until its animation is done`() {
+        val vm = openAlbum()
+        vm.onSwipe(SwipeDecision.DELETE)
+        vm.toggleSummary(true)
+        stubApply(applyResult(toDelete = listOf("a1"), deletedAssets = listOf(a1)))
+
+        vm.applyChanges()
+        val waiting = vm.uiState.value
+        assertTrue(waiting.isSyncing && waiting.showSummary)
+        assertFalse(waiting.showSuccessAnimation)
+
+        vm.onSummaryAnimationFinished()
+        val done = vm.uiState.value
+        assertFalse(done.isSyncing || done.showSummary)
+        assertTrue(done.showSuccessAnimation)
+    }
+
+    @Test
+    fun `closing the summary ends the wait for its animation`() {
+        val vm = openAlbum()
+        vm.onSwipe(SwipeDecision.DELETE)
+        vm.toggleSummary(true)
+        stubApply(applyResult(toDelete = listOf("a1"), deletedAssets = listOf(a1)))
+        vm.applyChanges()
+
+        vm.toggleSummary(false)
+
+        assertFalse(vm.uiState.value.isSyncing)
+        assertTrue(vm.uiState.value.showSuccessAnimation)
+    }
+
+    @Test
     fun `a refused apply raises the permission signal`() {
         val vm = openAlbum()
         vm.onSwipe(SwipeDecision.ARCHIVE)
