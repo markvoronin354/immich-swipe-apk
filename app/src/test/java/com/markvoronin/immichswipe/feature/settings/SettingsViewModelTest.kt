@@ -66,6 +66,7 @@ class SettingsViewModelTest {
         every { reminderCustomMaxDays } returns reminderMax
         every { themeMode } returns MutableStateFlow(AppTheme.DARK)
         every { appStyle } returns MutableStateFlow(AppStyle.NEUMORPHIC)
+        every { actionButtonSize } returns MutableStateFlow(120)
     }
     private val swipeDecisionRepository = mockk<SwipeDecisionRepository>(relaxed = true)
     private val userRepository = mockk<UserRepository>(relaxed = true) {
@@ -140,6 +141,7 @@ class SettingsViewModelTest {
         val vm = createViewModel()
         assertEquals(AppTheme.DARK, vm.uiState.value.themeMode)
         assertEquals(AppStyle.NEUMORPHIC, vm.uiState.value.appStyle)
+        assertEquals(120, vm.uiState.value.actionButtonSize)
 
         accounts.value = listOf(mockk(), mockk())
         assertEquals(2, vm.uiState.value.savedAccountsCount)
@@ -152,12 +154,14 @@ class SettingsViewModelTest {
         vm.setAppStyle(AppStyle.STANDARD)
         vm.setFullscreenButtonPosition(IconPosition.BOTTOM_LEFT)
         vm.setShowMuteButton(true)
+        vm.setActionButtonSize(130)
         vm.resetTutorials()
 
         coVerify { sessionRepository.saveThemeMode(AppTheme.LIGHT) }
         coVerify { sessionRepository.saveAppStyle(AppStyle.STANDARD) }
         coVerify { sessionRepository.saveFullscreenButtonPosition(IconPosition.BOTTOM_LEFT) }
         coVerify { sessionRepository.saveShowMuteButton(true) }
+        coVerify { sessionRepository.saveActionButtonSize(130) }
         coVerify { sessionRepository.resetTutorials() }
     }
 

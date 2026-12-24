@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -235,7 +236,14 @@ fun ActionButtonsOverlay(
             val separate = config.buttonStackStyle == ButtonStackStyle.SEPARATE
             // Neumorphic buttons are smaller than their touch targets, which sets them apart already.
             val gap = if (separate && !isNeumorphic) ButtonGap else 0.dp
-            val buttonSize = fittingButtonSize(cornerButtons.mapValues { it.value.size }, horizontal, maxWidth, maxHeight, separate = gap > 0.dp)
+            val buttonSize = fittingButtonSize(
+                counts = cornerButtons.mapValues { it.value.size },
+                horizontal = horizontal,
+                width = maxWidth,
+                height = maxHeight,
+                separate = gap > 0.dp,
+                full = actionButtonSize(config.actionButtonSize)
+            )
 
             cornerButtons.forEach { (pos, buttons) ->
                 val alignment = when (pos) {
@@ -252,7 +260,7 @@ fun ActionButtonsOverlay(
                         modifier = Modifier
                             .align(alignment)
                             .onSizeChanged { onCornerSizeChanged(pos, it) }
-                            .padding(if (isNeumorphic) CornerInset - SolidButtonInset else CornerInset)
+                            .padding(cornerInset())
                     ) {
                         val merged = buttons.size > 1 && !separate
                         CompositionLocalProvider(
@@ -326,6 +334,11 @@ private fun Modifier.outset(amount: Dp): Modifier = layout { measurable, constra
     layout(placeable.width - reach * 2, placeable.height - reach * 2) { placeable.place(-reach, -reach) }
 }
 
+/** The space between a corner's touch targets and the card's edges, which leaves 8dp around the visible buttons. */
+@Composable
+@ReadOnlyComposable
+internal fun cornerInset(): Dp = if (isNeumorphic()) CornerInset - SolidButtonInset else CornerInset
+
 private val ButtonGap = 8.dp
 private val CornerInset = 8.dp
 private val MinButtonSize = 40.dp
@@ -340,9 +353,16 @@ private val CardEdges = listOf(
 
 /**
  * The button size at which every edge's corner groups fit the card, which keeps its 8dp corner inset (and, when `separate`, the 8dp gap between buttons):
- * the full 48dp when they fit, otherwise shrunk alike, never below 40dp. `counts` is the number of buttons in each corner.
+ * the `full` size when they fit, otherwise shrunk alike, never below 40dp. `counts` is the number of buttons in each corner.
  */
-internal fun fittingButtonSize(counts: Map<IconPosition, Int>, horizontal: Boolean, width: Dp, height: Dp, separate: Boolean = false): Dp {
+internal fun fittingButtonSize(
+    counts: Map<IconPosition, Int>,
+    horizontal: Boolean,
+    width: Dp,
+    height: Dp,
+    separate: Boolean = false,
+    full: Dp = SwipeActionButtonSize
+): Dp {
     val fitting = CardEdges.minOf { (corners, isRow) ->
         val groups = corners.map { counts[it] ?: 0 }.filter { it > 0 }
         // A stack running along the edge needs all its buttons' length; one across it, a single button's.
@@ -352,7 +372,7 @@ internal fun fittingButtonSize(counts: Map<IconPosition, Int>, horizontal: Boole
         val room = (if (isRow) width else height) - CornerInset * 2 * groups.size - ButtonGap * gaps
         if (buttons == 0) Float.MAX_VALUE else room.value / buttons
     }
-    return fitting.dp.coerceIn(MinButtonSize, SwipeActionButtonSize)
+    return fitting.dp.coerceIn(MinButtonSize, full)
 }
 
 /** A glass action button whose content squashes and springs back when tapped or long-pressed. */

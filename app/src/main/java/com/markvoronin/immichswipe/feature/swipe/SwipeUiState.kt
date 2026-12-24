@@ -55,6 +55,7 @@ data class SwipeUiState(
     val peopleButtonPosition: IconPosition = IconPosition.TOP_LEFT,
     val buttonStackOrientation: com.markvoronin.immichswipe.core.ButtonStackOrientation = com.markvoronin.immichswipe.core.ButtonStackOrientation.VERTICAL,
     val buttonStackStyle: com.markvoronin.immichswipe.core.ButtonStackStyle = com.markvoronin.immichswipe.core.ButtonStackStyle.CONNECTED,
+    val actionButtonSize: Int = com.markvoronin.immichswipe.core.ActionButtonSize.DEFAULT,
     val showFullscreenButton: Boolean = true,
     val showImmichButton: Boolean = false,
     val showRotationButton: Boolean = true,

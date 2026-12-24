@@ -48,6 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -99,6 +100,7 @@ import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.feature.common.ReliefSegment
+import com.markvoronin.immichswipe.feature.common.ReliefSlider
 import com.markvoronin.immichswipe.feature.common.ReliefSwitch
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
@@ -430,6 +432,21 @@ fun SettingsSwitch(
             }
         } else null
     )
+}
+
+/** A slider from 0 to 1. */
+@Composable
+internal fun SettingsSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (isNeumorphic()) {
+        ReliefSlider(value, onValueChange, onValueChangeFinished, modifier)
+        return
+    }
+    Slider(value = value, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, modifier = modifier)
 }
 
 @Composable

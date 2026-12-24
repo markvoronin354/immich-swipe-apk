@@ -1,5 +1,6 @@
 package com.markvoronin.immichswipe.feature.settings
 
+import com.markvoronin.immichswipe.core.ActionButtonSize
 import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
@@ -48,6 +49,7 @@ data class SettingsUiState(
     val peopleButtonPosition: IconPosition = IconPosition.TOP_LEFT,
     val buttonStackOrientation: ButtonStackOrientation = ButtonStackOrientation.VERTICAL,
     val buttonStackStyle: ButtonStackStyle = ButtonStackStyle.CONNECTED,
+    val actionButtonSize: Int = ActionButtonSize.DEFAULT,
     val showFullscreenButton: Boolean = true,
     val showImmichButton: Boolean = false,
     val showRotationButton: Boolean = true,

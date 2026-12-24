@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.NorthWest
+import androidx.compose.material.icons.filled.PhotoSizeSelectLarge
 import androidx.compose.material.icons.filled.SouthEast
 import androidx.compose.material.icons.filled.SouthWest
 import androidx.compose.material.icons.filled.Layers
@@ -57,6 +58,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,11 +73,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.core.ActionButtonSize
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
 import com.markvoronin.immichswipe.core.IconPosition
@@ -83,8 +88,11 @@ import com.markvoronin.immichswipe.core.ImmichOpenMode
 import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.settings.SettingsUiState
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
+import com.markvoronin.immichswipe.feature.swipe.components.ActionButtonSizePreview
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -156,6 +164,11 @@ fun ActionButtonsScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            ButtonSizeCard(
+                percent = uiState.actionButtonSize,
+                onPercentSelected = { viewModel.setActionButtonSize(it) }
+            )
+
             ButtonStackingCard(
                 orientation = uiState.buttonStackOrientation,
                 onOrientationSelected = { viewModel.setButtonStackOrientation(it) },
@@ -646,6 +659,57 @@ fun BetaBadge(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
+    }
+}
+
+/** A slider for the size of the buttons on the card, below a sample of them that follows it. */
+@Composable
+private fun ButtonSizeCard(percent: Int, onPercentSelected: (Int) -> Unit) {
+    // Follows the drag; the setting is only saved once the slider is let go.
+    var current by remember(percent) { mutableIntStateOf(percent) }
+    val range = ActionButtonSize.RANGE
+    val label = stringResource(R.string.settings_button_size_label)
+    val value = NumberFormat.getPercentInstance().format(current / 100.0)
+
+    SettingsCard {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SettingsItemIcon(Icons.Default.PhotoSizeSelectLarge, size = 38.dp, iconSize = 20.dp)
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            ActionButtonSizePreview(current)
+
+            SettingsSlider(
+                value = (current - range.first).toFloat() / (range.last - range.first),
+                onValueChange = { fraction ->
+                    val exact = range.first + fraction * (range.last - range.first)
+                    current = (exact / ActionButtonSize.STEP).roundToInt() * ActionButtonSize.STEP
+                },
+                onValueChangeFinished = { onPercentSelected(current) },
+                modifier = Modifier.semantics {
+                    contentDescription = label
+                    stateDescription = value
+                }
+            )
+        }
     }
 }
 

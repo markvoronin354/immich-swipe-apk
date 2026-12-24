@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.data.repository
 
 import android.content.Context
+import com.markvoronin.immichswipe.core.ActionButtonSize
 import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
@@ -167,6 +168,10 @@ class SessionRepository @Inject constructor(
         it?.let { try { ButtonStackStyle.valueOf(it) } catch(_: Exception) { ButtonStackStyle.CONNECTED } } ?: ButtonStackStyle.CONNECTED
     }
 
+    val actionButtonSize: Flow<Int> = dataStore.getActionButtonSize().map {
+        (it ?: ActionButtonSize.DEFAULT).coerceIn(ActionButtonSize.RANGE)
+    }
+
     val showFullscreenButton: Flow<Boolean> = dataStore.isShowFullscreenIcon()
     val showImmichButton: Flow<Boolean> = dataStore.isShowImmichIcon()
     val showRotationButton: Flow<Boolean> = dataStore.isShowCardDisplayIcon()
@@ -322,6 +327,10 @@ class SessionRepository @Inject constructor(
 
     suspend fun saveButtonStackStyle(style: ButtonStackStyle) {
         dataStore.saveButtonStackStyle(style.name)
+    }
+
+    suspend fun saveActionButtonSize(percent: Int) {
+        dataStore.saveActionButtonSize(percent)
     }
 
     suspend fun resetActionButtons() { dataStore.resetActionButtons() }

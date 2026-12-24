@@ -1,11 +1,13 @@
 package com.markvoronin.immichswipe.feature.swipe.components
 
 import androidx.compose.ui.unit.dp
+import com.markvoronin.immichswipe.core.ActionButtonSize
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.IconPosition.BOTTOM_LEFT
 import com.markvoronin.immichswipe.core.IconPosition.TOP_LEFT
 import com.markvoronin.immichswipe.core.IconPosition.TOP_RIGHT
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FittingButtonSizeTest {
@@ -38,6 +40,23 @@ class FittingButtonSizeTest {
     @Test
     fun `buttons never shrink below 40dp`() {
         assertEquals(40f, size(mapOf(TOP_LEFT to 7), horizontal = true, width = 200f, height = 500f), 0.01f)
+    }
+
+    @Test
+    fun `the chosen size is kept while the buttons fit`() {
+        val four = mapOf(TOP_LEFT to 4)
+        assertEquals(72f, fittingButtonSize(four, true, 344.dp, 500.dp, full = actionButtonSize(150)).value, 0.01f)
+        // 280 - 16 inset = 264 for four buttons.
+        assertEquals(66f, fittingButtonSize(four, true, 280.dp, 500.dp, full = actionButtonSize(150)).value, 0.01f)
+    }
+
+    @Test
+    fun `every size leaves at least a 40dp target`() {
+        ActionButtonSize.RANGE.forEach { percent ->
+            val size = fittingButtonSize(mapOf(TOP_LEFT to 1), true, 344.dp, 500.dp, full = actionButtonSize(percent))
+            assertEquals(actionButtonSize(percent).value, size.value, 0.01f)
+            assertTrue(size >= 40.dp)
+        }
     }
 
     @Test

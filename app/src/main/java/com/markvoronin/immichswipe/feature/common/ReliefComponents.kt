@@ -24,11 +24,14 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -256,6 +260,32 @@ internal fun ReliefSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
                 .raised(CircleShape, ReliefDepth.LOW, face = knobColor)
         )
     }
+}
+
+/** A knob sliding along a groove, which fills with the accent color up to it. [value] runs from 0 to 1. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ReliefSlider(value: Float, onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    // Same wiring as the value-based Slider overload, which has no slots.
+    val state = remember { SliderState(value) }
+    state.value = value
+    Slider(
+        state = state,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        modifier = modifier,
+        thumb = {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .raised(CircleShape, ReliefDepth.MEDIUM)
+                    .padding(9.dp)
+                    .background(scheme.primary, CircleShape)
+            )
+        },
+        track = { ReliefProgressBar(value, scheme.primary, Modifier.fillMaxWidth().clearAndSetSemantics {}, height = 12.dp) }
+    )
 }
 
 /** A linear progress bar running in a groove. */

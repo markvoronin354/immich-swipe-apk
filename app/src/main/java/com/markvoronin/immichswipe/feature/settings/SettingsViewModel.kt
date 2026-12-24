@@ -177,6 +177,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            sessionRepository.actionButtonSize.collect { percent ->
+                _uiState.value = _uiState.value.copy(actionButtonSize = percent)
+            }
+        }
+        viewModelScope.launch {
             sessionRepository.showFullscreenButton.collect { show ->
                 _uiState.value = _uiState.value.copy(showFullscreenButton = show)
             }
@@ -401,6 +406,12 @@ class SettingsViewModel @Inject constructor(
     fun setButtonStackStyle(style: com.markvoronin.immichswipe.core.ButtonStackStyle) {
         viewModelScope.launch {
             sessionRepository.saveButtonStackStyle(style)
+        }
+    }
+
+    fun setActionButtonSize(percent: Int) {
+        viewModelScope.launch {
+            sessionRepository.saveActionButtonSize(percent)
         }
     }
 

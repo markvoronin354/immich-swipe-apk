@@ -133,6 +133,7 @@ internal fun SwipeCardDeck(
                             peopleButtonPosition = uiState.peopleButtonPosition,
                             buttonStackOrientation = uiState.buttonStackOrientation,
                             buttonStackStyle = uiState.buttonStackStyle,
+                            actionButtonSize = uiState.actionButtonSize,
                             showFullscreenButton = uiState.showFullscreenButton,
                             showImmichButton = uiState.showImmichButton,
                             immichOpenMode = uiState.immichOpenMode,

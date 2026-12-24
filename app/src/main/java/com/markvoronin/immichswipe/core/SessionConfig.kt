@@ -33,6 +33,15 @@ enum class ButtonStackStyle {
     SEPARATE
 }
 
+/** The size of the buttons on the card, in percent of their normal size. */
+object ActionButtonSize {
+    const val DEFAULT = 100
+    const val STEP = 5
+
+    // The smallest still leaves a 40dp touch target.
+    val RANGE = 85..150
+}
+
 
 enum class DoubleTapAction {
     FULLSCREEN,

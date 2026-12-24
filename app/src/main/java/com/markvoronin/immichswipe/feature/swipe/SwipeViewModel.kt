@@ -197,6 +197,11 @@ class SwipeViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            sessionRepository.actionButtonSize.collect { percent ->
+                _uiState.update { it.copy(actionButtonSize = percent) }
+            }
+        }
+        viewModelScope.launch {
             sessionRepository.hasCompletedSwipeTutorial.collect { completed ->
                 _uiState.update { it.copy(hasCompletedSwipeTutorial = completed) }
             }
