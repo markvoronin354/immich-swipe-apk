@@ -30,7 +30,7 @@ data class SwipeUiState(
     val syncTotalCount: Int = 0,
     val showSuccessAnimation: Boolean = false,
     val showSummary: Boolean = false,
-    // Set when a sync starts, until the summary has moved the deleted photos into its button.
+    // Set when a sync starts, until the summary has thrown the deleted photos into its trash can.
     val isSummaryAnimating: Boolean = false,
     val albumName: String = "",
     val assets: List<Asset> = emptyList(),

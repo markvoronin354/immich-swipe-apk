@@ -88,8 +88,8 @@ import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.CookieLoadingIndicator
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
-import com.markvoronin.immichswipe.feature.common.WavyLoadingBar
 import com.markvoronin.immichswipe.feature.common.WavyLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.components.DuplicateVideoPlayer
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
@@ -119,16 +119,16 @@ fun SummaryDialog(
 
     val gridState = rememberLazyGridState()
     // Reopened during a sync, the photos are already gone.
-    val suction = remember { ThumbnailSuctionState(isEmptied = isSyncing) }
-    val suctionSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val trash = remember { PhotoTrashState(isEmptied = isSyncing && deletedAssets.isNotEmpty()) }
+    val trashMotion = rememberTrashMotion()
     val currentOnAnimationFinished by rememberUpdatedState(onAnimationFinished)
     LaunchedEffect(isSyncing) {
         if (isSyncing) {
-            suction.suckIn(gridState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }, suctionSpec)
+            trash.throwAway(gridState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }, trashMotion)
             currentOnAnimationFinished()
         } else {
             // Still open after the sync: it failed.
-            suction.bringBack(suctionSpec)
+            trash.bringBack(trashMotion)
         }
     }
 
@@ -144,7 +144,8 @@ fun SummaryDialog(
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
-            Column(modifier = Modifier.suctionOverlay(suction)) {
+            val trashColors = rememberTrashCanColors()
+            Column(modifier = Modifier.trashOverlay(trash, trashColors)) {
                 // Header: sits outside the scrolling content so it stays pinned
                 Row(
                     modifier = Modifier
@@ -285,13 +286,13 @@ fun SummaryDialog(
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(3),
                                 state = gridState,
-                                userScrollEnabled = !suction.isEmptied,
+                                userScrollEnabled = !trash.isEmptied,
                                 contentPadding = PaddingValues(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .suctionGrid(suction)
+                                    .trashGrid(trash)
                                     .verticalFadingEdges(gridState, length = 32.dp)
                             ) {
                                 items(
@@ -302,10 +303,10 @@ fun SummaryDialog(
                                         asset = asset,
                                         uiState = uiState,
                                         onClick = { previewAsset = asset },
-                                        enabled = !suction.isEmptied,
+                                        enabled = !trash.isEmptied,
                                         modifier = Modifier
                                             .animateItem()
-                                            .suctionSource(rememberSuctionSource(suction, asset.id))
+                                            .trashSource(rememberTrashSource(trash, asset.id))
                                     )
                                 }
                                 if (isLoadingDeletedAssets) {
@@ -350,14 +351,6 @@ fun SummaryDialog(
                         }
                     }
 
-                    if (uiState.isSyncing) {
-                        Spacer(Modifier.height(16.dp))
-                        WavyLoadingBar(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-
                     Spacer(Modifier.height(16.dp))
                 }
 
@@ -375,9 +368,15 @@ fun SummaryDialog(
                         } else {
                             ButtonDefaults.buttonColors()
                         },
-                        modifier = Modifier.fillMaxWidth().height(56.dp).suctionTarget(suction)
+                        modifier = Modifier.fillMaxWidth().height(56.dp).trashFloor(trash)
                     ) {
                         val totalSize = formatSize(uiState.deletedSize)
+                        if (isSyncing) {
+                            CookieLoadingIndicator(
+                                color = if (deletedAssets.isNotEmpty()) trashColors.body else MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
                         Text(
                             text = if (uiState.isSyncing) stringResource(R.string.swipe_syncing) else stringResource(R.string.swipe_liberate_button, totalSize, uiState.deletedCount),
                             fontWeight = FontWeight.Bold

@@ -114,6 +114,26 @@ fun SolidShapeLoadingIndicator(
     }
 }
 
+/** Spinner morphing between cookie shapes, for a button that is busy. Shown at once, as the button's label changes too. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun CookieLoadingIndicator(
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    LoadingIndicator(
+        modifier = modifier.size(size),
+        color = color,
+        polygons = listOf(
+            MaterialShapes.Cookie4Sided,
+            MaterialShapes.Cookie9Sided,
+            MaterialShapes.Cookie6Sided,
+            MaterialShapes.Cookie7Sided,
+        ),
+    )
+}
+
 /**
  * Morphing shape loader for spinners over photos/videos. Uses its own shape set so it reads
  * differently from the default one used by pull-to-refresh. Appears only after [MediaLoaderDelayMs]
