@@ -563,6 +563,16 @@ class SwipeViewModel @Inject constructor(
         return if (before == null) favorites - assetId else favorites + (assetId to before)
     }
 
+    /** True when going from [before] to [after] sorts the last undecided photo; re-swiping a sorted album doesn't. */
+    private fun finishesAlbum(
+        assets: List<Asset>,
+        before: Map<String, SwipeDecision>,
+        after: Map<String, SwipeDecision>
+    ) = assets.all { it.id in after } && assets.any { it.id !in before }
+
+    /** The finished screen has started its animation, so coming back to it shows the end state. */
+    fun onFinishedAlbumShown() { _uiState.update { it.copy(hasJustFinishedAlbum = false) } }
+
     fun onSwipe(decision: SwipeDecision) {
         pendingJumpToFirstUnprocessed = false
         val currentState = _uiState.value
@@ -584,6 +594,8 @@ class SwipeViewModel @Inject constructor(
             currentIndex = nextIndex,
             decisions = newDecisions,
             history = newHistory,
+            hasJustFinishedAlbum = nextIndex == currentState.assets.size &&
+                finishesAlbum(currentState.assets, currentState.decisions, newDecisions),
             isFullResolution = it.isFullResolution && it.keepFullResolution
         )}
 
@@ -637,6 +649,7 @@ class SwipeViewModel @Inject constructor(
             currentIndex = if (prevIndex != -1) prevIndex else it.currentIndex,
             history = newHistory,
             decisions = newDecisions,
+            hasJustFinishedAlbum = false,
             localFavorites = favoritesAfterUndoing(it.localFavorites, lastAssetId),
             isFullResolution = it.isFullResolution && it.keepFullResolution
         )}
@@ -1068,7 +1081,9 @@ class SwipeViewModel @Inject constructor(
             bulkLastIndex = null,
             currentIndex = nextUnprocessedIndex,
             decisions = newDecisions,
-            history = newHistory
+            history = newHistory,
+            hasJustFinishedAlbum = nextUnprocessedIndex == s.assets.size &&
+                finishesAlbum(s.assets, s.decisions, newDecisions)
         ) }
 
         if (nextUnprocessedIndex < s.assets.size) {

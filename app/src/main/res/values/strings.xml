@@ -280,6 +280,8 @@
     <string name="swipe_syncing">Syncing…</string>
     <string name="swipe_sync_changes">Sync changes</string>
     <string name="swipe_congratulations">Congratulations! Album sorted.</string>
+    <string name="swipe_finished_to_delete">to delete</string>
+    <string name="swipe_finished_to_free">to free up</string>
     <string name="swipe_check_before_delete">Check before deletion</string>
     <string name="swipe_revert_delete">Restore asset</string>
     <string name="swipe_sync_partial_failure">Some changes could not be synced with the server. They are still pending, try again.</string>
@@ -530,6 +532,10 @@
     <string name="swipe_bulk_delete_hint">Slide right to select, release to delete</string>
     <string name="swipe_bulk_keep_hint">Slide left to select, release to keep</string>
     <string name="swipe_loading_metadata">Loading album metadata… %1$,d / %2$,d</string>
+    <plurals name="swipe_finished_kept">
+        <item quantity="one">kept</item>
+        <item quantity="other">kept</item>
+    </plurals>
     <plurals name="swipe_summary_photos_count">
         <item quantity="one">%1$,d photo</item>
         <item quantity="other">%1$,d photos</item>

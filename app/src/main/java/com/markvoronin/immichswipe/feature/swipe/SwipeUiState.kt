@@ -117,6 +117,8 @@ data class SwipeUiState(
     val bulkSelection: Set<String> = emptySet(),
     val bulkLastIndex: Int? = null,
     val hasCompletedSwipeTutorial: Boolean = true,
+    // Set by the swipe that sorts the album's last photo, until the finished screen has started its animation.
+    val hasJustFinishedAlbum: Boolean = false,
 ) {
     val currentAsset: Asset? get() = assets.getOrNull(bulkLastIndex ?: currentIndex)
 
@@ -160,6 +162,9 @@ data class SwipeUiState(
 
     val keptSize: Long get() = decisions.filter { it.value == SwipeDecision.KEEP }.keys.sumOf { getEffectiveSize(it) }
     val deletedSize: Long get() = decisions.filter { it.value == SwipeDecision.DELETE }.keys.sumOf { getEffectiveSize(it) }
+    // Also covers deleted photos whose own size is unknown, which count as 0 in deletedSize.
+    val isDeletedSizeEstimated: Boolean get() =
+        isRemainingEstimated || decisions.any { it.value == SwipeDecision.DELETE && getEffectiveSize(it.key) == 0L }
     val archiveSize: Long get() = decisions.filter { it.value == SwipeDecision.ARCHIVE }.keys.sumOf { getEffectiveSize(it) }
     val lockedSize: Long get() = decisions.filter { it.value == SwipeDecision.LOCK }.keys.sumOf { getEffectiveSize(it) }
 

@@ -321,6 +321,62 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `only the swipe that sorts the last photo marks the album as just finished`() {
+        val vm = openAlbum()
+        repeat(3) { vm.onSwipe(SwipeDecision.KEEP) }
+        assertFalse(vm.uiState.value.hasJustFinishedAlbum)
+
+        vm.onSwipe(SwipeDecision.DELETE)
+        assertTrue(vm.uiState.value.hasJustFinishedAlbum)
+
+        vm.onFinishedAlbumShown()
+        assertFalse(vm.uiState.value.hasJustFinishedAlbum)
+
+        // Going back to a sorted photo and swiping it again finishes nothing new.
+        vm.onMoveToAsset(3)
+        vm.onSwipe(SwipeDecision.KEEP)
+        assertEquals(4, vm.uiState.value.currentIndex)
+        assertFalse(vm.uiState.value.hasJustFinishedAlbum)
+    }
+
+    @Test
+    fun `reaching the end with a skipped photo left does not finish the album`() {
+        val vm = openAlbum()
+        vm.onMoveToAsset(3)
+        vm.onSwipe(SwipeDecision.KEEP)
+
+        assertFalse(vm.uiState.value.hasJustFinishedAlbum)
+    }
+
+    @Test
+    fun `undoing the last swipe takes the finished mark back`() {
+        val vm = openAlbum()
+        repeat(4) { vm.onSwipe(SwipeDecision.KEEP) }
+        vm.undo()
+
+        assertFalse(vm.uiState.value.hasJustFinishedAlbum)
+    }
+
+    @Test
+    fun `opening a sorted album does not mark it as just finished`() {
+        storedDecisions.value = assets.map { entity(it.id, "KEEP") }
+        val vm = openAlbum()
+
+        assertEquals(4, vm.uiState.value.currentIndex)
+        assertFalse(vm.uiState.value.hasJustFinishedAlbum)
+    }
+
+    @Test
+    fun `a bulk action on the last photos finishes the album`() {
+        val vm = openAlbum()
+        vm.enterBulkMode(isDelete = true)
+        vm.setBulkSelection(setOf("a1", "a2", "a3", "a4"), last = 3)
+        vm.executeBulkAction()
+
+        assertTrue(vm.uiState.value.hasJustFinishedAlbum)
+    }
+
+    @Test
     fun `swiping does not save anything without a session`() {
         val vm = openAlbum()
         sessionConfig.value = null

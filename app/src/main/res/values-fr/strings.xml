@@ -282,6 +282,8 @@
     <string name="swipe_syncing">Synchronisation…</string>
     <string name="swipe_sync_changes">Synchroniser les changements</string>
     <string name="swipe_congratulations">Félicitations ! Album trié.</string>
+    <string name="swipe_finished_to_delete">à supprimer</string>
+    <string name="swipe_finished_to_free">à libérer</string>
     <string name="swipe_check_before_delete">Vérifiez avant suppression</string>
     <string name="swipe_revert_delete">Restaurer l\'élément</string>
     <string name="swipe_sync_partial_failure">Certaines modifications n\'ont pas pu être synchronisées avec le serveur. Elles restent en attente, réessayez.</string>
@@ -539,6 +541,11 @@
     <string name="swipe_bulk_delete_hint">Glissez vers la droite pour sélectionner, relâchez pour supprimer</string>
     <string name="swipe_bulk_keep_hint">Glissez vers la gauche pour sélectionner, relâchez pour conserver</string>
     <string name="swipe_loading_metadata">Chargement des métadonnées de l\'album… %1$,d / %2$,d</string>
+    <plurals name="swipe_finished_kept">
+        <item quantity="one">gardée</item>
+        <item quantity="many">gardées</item>
+        <item quantity="other">gardées</item>
+    </plurals>
     <plurals name="swipe_summary_photos_count">
         <item quantity="one">%1$,d photo</item>
         <item quantity="many">%1$,d de photos</item>

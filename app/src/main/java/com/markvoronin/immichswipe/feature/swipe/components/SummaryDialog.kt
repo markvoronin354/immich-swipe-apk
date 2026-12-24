@@ -173,7 +173,7 @@ fun SummaryDialog(
                                 icon = Icons.Default.Delete,
                                 shape = summaryTileShape(column = 1, columns = 2, isFirstRow = true, isLastRow = false),
                                 modifier = Modifier.weight(1f),
-                                isEstimated = uiState.isRemainingEstimated
+                                isEstimated = uiState.isDeletedSizeEstimated
                             )
                         }
 
