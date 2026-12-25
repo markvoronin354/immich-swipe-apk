@@ -79,6 +79,7 @@ import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppTextField
+import com.markvoronin.immichswipe.feature.common.DialogPanel
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.home.components.getVirtualCollectionStyle
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
@@ -186,12 +187,7 @@ fun AddToAlbumDialog(
                 .height(580.dp),
             contentAlignment = Alignment.BottomCenter
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 10.dp
-            ) {
+            DialogPanel(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(20.dp)
             ) {

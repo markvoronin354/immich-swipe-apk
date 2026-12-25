@@ -91,6 +91,20 @@ fun Modifier.pressed(
 ): Modifier = raised(shape, depth, face, sunken = { 1f })
 
 /**
+ * The shadow of a surface over a photo or a dimmed screen. No page catches the light there, so unlike a [raised] surface
+ * it has no highlight, but its shadow falls the same way. Does nothing in the standard style.
+ */
+@Composable
+internal fun Modifier.castShadow(shape: Shape, depth: ReliefDepth = ReliefDepth.MEDIUM): Modifier {
+    val colors = LocalReliefColors.current ?: return this
+    val palette = remember(colors) { ReliefPalette(colors) }
+    return drawWithCache {
+        val relief = Relief(shape, size, layoutDirection, this, depth, palette)
+        onDrawBehind { with(relief) { drawCastShadow() } }
+    }
+}
+
+/**
  * Like [raised], for a surface that slides around behind the content: it is at [bounds], less [inset] on each side.
  * It is kept inside the content's own bounds, so it squashes against the ends when it overshoots.
  */
@@ -156,6 +170,8 @@ internal fun Modifier.reliefLayer(block: GraphicsLayerScope.() -> Unit): Modifie
 
 private val LayerInset = 24.dp
 
+private const val CastShadowAlpha = 0.4f
+
 /** The room the shadows of raised items need at the edges of a scrolling container. */
 @Composable
 @ReadOnlyComposable
@@ -184,6 +200,7 @@ internal class ReliefPalette(colors: ReliefColors, face: Color = Color.Unspecifi
     val sunkenFace: Color
     val outerHighlight = tint(colors.highlight)
     val outerShadow = tint(colors.shadow)
+    val castShadow = tint(Color.Black)
     val innerHighlight: Paint
     val innerShadow: Paint
 
@@ -270,6 +287,9 @@ internal class Relief(
         drawTile(outer, -offset, palette.outerHighlight, alpha)
         drawTile(outer, offset, palette.outerShadow, alpha)
     }
+
+    /** A shadow on whatever is behind the surface, rather than on the page. */
+    fun DrawScope.drawCastShadow() = drawTile(outer, offset, palette.castShadow, CastShadowAlpha)
 
     private fun DrawScope.drawTile(tile: ReliefTile, offset: Float, paint: Paint, alpha: Float) {
         paint.alpha = (alpha * 255).toInt()

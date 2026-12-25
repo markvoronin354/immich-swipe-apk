@@ -92,6 +92,7 @@ import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.common.AppTextField
+import com.markvoronin.immichswipe.feature.common.DialogPanel
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
@@ -155,12 +156,7 @@ fun PeopleDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.92f),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 10.dp
-        ) {
+        DialogPanel(modifier = Modifier.fillMaxWidth(0.92f)) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
@@ -771,13 +767,10 @@ private fun PersonPickerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(
+        DialogPanel(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.75f),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 10.dp
+                .fillMaxHeight(0.75f)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(

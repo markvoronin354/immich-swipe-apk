@@ -65,6 +65,8 @@ import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.castShadow
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
@@ -365,10 +367,10 @@ fun AlbumGridItem(
 
                 if (isCompleted) {
                     Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).castShadow(CircleShape, ReliefDepth.LOW),
                         color = Color(0xFF388E3C),
                         shape = CircleShape,
-                        shadowElevation = 4.dp
+                        shadowElevation = if (isNeumorphic()) 0.dp else 4.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,

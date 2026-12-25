@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -19,7 +18,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 
 /**
@@ -69,14 +67,14 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
 }
 
 /**
- * A neumorphic surface over a photo. There is no page to light up there, so it throws a plain shadow instead. Beside the
- * photo it also stands out of the page, with the relief that [reliefOf] paints there.
+ * A neumorphic surface over a photo, on which it only throws a shadow. Beside the photo it also stands out of the page,
+ * with the relief that [reliefOf] paints there.
  */
 @Composable
 internal fun Modifier.floating(shape: Shape): Modifier {
     val colors = LocalReliefColors.current ?: return this
     return trackedBy(LocalFloatingSurfaces.current, shape)
-        .shadow(8.dp, shape)
+        .castShadow(shape)
         .background(Brush.linearGradient(listOf(colors.faceStart, colors.faceEnd)), shape)
 }
 
