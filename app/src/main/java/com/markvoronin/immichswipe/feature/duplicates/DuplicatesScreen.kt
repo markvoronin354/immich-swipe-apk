@@ -64,7 +64,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -111,6 +110,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterCardChromeHeight
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterCardPadding
@@ -964,7 +964,7 @@ private fun DuplicatesBottomBar(
                     )
                 }
 
-                DropdownMenu(
+                AppDropdownMenu(
                     expanded = sortMenuExpanded,
                     onDismissRequest = { sortMenuExpanded = false },
                     // With the menu's own 8dp, the groups sit 16dp from every edge.
@@ -1063,7 +1063,7 @@ private fun DuplicatesBottomBar(
                     )
                 }
 
-                DropdownMenu(
+                AppDropdownMenu(
                     expanded = selectMenuExpanded,
                     onDismissRequest = { selectMenuExpanded = false },
                     modifier = Modifier.padding(vertical = 8.dp),

@@ -78,6 +78,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.home.components.getVirtualCollectionStyle
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
@@ -552,13 +553,13 @@ private fun NewAlbumNameDialog(
             )
         },
         text = {
-            OutlinedTextField(
+            AppTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
-                label = { Text(stringResource(R.string.add_to_album_new_name_label)) },
+                label = stringResource(R.string.add_to_album_new_name_label),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,

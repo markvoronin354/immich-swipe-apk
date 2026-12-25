@@ -40,14 +40,12 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -85,7 +83,10 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.domain.model.ServerVersion
 import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
+import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.settings.components.LogsDialog
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -211,7 +212,7 @@ fun AuthScreen(
                 // field for the floating label stays unclipped so the label is not cut off.
                 val density = LocalDensity.current
                 val labelLineHeight = MaterialTheme.typography.bodySmall.lineHeight
-                val fieldClipShape = remember(density, labelLineHeight) {
+                val outlinedClipShape = remember(density, labelLineHeight) {
                     with(density) {
                         val labelInset = labelLineHeight.toPx() / 2
                         val cornerRadius = CornerRadius(14.dp.toPx())
@@ -227,12 +228,15 @@ fun AuthScreen(
                     }
                 }
 
+                // A neumorphic field keeps its label inside.
+                val fieldClipShape = if (isNeumorphic()) fieldShape else outlinedClipShape
+
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                    AppTextField(
                         value = state.baseUrl,
                         onValueChange = viewModel::onBaseUrlChange,
-                        label = { Text(stringResource(R.string.login_url_label)) },
-                        placeholder = { Text(stringResource(R.string.login_url_placeholder)) },
+                        label = stringResource(R.string.login_url_label),
+                        placeholder = stringResource(R.string.login_url_placeholder),
                         trailingIcon = if (state.baseUrl.isNotEmpty()) {
                             {
                                 IconButton(onClick = { viewModel.onBaseUrlChange("") }) {
@@ -243,10 +247,7 @@ fun AuthScreen(
                                 }
                             }
                         } else null,
-                        isError = urlHasError,
-                        supportingText = if (urlHasError) {
-                            { Text(errorMessage.orEmpty()) }
-                        } else null,
+                        errorMessage = if (urlHasError) errorMessage.orEmpty() else null,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri,
                             imeAction = ImeAction.Next
@@ -266,7 +267,7 @@ fun AuthScreen(
                         shape = fieldShape
                     )
 
-                    DropdownMenu(
+                    AppDropdownMenu(
                         expanded = urlDropdownExpanded && state.savedServerUrls.isNotEmpty(),
                         onDismissRequest = { urlDropdownExpanded = false },
                         modifier = Modifier.fillMaxWidth(0.85f)
@@ -311,10 +312,10 @@ fun AuthScreen(
                     }
                 }
 
-                OutlinedTextField(
+                AppTextField(
                     value = state.apiKey,
                     onValueChange = viewModel::onApiKeyChange,
-                    label = { Text(stringResource(R.string.login_api_key_label)) },
+                    label = stringResource(R.string.login_api_key_label),
                     trailingIcon = {
                         IconButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
                             Icon(
@@ -324,10 +325,7 @@ fun AuthScreen(
                             )
                         }
                     },
-                    isError = apiKeyHasError,
-                    supportingText = if (apiKeyHasError) {
-                        { Text(errorMessage.orEmpty()) }
-                    } else null,
+                    errorMessage = if (apiKeyHasError) errorMessage.orEmpty() else null,
                     visualTransformation = if (apiKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
@@ -377,10 +375,10 @@ fun AuthScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         state.headers.forEachIndexed { index, entry ->
-                            OutlinedTextField(
+                            AppTextField(
                                 value = entry.name,
                                 onValueChange = { viewModel.onHeaderChange(index, entry.copy(name = it)) },
-                                label = { Text(stringResource(R.string.login_header_name)) },
+                                label = stringResource(R.string.login_header_name),
                                 trailingIcon = {
                                     IconButton(onClick = { viewModel.onRemoveHeader(index) }) {
                                         Icon(
@@ -390,7 +388,9 @@ fun AuthScreen(
                                         )
                                     }
                                 },
-                                isError = headersHaveError,
+                                // Shown once, below all the headers.
+                                errorMessage = if (headersHaveError) errorMessage.orEmpty() else null,
+                                showErrorMessage = false,
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Ascii,
                                     imeAction = ImeAction.Next
@@ -401,10 +401,10 @@ fun AuthScreen(
                                 singleLine = true,
                                 shape = fieldShape
                             )
-                            OutlinedTextField(
+                            AppTextField(
                                 value = entry.value,
                                 onValueChange = { viewModel.onHeaderChange(index, entry.copy(value = it)) },
-                                label = { Text(stringResource(R.string.login_header_value)) },
+                                label = stringResource(R.string.login_header_value),
                                 trailingIcon = {
                                     IconButton(onClick = { headerValuesVisible = !headerValuesVisible }) {
                                         Icon(
@@ -414,7 +414,9 @@ fun AuthScreen(
                                         )
                                     }
                                 },
-                                isError = headersHaveError,
+                                // Shown once, below all the headers.
+                                errorMessage = if (headersHaveError) errorMessage.orEmpty() else null,
+                                showErrorMessage = false,
                                 visualTransformation = if (headerValuesVisible) VisualTransformation.None else PasswordVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Password,

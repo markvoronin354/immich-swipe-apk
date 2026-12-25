@@ -2,12 +2,15 @@ package com.markvoronin.immichswipe.feature.common
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -22,10 +25,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
@@ -39,7 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -47,6 +54,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
@@ -218,6 +226,78 @@ internal fun ReliefSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)
         )
     }
 }
+
+/** A sunken well, in which a dot in the accent color pops up when [selected]. */
+@Composable
+internal fun ReliefRadioButton(selected: Boolean, modifier: Modifier = Modifier) {
+    val scale = animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "radioDot"
+    )
+    Box(modifier = modifier.size(24.dp).pressed(CircleShape, ReliefDepth.LOW), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(12.dp)
+                .graphicsLayer {
+                    scaleX = scale.value.coerceAtLeast(0f)
+                    scaleY = scale.value.coerceAtLeast(0f)
+                }
+                .background(MaterialTheme.colorScheme.primary, CircleShape)
+        )
+    }
+}
+
+/** A dropdown menu, which is a raised panel in the neumorphic style. */
+@Composable
+internal fun AppDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: Shape = MenuDefaults.shape,
+    containerColor: Color = MenuDefaults.containerColor,
+    tonalElevation: Dp = MenuDefaults.TonalElevation,
+    shadowElevation: Dp = MenuDefaults.ShadowElevation,
+    border: BorderStroke? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (isNeumorphic()) {
+        // The menu cuts off what is outside its bounds, so the panel leaves a margin for its relief inside them.
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            offset = DpOffset(-MenuMargin, 0.dp),
+            shape = RectangleShape,
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MenuMargin, vertical = MenuMargin / 2) // The menu adds 8dp above and below.
+                    .raised(shape, ReliefDepth.MEDIUM)
+                    .padding(vertical = 16.dp),
+                content = content
+            )
+        }
+    } else {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            shape = shape,
+            containerColor = containerColor,
+            tonalElevation = tonalElevation,
+            shadowElevation = shadowElevation,
+            border = border,
+            content = content
+        )
+    }
+}
+
+private val MenuMargin = 16.dp
 
 /** A knob sliding along a groove, which fills with the accent color up to it. [value] runs from 0 to 1. */
 @OptIn(ExperimentalMaterial3Api::class)

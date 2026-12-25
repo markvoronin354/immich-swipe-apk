@@ -91,6 +91,7 @@ import com.markvoronin.immichswipe.domain.model.Person
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
+import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
@@ -696,13 +697,13 @@ private fun SelectedFacePanel(
             PersonAvatar(person = person, baseUrl = baseUrl, size = 44.dp)
             Spacer(Modifier.width(12.dp))
             if (person != null) {
-                OutlinedTextField(
+                AppTextField(
                     value = nameText,
                     onValueChange = { nameText = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     enabled = enabled,
-                    label = { Text(stringResource(R.string.people_rename)) },
+                    label = stringResource(R.string.people_rename),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (canSaveName) onRename(nameText) }),
                     trailingIcon = {
