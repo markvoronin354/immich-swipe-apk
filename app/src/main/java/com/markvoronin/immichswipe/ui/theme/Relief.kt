@@ -253,7 +253,7 @@ internal class Relief(
     }
 
     fun DrawScope.draw(sunken: Float = 0f, alpha: Float = 1f) {
-        if (size.width < 1f || size.height < 1f) return
+        if (alpha <= 0f || size.width < 1f || size.height < 1f) return
         if (sunken < 1f) {
             drawSurroundings((1f - sunken) * alpha)
             drawOutline(outline, raisedFace, alpha = alpha)

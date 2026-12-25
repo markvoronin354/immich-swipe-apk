@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -162,7 +161,7 @@ internal fun ActionTile(
         }
     }
     if (isNeumorphic()) {
-        ReliefActionTile(onClick, tileModifier, enabled, checked, highlightWhenChecked, isRound = !showLabel, content = content)
+        ReliefActionTile(onClick, tileModifier, enabled, checked, highlightWhenChecked, content)
     } else if (checked == null) {
         FilledTonalIconButton(
             onClick = onClick,
@@ -198,7 +197,7 @@ internal fun ActionTile(
     }
 }
 
-/** The neumorphic [ActionTile]: a button of its own, which stays pushed in while [checked]. */
+/** The neumorphic [ActionTile]: a part of the pill that gets pushed in, and stays so while [checked]. */
 @Composable
 private fun ReliefActionTile(
     onClick: () -> Unit,
@@ -206,7 +205,6 @@ private fun ReliefActionTile(
     enabled: Boolean,
     checked: Boolean?,
     highlightWhenChecked: Boolean,
-    isRound: Boolean,
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -229,9 +227,9 @@ private fun ReliefActionTile(
     Box(modifier = modifier.then(action), contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
-                .padding(horizontal = 4.dp)
-                .then(if (isRound) Modifier.aspectRatio(1f) else Modifier.fillMaxSize())
-                .raised(if (isRound) CircleShape else RoundedCornerShape(20.dp), ReliefDepth.MEDIUM, sunken = { sunken.value }),
+                .fillMaxSize()
+                .padding(4.dp)
+                .raised(CircleShape, ReliefDepth.MEDIUM, alpha = { sunken.value }, sunken = { 1f }),
             contentAlignment = Alignment.Center
         ) {
             CompositionLocalProvider(LocalContentColor provides contentColor, content)
@@ -239,10 +237,14 @@ private fun ReliefActionTile(
     }
 }
 
-/** The pill behind a row of [ActionTile]s. Neumorphic tiles stand on the page by themselves. */
+/** The pill behind a row of [ActionTile]s. */
 @Composable
 internal fun Modifier.actionBarBackground(): Modifier =
-    if (isNeumorphic()) this else clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    if (isNeumorphic()) {
+        raised(CircleShape)
+    } else {
+        clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    }
 
 @Composable
 private fun animatedTileShape(index: Int, count: Int): Shape {
@@ -490,10 +492,8 @@ fun SwipeActionBarLayout(
                             animationSpec = spatialSpec,
                             label = "dragScale"
                         )
-                        val lift by animateColorAsState(
-                            targetValue = MaterialTheme.colorScheme.surfaceContainerHighest.let {
-                                if (dragged == button && !isNeumorphic()) it else it.copy(alpha = 0f)
-                            },
+                        val lift by animateFloatAsState(
+                            targetValue = if (dragged == button) 1f else 0f,
                             animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             label = "dragLift"
                         )
@@ -508,7 +508,13 @@ fun SwipeActionBarLayout(
                                     scaleX = scale
                                     scaleY = scale
                                 }
-                                .background(lift, CircleShape)
+                                .then(
+                                    if (isNeumorphic()) {
+                                        Modifier.raised(CircleShape, ReliefDepth.MEDIUM, alpha = { lift })
+                                    } else {
+                                        Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = lift), CircleShape)
+                                    }
+                                )
                         ) {
                             when (button) {
                                 ToolbarButton.ARCHIVE -> {
