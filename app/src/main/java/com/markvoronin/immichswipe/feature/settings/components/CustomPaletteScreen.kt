@@ -1,6 +1,5 @@
 package com.markvoronin.immichswipe.feature.settings.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,10 +109,6 @@ fun CustomPaletteScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(enabled = true) {
-        onBack()
-    }
-
     val start = remember { Tone.lch(uiState.customPaletteSeed) }
     var seed by rememberSaveable { mutableIntStateOf(uiState.customPaletteSeed) }
     var hue by rememberSaveable { mutableFloatStateOf(start.second.toFloat()) }

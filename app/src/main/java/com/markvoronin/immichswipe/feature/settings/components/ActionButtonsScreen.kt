@@ -1,6 +1,5 @@
 package com.markvoronin.immichswipe.feature.settings.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.expandHorizontally
@@ -99,13 +98,8 @@ import kotlin.math.roundToInt
 fun ActionButtonsScreen(
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler(enabled = true) {
-        onBack()
-    }
-
     val scrollState = rememberScrollState()
     var showResetDialog by remember { mutableStateOf(false) }
 

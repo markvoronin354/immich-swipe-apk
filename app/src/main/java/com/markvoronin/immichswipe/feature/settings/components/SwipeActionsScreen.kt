@@ -1,6 +1,5 @@
 package com.markvoronin.immichswipe.feature.settings.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,13 +55,8 @@ import com.markvoronin.immichswipe.ui.theme.raisedBackground
 fun SwipeActionsScreen(
     uiState: SettingsUiState,
     viewModel: SettingsViewModel,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(enabled = true) {
-        onBack()
-    }
-
     val scrollState = rememberScrollState()
     var showResetDialog by remember { mutableStateOf(false) }
 

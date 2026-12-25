@@ -3,6 +3,7 @@ package com.markvoronin.immichswipe.feature.settings
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -202,6 +203,21 @@ fun SettingsScreen(
         else -> SettingsSubMenu.NONE
     }
 
+    val closeSubMenu: () -> Unit = {
+        when (activeSubMenu) {
+            SettingsSubMenu.INTERACTIONS -> viewModel.setShowInteractionsDialog(false)
+            SettingsSubMenu.SWIPE_ACTIONS -> viewModel.setShowSwipeActionsDialog(false)
+            SettingsSubMenu.ACTION_BUTTONS -> viewModel.setShowActionButtonsDialog(false)
+            SettingsSubMenu.CUSTOM_PALETTE -> viewModel.setShowCustomPaletteEditor(false)
+            SettingsSubMenu.LOGS -> viewModel.setShowLogs(false)
+            SettingsSubMenu.NONE -> Unit
+        }
+    }
+
+    // Kept out of the sub menus: they stay composed while they animate out, and a handler in there would swallow
+    // a second back gesture made before the animation settles.
+    BackHandler(enabled = activeSubMenu != SettingsSubMenu.NONE, onBack = closeSubMenu)
+
     val motionScheme = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = activeSubMenu,
@@ -216,55 +232,51 @@ fun SettingsScreen(
         when (subMenu) {
             SettingsSubMenu.INTERACTIONS -> SettingsPage(
                 title = stringResource(R.string.settings_interactions_dialog_title),
-                onBack = { viewModel.setShowInteractionsDialog(false) }
+                onBack = closeSubMenu
             ) {
                 InteractionsScreen(
                     uiState = uiState,
                     viewModel = viewModel,
-                    onBack = { viewModel.setShowInteractionsDialog(false) },
                     modifier = modifier
                 )
             }
             SettingsSubMenu.SWIPE_ACTIONS -> SettingsPage(
                 title = stringResource(R.string.settings_section_swipe_actions),
-                onBack = { viewModel.setShowSwipeActionsDialog(false) }
+                onBack = closeSubMenu
             ) {
                 SwipeActionsScreen(
                     uiState = uiState,
                     viewModel = viewModel,
-                    onBack = { viewModel.setShowSwipeActionsDialog(false) },
                     modifier = modifier
                 )
             }
             SettingsSubMenu.ACTION_BUTTONS -> SettingsPage(
                 title = stringResource(R.string.settings_action_buttons_dialog_title),
-                onBack = { viewModel.setShowActionButtonsDialog(false) }
+                onBack = closeSubMenu
             ) {
                 ActionButtonsScreen(
                     uiState = uiState,
                     viewModel = viewModel,
-                    onBack = { viewModel.setShowActionButtonsDialog(false) },
                     modifier = modifier
                 )
             }
             SettingsSubMenu.CUSTOM_PALETTE -> SettingsPage(
                 title = stringResource(R.string.settings_custom_palette_title),
-                onBack = { viewModel.setShowCustomPaletteEditor(false) }
+                onBack = closeSubMenu
             ) {
                 CustomPaletteScreen(
                     uiState = uiState,
                     viewModel = viewModel,
-                    onBack = { viewModel.setShowCustomPaletteEditor(false) },
+                    onBack = closeSubMenu,
                     modifier = modifier
                 )
             }
             SettingsSubMenu.LOGS -> SettingsPage(
                 title = stringResource(R.string.settings_logs_dialog_title),
-                onBack = { viewModel.setShowLogs(false) }
+                onBack = closeSubMenu
             ) {
                 LogsScreen(
                     viewModel = viewModel,
-                    onBack = { viewModel.setShowLogs(false) },
                     modifier = modifier
                 )
             }

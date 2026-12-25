@@ -2,7 +2,6 @@ package com.markvoronin.immichswipe.feature.settings.components
 
 import android.content.ClipData
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,13 +38,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun LogsScreen(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(enabled = true) {
-        onBack()
-    }
-
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
