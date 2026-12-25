@@ -244,6 +244,7 @@ fun SharedVideoPlayer(
                             modifier = Modifier.fillMaxSize(),
                             error = {
                                 AssetErrorView(
+                                    isOnCard = !isFullscreen,
                                     title = stringResource(R.string.swipe_video_error),
                                     icon = Icons.Outlined.VideocamOff
                                 )
@@ -253,6 +254,7 @@ fun SharedVideoPlayer(
 
                     if (hasPlaybackError) {
                         AssetErrorView(
+                            isOnCard = !isFullscreen,
                             title = stringResource(R.string.swipe_video_error),
                             icon = Icons.Outlined.VideocamOff
                         )

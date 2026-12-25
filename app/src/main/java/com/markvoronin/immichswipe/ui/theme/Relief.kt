@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -113,12 +112,6 @@ internal fun Modifier.raisedAt(shape: Shape, depth: ReliefDepth, face: Color, in
     }
 }
 
-/** A neumorphic surface over a photo. There is no page around it to light up, so it throws a plain shadow instead. */
-@Composable
-internal fun Modifier.floating(shape: Shape): Modifier {
-    val colors = LocalReliefColors.current ?: return this
-    return shadow(8.dp, shape).background(Brush.linearGradient(listOf(colors.faceStart, colors.faceEnd)), shape)
-}
 
 /** A [shape] in [color], which also stands out in the neumorphic style. */
 @Composable
@@ -262,8 +255,7 @@ internal class Relief(
     fun DrawScope.draw(sunken: Float = 0f, alpha: Float = 1f) {
         if (size.width < 1f || size.height < 1f) return
         if (sunken < 1f) {
-            drawTile(outer, -offset, palette.outerHighlight, (1f - sunken) * alpha)
-            drawTile(outer, offset, palette.outerShadow, (1f - sunken) * alpha)
+            drawSurroundings((1f - sunken) * alpha)
             drawOutline(outline, raisedFace, alpha = alpha)
         }
         if (sunken > 0f) {
@@ -271,6 +263,12 @@ internal class Relief(
             drawTile(innerHighlight, 0f, palette.innerHighlight, sunken * alpha)
             drawTile(innerShadow, 0f, palette.innerShadow, sunken * alpha)
         }
+    }
+
+    /** Only the light and the shadow that the raised surface throws around itself. */
+    fun DrawScope.drawSurroundings(alpha: Float = 1f) {
+        drawTile(outer, -offset, palette.outerHighlight, alpha)
+        drawTile(outer, offset, palette.outerShadow, alpha)
     }
 
     private fun DrawScope.drawTile(tile: ReliefTile, offset: Float, paint: Paint, alpha: Float) {

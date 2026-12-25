@@ -26,19 +26,36 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.ui.theme.LocalFloatingSurfaces
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefOf
 
+/** Stands in for a photo or video that can't be shown. [isOnCard] fits it to a neumorphic card. */
 @Composable
 fun AssetErrorView(
     modifier: Modifier = Modifier,
+    isOnCard: Boolean = false,
     title: String = stringResource(R.string.swipe_asset_error),
     subtitle: String? = stringResource(R.string.swipe_asset_error_sub),
     icon: ImageVector = Icons.Outlined.BrokenImage,
     containerColor: Color = Color.Black.copy(alpha = 0.6f)
 ) {
+    val isSolid = isOnCard && isNeumorphic()
+    val tileShape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(containerColor),
+            // The empty inside of the card, over whatever the photo or video left there.
+            .then(
+                if (isSolid) {
+                    Modifier.pressed(RoundedCornerShape(cardPhotoCorner())).reliefOf(LocalFloatingSurfaces.current)
+                } else {
+                    Modifier.background(containerColor)
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -49,9 +66,12 @@ fun AssetErrorView(
             Box(
                 modifier = Modifier
                     .size(72.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
-                        shape = RoundedCornerShape(20.dp)
+                    .then(
+                        if (isSolid) {
+                            Modifier.raised(tileShape, ReliefDepth.MEDIUM, MaterialTheme.colorScheme.errorContainer)
+                        } else {
+                            Modifier.background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f), tileShape)
+                        }
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -69,7 +89,7 @@ fun AssetErrorView(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = badgeContentColor(isOnCard),
                 textAlign = TextAlign.Center
             )
 
@@ -78,7 +98,7 @@ fun AssetErrorView(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = if (isSolid) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,
                     fontSize = 13.sp
                 )
