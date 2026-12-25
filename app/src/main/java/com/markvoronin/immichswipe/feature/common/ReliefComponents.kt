@@ -2,7 +2,6 @@ package com.markvoronin.immichswipe.feature.common
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -174,47 +172,6 @@ private fun ReliefButton(
         val color = contentColor.takeOrElse { MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledAlpha) }
         CompositionLocalProvider(LocalContentColor provides color) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge) { content() }
-        }
-    }
-}
-
-/** One option of a neumorphic segmented control: flat in its sunken track until it is selected. */
-@Composable
-internal fun ReliefSegment(
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: Shape = CircleShape,
-    content: @Composable RowScope.() -> Unit
-) {
-    val scheme = MaterialTheme.colorScheme
-    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val contentColor by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurfaceVariant, effects, label = "segmentContent")
-    val visibility by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "segmentVisibility"
-    )
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        propagateMinConstraints = true
-    ) {
-        if (visibility > 0f) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .padding(3.dp)
-                    .raised(shape, ReliefDepth.LOW, face = scheme.primary, alpha = { visibility })
-            )
-        }
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
         }
     }
 }

@@ -229,8 +229,10 @@ private fun SwipeActionCard(
             Spacer(Modifier.height(12.dp))
 
             // Rows of three: more labels don't fit one row on a phone.
-            Column(modifier = Modifier.toggleTrack(), verticalArrangement = Arrangement.spacedBy(toggleGap())) {
-                actions.chunked(3).forEach { SwipeActionRow(it, selected, onSelect) }
+            ToggleTrack { track ->
+                Column(modifier = track, verticalArrangement = Arrangement.spacedBy(toggleGap())) {
+                    actions.chunked(3).forEach { SwipeActionRow(it, selected, onSelect) }
+                }
             }
         }
     }

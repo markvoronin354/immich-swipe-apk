@@ -19,8 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSimple
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
@@ -87,6 +90,28 @@ fun Modifier.pressed(
     depth: ReliefDepth = ReliefDepth.HIGH,
     face: Color = Color.Unspecified
 ): Modifier = raised(shape, depth, face, sunken = { 1f })
+
+/**
+ * Like [raised], for a surface that slides around behind the content: it is at [bounds], less [inset] on each side.
+ * It is kept inside the content's own bounds, so it squashes against the ends when it overshoots.
+ */
+@Composable
+internal fun Modifier.raisedAt(shape: Shape, depth: ReliefDepth, face: Color, inset: Dp, bounds: () -> Rect?): Modifier {
+    val colors = LocalReliefColors.current ?: return this
+    val palette = remember(colors, face) { ReliefPalette(colors, face) }
+    return drawWithCache {
+        val limits = size.toRect().deflate(inset.toPx())
+        var relief: Relief? = null
+        onDrawBehind {
+            val target = bounds()?.deflate(inset.toPx())?.intersect(limits)
+            if (target != null && target.width >= 1f && target.height >= 1f) {
+                val surface = relief?.takeIf { it.size == target.size }
+                    ?: Relief(shape, target.size, layoutDirection, this, depth, palette).also { relief = it }
+                translate(target.left, target.top) { with(surface) { draw() } }
+            }
+        }
+    }
+}
 
 /** A neumorphic surface over a photo. There is no page around it to light up, so it throws a plain shadow instead. */
 @Composable
@@ -199,7 +224,7 @@ private fun Modifier.relief(
 /** A surface of one size, ready to be drawn raised, sunken, or anything between. */
 internal class Relief(
     shape: Shape,
-    private val size: Size,
+    val size: Size,
     layoutDirection: LayoutDirection,
     density: Density,
     depth: ReliefDepth,

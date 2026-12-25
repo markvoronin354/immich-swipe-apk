@@ -44,11 +44,13 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -102,11 +104,11 @@ import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.feature.common.ReliefSegment
 import com.markvoronin.immichswipe.feature.common.ReliefSlider
 import com.markvoronin.immichswipe.feature.common.ReliefSwitch
+import com.markvoronin.immichswipe.feature.common.ReliefTrack
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.colorScheme
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
-import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import kotlinx.coroutines.delay
@@ -435,6 +437,7 @@ fun SettingsSwitch(
 }
 
 /** A slider from 0 to 1. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SettingsSlider(
     value: Float,
@@ -446,7 +449,9 @@ internal fun SettingsSlider(
         ReliefSlider(value, onValueChange, onValueChangeFinished, modifier)
         return
     }
-    Slider(value = value, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, modifier = modifier)
+    val state = remember { SliderState(value) }
+    state.value = value
+    Slider(state = state, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, modifier = modifier)
 }
 
 @Composable
@@ -586,9 +591,14 @@ internal fun SettingsCard(content: @Composable () -> Unit) {
     )
 }
 
-/** In the neumorphic style, the sunken track a group of [SettingsToggleButton]s shares. */
+/**
+ * Around a group of [SettingsToggleButton]s. [content] gets the modifier for the layout holding them, which draws the
+ * track they share in the neumorphic style and does nothing in the standard one.
+ */
 @Composable
-internal fun Modifier.toggleTrack(): Modifier = pressed(RoundedCornerShape(ToggleTrackCorner), ReliefDepth.MEDIUM)
+internal fun ToggleTrack(content: @Composable (track: Modifier) -> Unit) {
+    if (isNeumorphic()) ReliefTrack(ToggleTrackCorner, content) else content(Modifier)
+}
 
 /** The space between [SettingsToggleButton]s, which touch when they share a track. */
 @Composable
@@ -597,21 +607,25 @@ internal fun toggleGap(): Dp = if (isNeumorphic()) 0.dp else 3.dp
 /** The row holding a group of toggle buttons. */
 @Composable
 internal fun SettingsToggleRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = modifier.fillMaxWidth().toggleTrack(),
-        horizontalArrangement = Arrangement.spacedBy(toggleGap()),
-        content = content
-    )
+    ToggleTrack { track ->
+        Row(
+            modifier = modifier.fillMaxWidth().then(track),
+            horizontalArrangement = Arrangement.spacedBy(toggleGap()),
+            content = content
+        )
+    }
 }
 
 /** Centered rows of toggle buttons that set their own width. */
 @Composable
 internal fun SettingsToggleGrid(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().wrapContentWidth().toggleTrack(),
-        verticalArrangement = Arrangement.spacedBy(toggleGap()),
-        content = content
-    )
+    ToggleTrack { track ->
+        Column(
+            modifier = Modifier.fillMaxWidth().wrapContentWidth().then(track),
+            verticalArrangement = Arrangement.spacedBy(toggleGap()),
+            content = content
+        )
+    }
 }
 
 @Composable
