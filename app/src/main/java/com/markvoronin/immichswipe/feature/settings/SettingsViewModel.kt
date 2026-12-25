@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.core.AppPalette
+import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.IconPosition
@@ -106,6 +107,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            sessionRepository.appStyle.collect { style ->
+                _uiState.value = _uiState.value.copy(appStyle = style)
+            }
+        }
+        viewModelScope.launch {
             sessionRepository.fullscreenButtonPosition.collect { pos ->
                 _uiState.value = _uiState.value.copy(fullscreenButtonPosition = pos)
             }
@@ -168,6 +174,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.buttonStackStyle.collect { style ->
                 _uiState.value = _uiState.value.copy(buttonStackStyle = style)
+            }
+        }
+        viewModelScope.launch {
+            sessionRepository.actionButtonSize.collect { percent ->
+                _uiState.value = _uiState.value.copy(actionButtonSize = percent)
             }
         }
         viewModelScope.launch {
@@ -365,6 +376,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setAppStyle(style: AppStyle) {
+        viewModelScope.launch {
+            sessionRepository.saveAppStyle(style)
+        }
+    }
+
     /** Saves the custom seed and style and switches to the custom palette. */
     fun applyCustomPalette(seed: Int, style: PaletteStyle) {
         viewModelScope.launch {
@@ -389,6 +406,12 @@ class SettingsViewModel @Inject constructor(
     fun setButtonStackStyle(style: com.markvoronin.immichswipe.core.ButtonStackStyle) {
         viewModelScope.launch {
             sessionRepository.saveButtonStackStyle(style)
+        }
+    }
+
+    fun setActionButtonSize(percent: Int) {
+        viewModelScope.launch {
+            sessionRepository.saveActionButtonSize(percent)
         }
     }
 

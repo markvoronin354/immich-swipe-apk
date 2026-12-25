@@ -94,6 +94,9 @@
     <string name="settings_theme_system">Sistema</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_style_label">Estilo de la aplicación</string>
+    <string name="settings_style_standard">Estándar</string>
+    <string name="settings_style_neumorphic">Neumórfico</string>
     <string name="settings_palette_label">Paleta de colores</string>
     <string name="settings_palette_desc">Elige el color de acento de la app. Fondo de pantalla sigue los colores de tu sistema.</string>
     <string name="settings_palette_ocean">Océano</string>
@@ -148,12 +151,13 @@
     <string name="settings_section_actions">Acciones</string>
     <string name="settings_action_buttons_reset_label">Restablecer valores predeterminados</string>
     <string name="settings_action_buttons_reset_title">¿Restablecer botones de acción?</string>
-    <string name="settings_action_buttons_reset_msg">Todos los botones de acción volverán a su posición, disposición y visibilidad predeterminadas.</string>
+    <string name="settings_action_buttons_reset_msg">Todos los botones de acción volverán a su tamaño, posición, disposición y visibilidad predeterminados.</string>
     <string name="settings_action_buttons_reset_confirm">Restablecer</string>
     <string name="settings_show_timeline_label">Línea de tiempo</string>
     <string name="settings_action_buttons_label">Botones de acción en pantalla</string>
     <string name="settings_action_buttons_desc">Personalizar la visibilidad y posición de los botones superpuestos</string>
     <string name="settings_action_buttons_dialog_title">Botones de Acción</string>
+    <string name="settings_button_size_label">Tamaño de los botones</string>
     <string name="settings_button_stacking_label">Apilado de botones</string>
     <string name="settings_button_stacking_desc">Cómo se comportan los botones colocados en la misma posición</string>
     <string name="settings_button_stacking_direction">Dirección</string>

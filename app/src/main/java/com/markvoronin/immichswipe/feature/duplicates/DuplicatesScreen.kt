@@ -64,7 +64,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,7 +94,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -112,6 +110,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterCardChromeHeight
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterCardPadding
@@ -128,6 +127,7 @@ import com.markvoronin.immichswipe.feature.swipe.components.CountBadge
 import com.markvoronin.immichswipe.feature.swipe.components.RemainingInfo
 import com.markvoronin.immichswipe.feature.swipe.components.SortOptionGroup
 import com.markvoronin.immichswipe.feature.swipe.components.SortPopupItem
+import com.markvoronin.immichswipe.feature.swipe.components.actionBarBackground
 import com.markvoronin.immichswipe.feature.swipe.components.checkedWidthFactor
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
@@ -139,6 +139,12 @@ import com.markvoronin.immichswipe.feature.tutorial.TutorialPhase
 import com.markvoronin.immichswipe.feature.tutorial.TutorialStep
 import com.markvoronin.immichswipe.feature.tutorial.rememberTutorialController
 import com.markvoronin.immichswipe.feature.tutorial.tutorialTarget
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.reliefLayer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -278,7 +284,7 @@ fun DuplicatesScreen(
                         Box(
                             modifier = Modifier
                                 .size(96.dp)
-                                .background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Clover4Leaf.toShape()),
+                                .raisedBackground(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Clover4Leaf.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -369,7 +375,7 @@ fun DuplicatesScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .graphicsLayer {
+                                        .reliefLayer {
                                             val layoutInfo = listState.layoutInfo
                                             val beforePadding = layoutInfo.beforeContentPadding.toFloat()
                                             val viewportHeight = layoutInfo.viewportSize.height.toFloat()
@@ -528,7 +534,7 @@ fun DuplicatesScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -577,7 +583,7 @@ fun DuplicatesScreen(
                                 modifier = Modifier
                                     .align(Alignment.Center)
                                     .size(48.dp)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie9Sided.toShape()),
+                                    .raisedBackground(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie9Sided.toShape()),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -654,7 +660,7 @@ fun DuplicatesScreen(
                                 modifier = Modifier
                                     .align(Alignment.Center)
                                     .size(48.dp)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie6Sided.toShape()),
+                                    .raisedBackground(MaterialTheme.colorScheme.secondaryContainer, MaterialShapes.Cookie6Sided.toShape()),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -716,7 +722,7 @@ fun DuplicatesScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -846,8 +852,9 @@ private fun DuplicatesHeader(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .height(44.dp)
+            .raised(RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
-            .background(CardDefaults.cardColors().containerColor)
+            .background(reliefContainerColor(CardDefaults.cardColors().containerColor))
             .clickable { onSummaryClick() }
             .padding(start = 12.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -859,9 +866,9 @@ private fun DuplicatesHeader(
         ) {
             CircularProgressIndicator(
                 progress = { animatedProgress },
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(22.dp).pressed(CircleShape, ReliefDepth.LOW),
                 strokeWidth = 3.dp,
-                trackColor = MaterialTheme.colorScheme.outlineVariant,
+                trackColor = reliefContainerColor(MaterialTheme.colorScheme.outlineVariant),
                 gapSize = 0.dp
             )
             RemainingInfo(
@@ -929,8 +936,7 @@ private fun DuplicatesBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .actionBarBackground(),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -958,7 +964,7 @@ private fun DuplicatesBottomBar(
                     )
                 }
 
-                DropdownMenu(
+                AppDropdownMenu(
                     expanded = sortMenuExpanded,
                     onDismissRequest = { sortMenuExpanded = false },
                     // With the menu's own 8dp, the groups sit 16dp from every edge.
@@ -1057,7 +1063,7 @@ private fun DuplicatesBottomBar(
                     )
                 }
 
-                DropdownMenu(
+                AppDropdownMenu(
                     expanded = selectMenuExpanded,
                     onDismissRequest = { selectMenuExpanded = false },
                     modifier = Modifier.padding(vertical = 8.dp),

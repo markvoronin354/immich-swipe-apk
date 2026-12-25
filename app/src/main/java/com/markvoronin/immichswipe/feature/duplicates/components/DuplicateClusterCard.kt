@@ -59,11 +59,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.duplicates.DuplicateClusterUiModel
 import com.markvoronin.immichswipe.feature.duplicates.DuplicateDecision
 import com.markvoronin.immichswipe.feature.settings.components.animatedCookieShape
@@ -72,6 +77,11 @@ import com.markvoronin.immichswipe.feature.swipe.components.checkedWidthFactor
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.tileGap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -116,9 +126,9 @@ fun DuplicateClusterCard(
     val canAnalyze = cluster.assets.any { !it.isVideo }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().raised(MaterialTheme.shapes.extraLarge),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Column(modifier = Modifier.padding(ClusterCardPadding)) {
             Row(
@@ -227,7 +237,7 @@ fun DuplicateClusterCard(
             // A connected button group: the checked button fills with its decision color, widens and morphs into a pill.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                horizontalArrangement = Arrangement.spacedBy(tileGap())
             ) {
                 ClusterDecisionButton(
                     checked = isAllKeep,
@@ -265,7 +275,8 @@ private fun ClusterStatusBadge(isSorted: Boolean) {
         label = "statusContent"
     )
     val rotation by animateFloatAsState(
-        targetValue = if (isSorted) 90f else 0f,
+        // A relief keeps its place, for its light to keep coming from the same side.
+        targetValue = if (isSorted && !isNeumorphic()) 90f else 0f,
         animationSpec = motionScheme.slowSpatialSpec(),
         label = "statusRotation"
     )
@@ -275,7 +286,7 @@ private fun ClusterStatusBadge(isSorted: Boolean) {
             Modifier
                 .matchParentSize()
                 .graphicsLayer { rotationZ = rotation }
-                .background(containerColor, shape)
+                .raisedBackground(containerColor, shape)
         )
         Crossfade(targetState = isSorted, animationSpec = motionScheme.fastEffectsSpec(), label = "statusIcon") { sorted ->
             Icon(
@@ -296,6 +307,10 @@ private fun ClusterIconTile(
     icon: ImageVector,
     contentDescription: String
 ) {
+    if (isNeumorphic()) {
+        AppIconButton(onClick) { Icon(icon, contentDescription, Modifier.size(IconButtonDefaults.smallIconSize)) }
+        return
+    }
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(shape = shape, pressedShape = RoundedCornerShape(10.dp)),
@@ -323,6 +338,41 @@ private fun RowScope.ClusterDecisionButton(
     icon: ImageVector,
     checkedColor: Color
 ) {
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ClusterButtonHeight))
+        )
+        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ClusterButtonHeight)))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    val contentPadding = PaddingValues(horizontal = 12.dp)
+    if (isNeumorphic()) {
+        val scheme = MaterialTheme.colorScheme
+        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+        val face by animateColorAsState(if (checked) checkedColor else scheme.background, effects, label = "decisionFace")
+        val contentColor by animateColorAsState(if (checked) Color.White else scheme.onSurface, effects, label = "decisionContent")
+        AppButton(
+            onClick = onClick,
+            modifier = Modifier
+                .weight(checkedWidthFactor(checked))
+                .height(ClusterButtonHeight)
+                .semantics { toggleableState = ToggleableState(checked) },
+            shape = CircleShape,
+            containerColor = face,
+            contentColor = contentColor,
+            contentPadding = contentPadding,
+            content = content
+        )
+        return
+    }
     ToggleButton(
         checked = checked,
         onCheckedChange = { onClick() },
@@ -340,22 +390,9 @@ private fun RowScope.ClusterDecisionButton(
         modifier = Modifier
             .weight(checkedWidthFactor(checked))
             .height(ClusterButtonHeight),
-        contentPadding = PaddingValues(horizontal = 12.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ClusterButtonHeight))
-        )
-        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(ClusterButtonHeight)))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
+        contentPadding = contentPadding,
+        content = content
+    )
 }
 
 /**

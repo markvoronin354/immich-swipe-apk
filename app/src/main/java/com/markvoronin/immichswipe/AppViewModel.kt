@@ -89,5 +89,10 @@ class AppViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(customPaletteStyle = style)
             }
         }
+        viewModelScope.launch {
+            sessionRepository.appStyle.collect { style ->
+                _uiState.value = _uiState.value.copy(appStyle = style)
+            }
+        }
     }
 }

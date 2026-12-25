@@ -64,7 +64,11 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
-import com.markvoronin.immichswipe.ui.theme.VirtualGold
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.castShadow
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
 
 @Composable
@@ -112,7 +116,7 @@ fun AlbumGrid(
 
                         item(
                             span = { GridItemSpan(maxLineSpan) },
-                            key = "header_${status.name}"
+                            key = albumHeaderKey(status.name)
                         ) {
                             val statusLabel = when(status) {
                                 AlbumStatus.IN_PROGRESS -> stringResource(R.string.home_status_in_progress)
@@ -126,13 +130,14 @@ fun AlbumGrid(
                                 isCollapsed = isCollapsed,
                                 attachedBelow = false,
                                 labelColor = if (status == AlbumStatus.VIRTUAL)
-                                    VirtualGold
+                                    virtualGold()
                                 else
                                     MaterialTheme.colorScheme.primary,
                                 onClick = { onToggleCategory(status) },
                                 modifier = Modifier
                                     .animateItem(placementSpec = null)
                                     .padding(top = if (status == firstStatus) 0.dp else 16.dp)
+                                    .raised(RoundedCornerShape(28.dp))
                             )
                         }
 
@@ -261,7 +266,8 @@ fun AlbumGridItem(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(AlbumGridTileAspectRatio),
+            .aspectRatio(AlbumGridTileAspectRatio)
+            .raised(RoundedCornerShape(corner), ReliefDepth.MEDIUM),
         onClick = onClick,
         // The cover brings its own background, so no empty card shows while it flies in from the list.
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
@@ -361,10 +367,10 @@ fun AlbumGridItem(
 
                 if (isCompleted) {
                     Surface(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).castShadow(CircleShape, ReliefDepth.LOW),
                         color = Color(0xFF388E3C),
                         shape = CircleShape,
-                        shadowElevation = 4.dp
+                        shadowElevation = if (isNeumorphic()) 0.dp else 4.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,

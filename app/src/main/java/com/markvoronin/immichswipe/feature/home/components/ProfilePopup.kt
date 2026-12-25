@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -68,9 +67,16 @@ import com.markvoronin.immichswipe.core.ConnectionLevel
 import com.markvoronin.immichswipe.core.ConnectionStatus
 import com.markvoronin.immichswipe.domain.model.AccountSummary
 import com.markvoronin.immichswipe.domain.model.User
+import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
 import com.markvoronin.immichswipe.feature.settings.components.SettingsItemGap
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -115,7 +121,7 @@ fun ProfilePopup(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onClose) {
+                    AppIconButton(onClick = onClose) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(28.dp))
                     }
                     Text(
@@ -123,7 +129,7 @@ fun ProfilePopup(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
-                    IconButton(onClick = onSettingsClick) {
+                    AppIconButton(onClick = onSettingsClick) {
                         Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title), modifier = Modifier.size(28.dp))
                     }
                 }
@@ -147,7 +153,7 @@ fun ProfilePopup(
                     baseUrl = baseUrlClean,
                     name = user?.name ?: user?.email,
                     avatarColorName = user?.avatarColor,
-                    modifier = Modifier.size(96.dp),
+                    modifier = if (isNeumorphic()) Modifier.size(108.dp).raised(CircleShape).padding(6.dp) else Modifier.size(96.dp),
                     borderWidth = 3.dp,
                     contentDescription = stringResource(R.string.settings_section_account)
                 )
@@ -169,9 +175,9 @@ fun ProfilePopup(
 
                 // Account details: storage and server status as gap-separated tiles
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp)),
                     shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                 Column {
                 val quotaUsage = user?.quotaUsageInBytes
@@ -208,7 +214,9 @@ fun ProfilePopup(
                             val barColor = MaterialTheme.colorScheme.primary
                             val trackColor = barColor.copy(alpha = 0.2f)
 
-                            Canvas(
+                            if (isNeumorphic()) {
+                                ReliefProgressBar(progress = progress, color = barColor, modifier = Modifier.fillMaxWidth(), height = 12.dp)
+                            } else Canvas(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(10.dp)
@@ -308,9 +316,9 @@ fun ProfilePopup(
 
                 // Saved Accounts Card Container
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp)),
                     shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     Column {
                         savedAccounts.forEach { account ->
@@ -404,13 +412,11 @@ fun ProfilePopup(
                     Spacer(Modifier.height(20.dp))
 
                     // Logout Action Button (Settings style)
-                    Button(
+                    AppButton(
                         onClick = { showLogoutConfirmation = true },
                         modifier = Modifier.fillMaxWidth().height(44.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -476,7 +482,7 @@ fun ProfilePopup(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                        .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -527,7 +533,7 @@ fun ProfilePopup(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .background(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                        .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

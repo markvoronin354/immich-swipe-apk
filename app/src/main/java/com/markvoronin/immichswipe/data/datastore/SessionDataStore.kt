@@ -28,6 +28,7 @@ class SessionDataStore(private val context: Context) {
         private val KEY_APP_PALETTE = stringPreferencesKey("app_palette")
         private val KEY_CUSTOM_PALETTE_SEED = intPreferencesKey("custom_palette_seed")
         private val KEY_CUSTOM_PALETTE_STYLE = stringPreferencesKey("custom_palette_style")
+        private val KEY_APP_STYLE = stringPreferencesKey("app_style")
         private val KEY_FULLSCREEN_ICON_POS = stringPreferencesKey("fullscreen_icon_pos")
         private val KEY_IMMICH_ICON_POS = stringPreferencesKey("immich_icon_pos")
         private val KEY_IMMICH_OPEN_MODE = stringPreferencesKey("immich_open_mode")
@@ -41,6 +42,7 @@ class SessionDataStore(private val context: Context) {
         private val KEY_PEOPLE_ICON_POS = stringPreferencesKey("people_icon_pos")
         private val KEY_BUTTON_STACK_ORIENTATION = stringPreferencesKey("button_stack_orientation")
         private val KEY_BUTTON_STACK_STYLE = stringPreferencesKey("button_stack_style")
+        private val KEY_ACTION_BUTTON_SIZE = intPreferencesKey("action_button_size")
         private val KEY_SHOW_FULLSCREEN_ICON = booleanPreferencesKey("show_fullscreen_icon")
         private val KEY_SHOW_IMMICH_ICON = booleanPreferencesKey("show_immich_icon")
         private val KEY_SHOW_CARD_DISPLAY_ICON = booleanPreferencesKey("show_card_display_icon")
@@ -182,6 +184,12 @@ class SessionDataStore(private val context: Context) {
         context.dataStore.edit { it[KEY_CUSTOM_PALETTE_STYLE] = style }
     }
 
+    fun getAppStyle(): Flow<String?> = context.dataStore.data.map { it[KEY_APP_STYLE] }
+
+    suspend fun saveAppStyle(style: String) {
+        context.dataStore.edit { it[KEY_APP_STYLE] = style }
+    }
+
     fun getFullscreenIconPosition(): Flow<String?> = context.dataStore.data.map { it[KEY_FULLSCREEN_ICON_POS] }
     
     suspend fun saveFullscreenIconPosition(pos: String) {
@@ -260,6 +268,12 @@ class SessionDataStore(private val context: Context) {
         context.dataStore.edit { it[KEY_BUTTON_STACK_STYLE] = style }
     }
 
+    fun getActionButtonSize(): Flow<Int?> = context.dataStore.data.map { it[KEY_ACTION_BUTTON_SIZE] }
+
+    suspend fun saveActionButtonSize(percent: Int) {
+        context.dataStore.edit { it[KEY_ACTION_BUTTON_SIZE] = percent }
+    }
+
     /** Clears everything the Action Buttons screen edits so the flows fall back to their defaults. */
     suspend fun resetActionButtons() {
         context.dataStore.edit {
@@ -274,6 +288,7 @@ class SessionDataStore(private val context: Context) {
             it.remove(KEY_PEOPLE_ICON_POS)
             it.remove(KEY_BUTTON_STACK_ORIENTATION)
             it.remove(KEY_BUTTON_STACK_STYLE)
+            it.remove(KEY_ACTION_BUTTON_SIZE)
             it.remove(KEY_SHOW_FULLSCREEN_ICON)
             it.remove(KEY_SHOW_IMMICH_ICON)
             it.remove(KEY_SHOW_CARD_DISPLAY_ICON)

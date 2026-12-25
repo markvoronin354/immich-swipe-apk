@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,8 +33,9 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.Tonality
-import androidx.compose.material3.Button
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -41,6 +43,7 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.SortCategory
+import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.settings.SettingsUiState
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
 import com.markvoronin.immichswipe.feature.home.components.StatCard
@@ -67,9 +71,19 @@ import com.markvoronin.immichswipe.feature.swipe.components.CategorySegmentedRow
 import com.markvoronin.immichswipe.feature.swipe.components.SortOptionGroup
 import com.markvoronin.immichswipe.feature.swipe.components.SortPopupItem
 import com.markvoronin.immichswipe.ui.theme.GREY_CHROMA
+import com.markvoronin.immichswipe.ui.theme.LocalReliefColors
 import com.markvoronin.immichswipe.ui.theme.MIN_CHROMA
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.Tone
 import com.markvoronin.immichswipe.ui.theme.customColorScheme
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.neumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefColors
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.tileGap
 
 // Quick seeds and slider constants, from Orion Store's palette maker.
 private val PRESET_SEEDS = listOf(
@@ -143,20 +157,13 @@ fun CustomPaletteScreen(
 
         SettingsSection(title = stringResource(R.string.settings_custom_palette_preview)) {
             Column {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    MaterialTheme(colorScheme = scheme) {
-                        StatsPreview()
-                        Spacer(Modifier.height(12.dp))
-                        SortPopupPreview()
-                    }
+                PreviewPage(scheme, previewDark) {
+                    StatsPreview()
+                    Spacer(Modifier.height(if (isNeumorphic()) 24.dp else 12.dp))
+                    SortPopupPreview()
                 }
                 SettingsItemGap()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
+                SettingsToggleRow(Modifier.padding(16.dp)) {
                     ThemeModeButton(
                         text = stringResource(R.string.settings_theme_light),
                         icon = Icons.Default.LightMode,
@@ -180,12 +187,7 @@ fun CustomPaletteScreen(
         Spacer(Modifier.height(16.dp))
 
         SettingsSection(title = stringResource(R.string.settings_custom_palette_style)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
+            SettingsToggleRow(Modifier.padding(16.dp)) {
                 PaletteStyle.entries.forEachIndexed { index, option ->
                     ThemeModeButton(
                         text = stringResource(option.labelRes),
@@ -227,8 +229,8 @@ fun CustomPaletteScreen(
                                 .size(40.dp)
                                 .border(2.dp, if (color == seed) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
                                 .padding(4.dp)
+                                .raisedBackground(Color(color), CircleShape)
                                 .clip(CircleShape)
-                                .background(Color(color))
                                 .clickable(role = Role.RadioButton) { pick(color) }
                         )
                     }
@@ -238,7 +240,7 @@ fun CustomPaletteScreen(
 
         Spacer(Modifier.height(24.dp))
 
-        Button(
+        AppButton(
             onClick = {
                 viewModel.applyCustomPalette(seed, style)
                 onBack()
@@ -254,17 +256,37 @@ fun CustomPaletteScreen(
     }
 }
 
+/** Draws [content] in [scheme]. A neumorphic preview also gets a page of its own, for its reliefs to stand out of. */
+@Composable
+private fun PreviewPage(scheme: ColorScheme, dark: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    if (!isNeumorphic()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            MaterialTheme(colorScheme = scheme) { content() }
+        }
+        return
+    }
+    val neumorphic = remember(scheme, dark) { scheme.neumorphic(dark) }
+    val relief = remember(neumorphic) { reliefColors(neumorphic.background, dark) }
+    CompositionLocalProvider(LocalReliefColors provides relief, LocalContentColor provides neumorphic.onSurface) {
+        MaterialTheme(colorScheme = neumorphic) {
+            Column(
+                modifier = Modifier
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(neumorphic.background)
+                    .padding(16.dp),
+                content = content
+            )
+        }
+    }
+}
+
 /** A static copy of the sort popup, drawn in whatever [MaterialTheme] wraps it. Rows and tiles still react to taps. */
 @Composable
 private fun SortPopupPreview() {
     var selectedRow by remember { mutableIntStateOf(0) }
     var category by remember { mutableStateOf(SortCategory.SIZE) }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 2.dp
-    ) {
+    PreviewCard {
         Column(modifier = Modifier.padding(vertical = 16.dp)) {
             SortOptionGroup {
                 SortPopupItem(R.string.settings_sort_biggest, Icons.Default.ExpandMore, selectedRow == 0) { selectedRow = 0 }
@@ -282,20 +304,27 @@ private fun SortPopupPreview() {
     }
 }
 
+@Composable
+private fun PreviewCard(content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().raised(shape),
+        shape = shape,
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
+        shadowElevation = if (isNeumorphic()) 0.dp else 2.dp,
+        content = content
+    )
+}
+
 /** The stats popup's 2x2 tile grid, so the secondary, primary and tertiary accents sit side by side. */
 @Composable
 private fun StatsPreview() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 2.dp
-    ) {
+    PreviewCard {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+            verticalArrangement = Arrangement.spacedBy(tileGap())
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(tileGap())) {
                 StatCard(
                     label = stringResource(R.string.stats_deleted_count),
                     value = "42",
@@ -315,7 +344,7 @@ private fun StatsPreview() {
                     modifier = Modifier.weight(1f)
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(tileGap())) {
                 StatCard(
                     label = stringResource(R.string.stats_swiped_count),
                     value = "128",
@@ -354,6 +383,8 @@ private fun TrackSlider(value: Float, track: Brush, onChange: (Float) -> Unit) {
             Box(
                 Modifier
                     .fillMaxWidth()
+                    .pressed(CircleShape, ReliefDepth.LOW)
+                    .padding(if (isNeumorphic()) 3.dp else 0.dp)
                     .height(20.dp)
                     .clip(CircleShape)
                     .background(track)

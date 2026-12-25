@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.filled.EventRepeat
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PhonelinkErase
@@ -60,7 +62,6 @@ import androidx.compose.material.icons.filled.SwipeLeft
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -89,9 +90,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.core.ReminderInterval
+import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppTopBar
 import com.markvoronin.immichswipe.feature.common.AppTopBarTitle
 import com.markvoronin.immichswipe.feature.home.components.UserAvatar
@@ -100,6 +103,7 @@ import com.markvoronin.immichswipe.feature.settings.components.ClearCacheDialog
 import com.markvoronin.immichswipe.feature.settings.components.CustomReminderDialog
 import com.markvoronin.immichswipe.feature.settings.components.DatabaseActionDialog
 import com.markvoronin.immichswipe.feature.settings.components.InteractionsScreen
+import com.markvoronin.immichswipe.feature.settings.components.SettingsToggleRow
 import com.markvoronin.immichswipe.feature.settings.components.SwipeActionsScreen
 import com.markvoronin.immichswipe.feature.settings.components.LogsScreen
 import com.markvoronin.immichswipe.feature.settings.components.CustomPaletteScreen
@@ -112,6 +116,9 @@ import com.markvoronin.immichswipe.feature.settings.components.SettingsSection
 import com.markvoronin.immichswipe.feature.settings.components.SettingsToggleItem
 import com.markvoronin.immichswipe.feature.settings.components.ThemeModeButton
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 enum class SettingsSubMenu {
     NONE, INTERACTIONS, SWIPE_ACTIONS, ACTION_BUTTONS, CUSTOM_PALETTE, LOGS
@@ -284,10 +291,7 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
+                SettingsToggleRow {
                     ThemeModeButton(
                         text = stringResource(R.string.settings_theme_system),
                         icon = Icons.Default.SettingsSuggest,
@@ -312,6 +316,35 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f),
                         index = 2, count = 3
                     )
+                }
+            }
+
+            SettingsItemGap()
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SettingsItemIcon(Icons.Default.Layers)
+                    Spacer(Modifier.width(16.dp))
+                    Text(
+                        text = stringResource(R.string.settings_style_label),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                SettingsToggleRow {
+                    AppStyle.entries.forEachIndexed { index, style ->
+                        ThemeModeButton(
+                            text = stringResource(style.labelRes),
+                            icon = when (style) {
+                                AppStyle.STANDARD -> Icons.Default.CropSquare
+                                AppStyle.NEUMORPHIC -> Icons.Default.Layers
+                            },
+                            selected = uiState.appStyle == style,
+                            onClick = { viewModel.setAppStyle(style) },
+                            modifier = Modifier.weight(1f),
+                            index = index, count = AppStyle.entries.size
+                        )
+                    }
                 }
             }
 
@@ -407,12 +440,7 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.settings_video_behavior_desc),
                     icon = Icons.AutoMirrored.Filled.VolumeUp
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
+                    SettingsToggleRow(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                         ThemeModeButton(
                             text = stringResource(R.string.settings_video_pause),
                             icon = Icons.AutoMirrored.Filled.VolumeOff,
@@ -479,12 +507,7 @@ fun SettingsScreen(
                             },
                             icon = Icons.Default.EventRepeat
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
+                            SettingsToggleRow(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                                 ThemeModeButton(
                                     text = stringResource(R.string.settings_reminder_often),
                                     icon = Icons.Default.CalendarViewWeek,
@@ -614,9 +637,10 @@ fun SettingsScreen(
             onClick = { uriHandler.openUri("https://ko-fi.com/markvoronin354") },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                .height(56.dp)
+                .raised(CircleShape),
+            shape = CircleShape,
+            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             tonalElevation = 0.dp
         ) {
             Row(
@@ -663,13 +687,11 @@ fun SettingsScreen(
                 }
                 if (uiState.savedAccountsCount <= 1) {
                     Spacer(Modifier.height(24.dp))
-                    Button(
+                    AppButton(
                         onClick = { showLogoutConfirmation = true },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -677,13 +699,11 @@ fun SettingsScreen(
                     }
                 } else {
                     Spacer(Modifier.height(24.dp))
-                    Button(
+                    AppButton(
                         onClick = { showRemoveAllConfirmation = true },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     ) {
                         Icon(Icons.Default.DeleteSweep, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -700,7 +720,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -749,7 +769,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

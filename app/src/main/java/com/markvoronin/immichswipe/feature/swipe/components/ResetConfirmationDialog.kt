@@ -1,6 +1,5 @@
 package com.markvoronin.immichswipe.feature.swipe.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -22,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -36,7 +36,7 @@ fun ResetConfirmationDialog(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                    .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

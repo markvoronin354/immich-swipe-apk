@@ -39,8 +39,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.SortCategory
 import com.markvoronin.immichswipe.core.SortOrder
+import com.markvoronin.immichswipe.feature.common.DialogPanel
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.SwipeViewModel
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 @Composable
 fun SortOrderPopupMenu(
@@ -79,15 +83,12 @@ fun SortOrderPopupMenu(
                     .height(580.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                Surface(
+                DialogPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .pointerInput(Unit) {
                             detectTapGestures { /* Consume taps inside surface */ }
-                        },
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shadowElevation = 10.dp
+                        }
                 ) {
             Column(
                 modifier = Modifier.padding(vertical = 16.dp),
@@ -238,9 +239,10 @@ internal fun SortOptionGroup(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .pressed(RoundedCornerShape(28.dp), ReliefDepth.MEDIUM),
         shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Column(modifier = Modifier.padding(vertical = 6.dp), content = content)
     }

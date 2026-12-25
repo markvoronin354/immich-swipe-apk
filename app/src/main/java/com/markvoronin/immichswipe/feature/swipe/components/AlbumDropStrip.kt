@@ -72,6 +72,9 @@ import coil3.request.crossfade
 import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import kotlin.math.abs
 
 /** Id of the strip's last tile: dropping there opens the full album picker rather than adding to an album. */
@@ -232,9 +235,10 @@ fun AlbumDropStrip(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = deckHorizontalPadding())
+                .raised(MaterialTheme.shapes.extraLarge),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             val fadeColor = MaterialTheme.colorScheme.surfaceContainerHigh
             Row {
@@ -317,6 +321,7 @@ private fun DropTile(
         Box(
             modifier = Modifier
                 .size(64.dp)
+                .raised(MaterialTheme.shapes.large, ReliefDepth.LOW)
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.secondaryContainer)
                 .border(2.dp, if (selected) accent else MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large),

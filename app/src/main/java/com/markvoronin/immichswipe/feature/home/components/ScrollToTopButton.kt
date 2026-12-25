@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -18,6 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 @Composable
 fun ScrollToTopButton(
@@ -40,6 +44,10 @@ fun ScrollToTopButton(
             modifier = Modifier
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
+                .raised(FloatingActionButtonDefaults.shape, face = MaterialTheme.colorScheme.primaryContainer),
+            containerColor = reliefContainerColor(MaterialTheme.colorScheme.primaryContainer),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            elevation = if (isNeumorphic()) FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp) else FloatingActionButtonDefaults.elevation()
         ) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,

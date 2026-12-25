@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,13 +76,25 @@ import coil3.request.crossfade
 import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.feature.common.AppTextField
+import com.markvoronin.immichswipe.feature.common.DialogPanel
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.home.components.getVirtualCollectionStyle
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefBleed
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.reliefInset
+import com.markvoronin.immichswipe.ui.theme.tileGap
+import com.markvoronin.immichswipe.ui.theme.tileShape
 import java.text.Normalizer
 
 // Gap between album tiles; shows the popup background, like settings tiles.
-private val AlbumTileGap = 3.dp
 
 private fun String.normalizeForSearch(): String {
     val normalized = Normalizer.normalize(this, Normalizer.Form.NFD)
@@ -175,12 +187,7 @@ fun AddToAlbumDialog(
                 .height(580.dp),
             contentAlignment = Alignment.BottomCenter
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 10.dp
-            ) {
+            DialogPanel(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(20.dp)
             ) {
@@ -189,7 +196,7 @@ fun AddToAlbumDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    AppIconButton(
                         onClick = onDismiss,
                         modifier = Modifier.size(44.dp)
                     ) {
@@ -233,6 +240,7 @@ fun AddToAlbumDialog(
                     onValueChange = { searchQuery = it },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pressed(searchShape, ReliefDepth.MEDIUM)
                         .clip(searchShape)
                         .height(52.dp),
                     placeholder = {
@@ -267,8 +275,8 @@ fun AddToAlbumDialog(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedContainerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        unfocusedContainerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent
                     ),
@@ -314,9 +322,11 @@ fun AddToAlbumDialog(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier
+                                    .reliefBleed()
                                     .fillMaxSize()
                                     .verticalFadingEdges(listState, length = 24.dp),
-                                verticalArrangement = Arrangement.spacedBy(AlbumTileGap)
+                                contentPadding = PaddingValues(horizontal = reliefInset(), vertical = reliefInset() / 2),
+                                verticalArrangement = Arrangement.spacedBy(tileGap())
                             ) {
                                 if (showArchiveInDialog || showLockInDialog || showCreateInDialog) {
                                     item(key = "shortcut_items") {
@@ -328,7 +338,7 @@ fun AddToAlbumDialog(
                                             if (showCreateInDialog) add(ShortcutAction(Icons.Default.Add, newAlbumTitle) { showCreateDialog = true })
                                         }
                                         // Gap-joined like the album tiles below: large corners only at the ends.
-                                        Column(verticalArrangement = Arrangement.spacedBy(AlbumTileGap)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(tileGap())) {
                                             shortcuts.forEachIndexed { index, shortcut ->
                                                 val top = if (index == 0) 28.dp else 0.dp
                                                 val bottom = if (index == shortcuts.lastIndex) 28.dp else 0.dp
@@ -370,7 +380,7 @@ fun AddToAlbumDialog(
                 Spacer(Modifier.height(12.dp))
 
                 // Tapping an album no longer closes the dialog, so several can be changed before finishing here.
-                Button(
+                AppButton(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -397,10 +407,14 @@ private fun AlbumSelectionItem(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        else MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .raised(tileShape(shape), ReliefDepth.MEDIUM, sunken = { if (selected) 1f else 0f }),
+        shape = tileShape(shape),
+        color = reliefContainerColor(
+            if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            else MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Row(
@@ -517,7 +531,7 @@ private fun NewAlbumNameDialog(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()),
+                    .raisedBackground(MaterialTheme.colorScheme.primaryContainer, MaterialShapes.Cookie9Sided.toShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -535,13 +549,13 @@ private fun NewAlbumNameDialog(
             )
         },
         text = {
-            OutlinedTextField(
+            AppTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
-                label = { Text(stringResource(R.string.add_to_album_new_name_label)) },
+                label = stringResource(R.string.add_to_album_new_name_label),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -574,9 +588,11 @@ private fun ShortcutSelectionItem(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        modifier = Modifier
+            .fillMaxWidth()
+            .raised(tileShape(shape), ReliefDepth.MEDIUM),
+        shape = tileShape(shape),
+        color = reliefContainerColor(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier
@@ -585,7 +601,7 @@ private fun ShortcutSelectionItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(36.dp).raised(RoundedCornerShape(10.dp), ReliefDepth.LOW),
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.primary
             ) {

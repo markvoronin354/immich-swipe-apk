@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -40,11 +41,9 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -89,7 +88,21 @@ import coil3.request.crossfade
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.AssetFace
 import com.markvoronin.immichswipe.domain.model.Person
+import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
+import com.markvoronin.immichswipe.feature.common.AppTextField
+import com.markvoronin.immichswipe.feature.common.DialogPanel
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefBleed
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.reliefInset
+import com.markvoronin.immichswipe.ui.theme.reliefLayer
+import com.markvoronin.immichswipe.ui.theme.tileGap
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -143,12 +156,7 @@ fun PeopleDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.92f),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 10.dp
-        ) {
+        DialogPanel(modifier = Modifier.fillMaxWidth(0.92f)) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
@@ -182,6 +190,7 @@ fun PeopleDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(frameHeight)
+                            .raised(RoundedCornerShape(PhotoCornerRadius), ReliefDepth.MEDIUM)
                             .clip(RoundedCornerShape(PhotoCornerRadius))
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center
@@ -334,7 +343,7 @@ private fun PeopleHeader(onClose: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
+        AppIconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.common_close),
@@ -372,11 +381,14 @@ private fun AddFaceButton(addMode: Boolean, enabled: Boolean, onClick: () -> Uni
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = if (addMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = reliefContainerColor(
+            if (addMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
         contentColor = if (addMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
         modifier = Modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else DisabledAlpha)
+            .reliefLayer { alpha = if (enabled) 1f else DisabledAlpha }
+            .raised(CircleShape, ReliefDepth.MEDIUM, if (addMode) MaterialTheme.colorScheme.primary else Color.Unspecified)
     ) {
         Row(
             modifier = Modifier.padding(vertical = 12.dp),
@@ -403,8 +415,8 @@ private fun AddFaceButton(addMode: Boolean, enabled: Boolean, onClick: () -> Uni
 private fun PeopleNote(icon: ImageVector, text: String) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.fillMaxWidth().pressed(RoundedCornerShape(16.dp), ReliefDepth.MEDIUM)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -483,7 +495,11 @@ private fun PeopleBottomPanel(
             isCurrent && state.faces.isEmpty() && !state.isLoading ->
                 PeopleNote(icon = Icons.Outlined.Info, text = stringResource(R.string.people_no_faces))
 
-            else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            else -> LazyRow(
+                modifier = Modifier.reliefBleed(),
+                contentPadding = PaddingValues(horizontal = reliefInset()),
+                horizontalArrangement = Arrangement.spacedBy(if (isNeumorphic()) 14.dp else 8.dp)
+            ) {
                 items(if (isCurrent) state.faces else emptyList(), key = { it.id }) { face ->
                     FaceChip(face = face, baseUrl = baseUrl, onClick = { onSelectFace(face.id) })
                 }
@@ -605,6 +621,7 @@ private fun PersonAvatar(person: Person?, baseUrl: String, size: Dp) {
     Box(
         modifier = Modifier
             .size(size)
+            .raised(CircleShape, ReliefDepth.LOW)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
@@ -639,7 +656,8 @@ private fun FaceChip(face: AssetFace, baseUrl: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.raised(RoundedCornerShape(24.dp), ReliefDepth.MEDIUM)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -675,13 +693,13 @@ private fun SelectedFacePanel(
             PersonAvatar(person = person, baseUrl = baseUrl, size = 44.dp)
             Spacer(Modifier.width(12.dp))
             if (person != null) {
-                OutlinedTextField(
+                AppTextField(
                     value = nameText,
                     onValueChange = { nameText = it },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     enabled = enabled,
-                    label = { Text(stringResource(R.string.people_rename)) },
+                    label = stringResource(R.string.people_rename),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { if (canSaveName) onRename(nameText) }),
                     trailingIcon = {
@@ -702,13 +720,13 @@ private fun SelectedFacePanel(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onAssign, enabled = enabled, modifier = Modifier.weight(1f)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (isNeumorphic()) 14.dp else 8.dp)) {
+            AppButton(onClick = onAssign, enabled = enabled, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Default.Face, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.people_assign))
             }
-            OutlinedButton(
+            AppOutlinedButton(
                 onClick = onDelete,
                 enabled = enabled,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f)),
@@ -749,13 +767,10 @@ private fun PersonPickerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Surface(
+        DialogPanel(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.75f),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shadowElevation = 10.dp
+                .fillMaxHeight(0.75f)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
@@ -770,6 +785,7 @@ private fun PersonPickerDialog(
                     onValueChange = { query = it },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .pressed(CircleShape, ReliefDepth.MEDIUM)
                         .clip(CircleShape),
                     placeholder = { Text(stringResource(R.string.people_search_placeholder)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -784,18 +800,19 @@ private fun PersonPickerDialog(
                     shape = CircleShape,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedContainerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        unfocusedContainerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent
                     )
                 )
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(if (isNeumorphic()) 4.dp else 12.dp))
 
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.weight(1f).reliefBleed(),
+                    contentPadding = PaddingValues(reliefInset()),
+                    verticalArrangement = Arrangement.spacedBy(if (isNeumorphic()) tileGap() else 4.dp)
                 ) {
                     if (isLoading) {
                         item(key = "loading") {
@@ -812,7 +829,8 @@ private fun PersonPickerDialog(
                             Surface(
                                 onClick = { onCreate(trimmed) },
                                 shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                color = reliefContainerColor(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+                                modifier = Modifier.raised(RoundedCornerShape(16.dp), ReliefDepth.MEDIUM)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -835,7 +853,8 @@ private fun PersonPickerDialog(
                         Surface(
                             onClick = { onPick(person) },
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            modifier = Modifier.raised(RoundedCornerShape(16.dp), ReliefDepth.MEDIUM)
                         ) {
                             Row(
                                 modifier = Modifier

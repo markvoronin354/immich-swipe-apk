@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.feature.settings.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,8 +38,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.ReliefRadioButton
 import com.markvoronin.immichswipe.feature.settings.DatabaseAction
 import com.markvoronin.immichswipe.feature.settings.DatabaseScope
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,7 +66,7 @@ fun DatabaseActionDialog(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(
+                    .raisedBackground(
                         if (isDelete) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondaryContainer,
                         if (isDelete) MaterialShapes.Gem.toShape() else MaterialShapes.Cookie6Sided.toShape()
                     ),
@@ -159,17 +166,24 @@ private fun ScopeOption(text: String, selected: Boolean, onClick: () -> Unit) {
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "scopeOptionContainer"
     )
+    val selection by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "scopeOptionSelection"
+    )
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(containerColor)
+            .raised(shape, ReliefDepth.LOW, MaterialTheme.colorScheme.primaryContainer, alpha = { selection })
+            .clip(shape)
+            .background(reliefContainerColor(containerColor))
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = null)
+        if (isNeumorphic()) ReliefRadioButton(selected) else RadioButton(selected = selected, onClick = null)
         Text(
             text = text,
             color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,

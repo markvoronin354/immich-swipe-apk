@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.PressGestureScope
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,8 +37,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -66,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -104,6 +108,13 @@ import com.markvoronin.immichswipe.feature.swipe.utils.indicatorLabelRes
 import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotation
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
 import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
+import com.markvoronin.immichswipe.ui.theme.FloatingSurfaces
+import com.markvoronin.immichswipe.ui.theme.LocalFloatingSurfaces
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.reliefOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -115,6 +126,41 @@ import kotlin.time.Duration.Companion.milliseconds
 
 // How small a card shrinks to while it is dropped on the album or rating strip.
 private const val DropScale = 0.4f
+
+private val CardCorner = 28.dp
+
+/** The rim between a card's edge and its photo. Only neumorphic cards have one. */
+@Composable
+@ReadOnlyComposable
+internal fun cardFrameWidth(): Dp = if (isNeumorphic()) 4.dp else 0.dp
+
+@Composable
+@ReadOnlyComposable
+internal fun cardPhotoCorner(): Dp = CardCorner - cardFrameWidth()
+
+/** The inside of the card's rim, which the photo covers as far as it reaches. The controls' relief is painted on it. */
+@Composable
+private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.() -> Unit) {
+    val reliefAlpha = animateFloatAsState(
+        targetValue = if (controlsHidden) 0f else 1f,
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), // As the controls themselves.
+        label = "controlsRelief"
+    )
+    val surfaces = remember(reliefAlpha) { FloatingSurfaces(reliefAlpha) }
+    val shape = RoundedCornerShape(cardPhotoCorner())
+    CompositionLocalProvider(LocalFloatingSurfaces provides surfaces) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(cardFrameWidth())
+                .then(surfaces.pageModifier)
+                .pressed(shape)
+                .clip(shape)
+                .reliefOf(surfaces),
+            content = content
+        )
+    }
+}
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -682,16 +728,15 @@ fun SwipeCard(
                             translationY = dy + shrunk * gapY
                         }
                     }
-                },
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-            shape = RoundedCornerShape(28.dp)
+                }
+                .raised(RoundedCornerShape(CardCorner), alpha = { animatedAlpha }),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (isNeumorphic()) 0.dp else 8.dp),
+            colors = CardDefaults.cardColors(containerColor = reliefContainerColor(cardColor)),
+            shape = RoundedCornerShape(CardCorner)
         ) {
             val animatedRotation by animateFloatAsState(targetValue = rememberContinuousRotation(config.rotationAngle), animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), label = "rotationZ")
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(28.dp))
-            ) {
+            val photoAspectRatio = asset.exifInfo?.displayAspectRatio?.let { if (config.rotationAngle % 180 != 0) 1f / it else it }
+            PhotoWindow(controlsHidden) {
                 // Everything inside is recorded live so the metadata panel can refract it.
                 Box(
                     modifier = Modifier
@@ -723,6 +768,7 @@ fun SwipeCard(
                                 .rotateLayout(config.rotationAngle),
                             error = {
                                 AssetErrorView(
+                                    isOnCard = true,
                                     title = stringResource(R.string.swipe_video_error),
                                     icon = Icons.Outlined.VideocamOff
                                 )
@@ -748,11 +794,7 @@ fun SwipeCard(
                                 ZoomableBox(
                                     modifier = Modifier.fillMaxSize(),
                                     resetOnRelease = true,
-                                    aspectRatio = asset.exifInfo?.let { exif ->
-                                        val baseAR =
-                                            exif.displayAspectRatio
-                                        if (config.rotationAngle % 180 != 0) 1f / baseAR else baseAR
-                                    },
+                                    aspectRatio = photoAspectRatio,
                                     onTap = onMediaTap,
                                     onDoubleTap = actions.onDoubleTap,
                                     onPress = onMediaPress
@@ -800,11 +842,7 @@ fun SwipeCard(
                         modifier = Modifier.fillMaxSize(),
                         resetOnRelease = true,
                         enabled = !isNext,
-                        aspectRatio = asset.exifInfo?.let { exif ->
-                            val baseAR =
-                                exif.displayAspectRatio
-                            if (config.rotationAngle % 180 != 0) 1f / baseAR else baseAR
-                        },
+                        aspectRatio = photoAspectRatio,
                         onTap = onMediaTap,
                         onDoubleTap = actions.onDoubleTap,
                         onPress = onMediaPress
@@ -821,7 +859,7 @@ fun SwipeCard(
                             // Fall back to the preview rather than an error view when the original fails.
                             onError = { if (config.isFullSize) actions.onToggleFullSize() },
                             error = {
-                                AssetErrorView()
+                                AssetErrorView(isOnCard = true)
                             }
                         )
 
@@ -873,7 +911,7 @@ fun SwipeCard(
                                 .onSizeChanged { sizePillHeight = it.height }
                                 .clearOfCornerButtons(topStartButtons, topEndButtons, fromTop = true)
                         ) {
-                            GlassPill(formatSize(asset.exifInfo?.fileSizeInBytes ?: 0L), glassBackdrop)
+                            GlassPill(formatSize(asset.exifInfo?.fileSizeInBytes ?: 0L), glassBackdrop, isOnCard = true)
                         }
                     }
                 }
@@ -892,7 +930,7 @@ fun SwipeCard(
                             exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()),
                             modifier = Modifier.clearOfCornerButtons(bottomStartButtons, bottomEndButtons, fromTop = false)
                         ) {
-                            LivePhotoPill(glassBackdrop, onClick = { isLivePhotoPlaying = !isLivePhotoPlaying })
+                            LivePhotoPill(glassBackdrop, onClick = { isLivePhotoPlaying = !isLivePhotoPlaying }, isOnCard = true)
                         }
                     }
                 }
@@ -1082,13 +1120,13 @@ fun SwipeCard(
                     Box(
                         modifier = Modifier
                             .requiredSize(64.dp)
-                            .glassSurface(glassBackdrop, CircleShape, 12.dp),
+                            .badgeSurface(glassBackdrop, CircleShape, 12.dp, isOnCard = true),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.9f),
+                            tint = badgeContentColor(isOnCard = true).copy(alpha = 0.9f),
                             modifier = Modifier.requiredSize(32.dp)
                         )
                     }

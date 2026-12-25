@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,10 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,7 +29,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressedBackground
 import kotlinx.coroutines.launch
 
 @Composable
@@ -68,7 +68,7 @@ fun LogsScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(28.dp))
+                .pressedBackground(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(28.dp))
                 .padding(horizontal = 16.dp, vertical = 20.dp)
         )
 
@@ -77,23 +77,23 @@ fun LogsScreen(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (isNeumorphic()) 16.dp else 8.dp)
         ) {
-            OutlinedButton(
+            AppOutlinedButton(
                 onClick = {
                     viewModel.clearLogs()
                     reloadKey++
                 },
                 enabled = rawLogs != null,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                contentColor = MaterialTheme.colorScheme.error,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
             ) {
                 Text(stringResource(R.string.settings_logs_clear))
             }
-            Button(
+            AppButton(
                 onClick = {
-                    if (rawLogs == null) return@Button
+                    if (rawLogs == null) return@AppButton
                     scope.launch {
                         clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(logsClipLabel, rawLogs)))
                     }

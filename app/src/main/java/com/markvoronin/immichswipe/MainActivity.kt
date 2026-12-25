@@ -89,7 +89,13 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            ImmichSwipeTheme(darkTheme = useDarkTheme, palette = state.palette, customSeed = state.customPaletteSeed, customStyle = state.customPaletteStyle) {
+            ImmichSwipeTheme(
+                darkTheme = useDarkTheme,
+                palette = state.palette,
+                customSeed = state.customPaletteSeed,
+                customStyle = state.customPaletteStyle,
+                appStyle = state.appStyle
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

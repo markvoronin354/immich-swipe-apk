@@ -19,18 +19,22 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -83,6 +88,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -103,6 +109,10 @@ import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
 import com.markvoronin.immichswipe.feature.swipe.utils.hapticType
 import com.markvoronin.immichswipe.feature.swipe.utils.icon
 import com.markvoronin.immichswipe.feature.swipe.utils.labelRes
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.animateSunken
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raised
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -150,7 +160,9 @@ internal fun ActionTile(
             }
         }
     }
-    if (checked == null) {
+    if (isNeumorphic()) {
+        ReliefActionTile(onClick, tileModifier, enabled, checked, highlightWhenChecked, content)
+    } else if (checked == null) {
         FilledTonalIconButton(
             onClick = onClick,
             shapes = IconButtonDefaults.shapes(shape = shape, pressedShape = pressedShape),
@@ -185,6 +197,55 @@ internal fun ActionTile(
     }
 }
 
+/** The neumorphic [ActionTile]: a part of the pill that gets pushed in, and stays so while [checked]. */
+@Composable
+private fun ReliefActionTile(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    enabled: Boolean,
+    checked: Boolean?,
+    highlightWhenChecked: Boolean,
+    content: @Composable () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val sunken = animateSunken(interactionSource, isHeldDown = checked == true)
+    val scheme = MaterialTheme.colorScheme
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> scheme.onSurface.copy(alpha = 0.38f)
+            checked == true && highlightWhenChecked -> scheme.primary
+            else -> scheme.onSurface
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "tileContent"
+    )
+    val action = if (checked == null) {
+        Modifier.clickable(interactionSource, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.toggleable(checked, interactionSource, indication = null, enabled = enabled, role = Role.Checkbox) { onClick() }
+    }
+    Box(modifier = modifier.then(action), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+                .raised(CircleShape, ReliefDepth.MEDIUM, alpha = { sunken.value }, sunken = { 1f }),
+            contentAlignment = Alignment.Center
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor, content)
+        }
+    }
+}
+
+/** The pill behind a row of [ActionTile]s. */
+@Composable
+internal fun Modifier.actionBarBackground(): Modifier =
+    if (isNeumorphic()) {
+        raised(CircleShape)
+    } else {
+        clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    }
+
 @Composable
 private fun animatedTileShape(index: Int, count: Int): Shape {
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
@@ -193,14 +254,19 @@ private fun animatedTileShape(index: Int, count: Int): Shape {
     return RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
 }
 
+/** Space on either side of the card deck. A neumorphic card needs room for its relief. */
+@Composable
+@ReadOnlyComposable
+internal fun deckHorizontalPadding(): Dp = if (isNeumorphic()) 14.dp else 8.dp
+
 /**
  * Horizontal inset of the toolbar row; the header pill uses it too, so the two share one width. With the swipe buttons
- * it is the card deck's 8dp, so Delete and Keep sit flush with the card's edges.
+ * it is the card deck's, so Delete and Keep sit flush with the card's edges.
  */
 @Composable
 internal fun toolbarHorizontalPadding(showSwipeButtons: Boolean): Dp {
     val padding by animateDpAsState(
-        targetValue = if (showSwipeButtons) 8.dp else 24.dp,
+        targetValue = if (showSwipeButtons) deckHorizontalPadding() else 24.dp,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "barPadding"
     )
@@ -238,7 +304,7 @@ private fun RowScope.AnimatedTileSlot(
                 .then(modifier)
                 .graphicsLayer {
                     alpha = progress.coerceIn(0f, 1f)
-                    clip = true
+                    clip = progress < 1f
                 }
         ) {
             content()
@@ -380,8 +446,7 @@ fun SwipeActionBarLayout(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .actionBarBackground()
             ) {
                 var index = 0
 
@@ -427,8 +492,8 @@ fun SwipeActionBarLayout(
                             animationSpec = spatialSpec,
                             label = "dragScale"
                         )
-                        val lift by animateColorAsState(
-                            targetValue = MaterialTheme.colorScheme.surfaceContainerHighest.let { if (dragged == button) it else it.copy(alpha = 0f) },
+                        val lift by animateFloatAsState(
+                            targetValue = if (dragged == button) 1f else 0f,
                             animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             label = "dragLift"
                         )
@@ -443,7 +508,13 @@ fun SwipeActionBarLayout(
                                     scaleX = scale
                                     scaleY = scale
                                 }
-                                .background(lift, CircleShape)
+                                .then(
+                                    if (isNeumorphic()) {
+                                        Modifier.raised(CircleShape, ReliefDepth.MEDIUM, alpha = { lift })
+                                    } else {
+                                        Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = lift), CircleShape)
+                                    }
+                                )
                         ) {
                             when (button) {
                                 ToolbarButton.ARCHIVE -> {
@@ -739,6 +810,21 @@ private fun SwipeFab(action: SwipeAction, bulk: Boolean, onClick: () -> Unit, mo
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             icon = action.icon
         }
+    }
+    if (isNeumorphic()) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val sunken = animateSunken(interactionSource, isHeldDown = bulk)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .then(modifier)
+                .raised(CircleShape, ReliefDepth.MEDIUM, containerColor, sunken = { sunken.value })
+                .clickable(interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(imageVector = icon, contentDescription = stringResource(action.labelRes), tint = contentColor)
+        }
+        return
     }
     FloatingActionButton(
         onClick = onClick,

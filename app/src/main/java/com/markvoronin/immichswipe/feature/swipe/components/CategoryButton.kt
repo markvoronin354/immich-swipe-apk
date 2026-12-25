@@ -40,6 +40,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.SortCategory
+import com.markvoronin.immichswipe.feature.common.ReliefSegment
+import com.markvoronin.immichswipe.feature.common.ReliefTrack
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 
 /**
  * Date / Size / Type selector as a connected button group, like the swipe action bar: separate tonal tiles with a
@@ -58,6 +61,25 @@ fun CategorySegmentedRow(
             Triple(SortCategory.SIZE, R.string.sort_category_size, Icons.Default.Storage),
             Triple(SortCategory.TYPE, R.string.sort_category_type, Icons.Default.PermMedia)
         )
+    }
+
+    if (isNeumorphic()) {
+        ReliefTrack(corner = 24.dp) { track ->
+            Row(modifier = modifier.fillMaxWidth().then(track)) {
+                categories.forEach { (category, stringRes, icon) ->
+                    ReliefSegment(
+                        selected = category == selectedCategory,
+                        onClick = { onCategorySelected(category) },
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(stringRes), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        return
     }
 
     Row(

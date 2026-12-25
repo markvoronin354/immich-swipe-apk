@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.WifiOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -43,6 +42,11 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pressed
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 @Composable
 fun ErrorView(
@@ -102,9 +106,9 @@ fun ErrorView(
             // Error Details Card
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
+                color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)),
+                border = if (isNeumorphic()) null else BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                modifier = Modifier.fillMaxWidth().pressed(RoundedCornerShape(16.dp), ReliefDepth.MEDIUM)
             ) {
                 Text(
                     text = error.ifBlank { stringResource(R.string.login_error_unknown) },
@@ -118,7 +122,7 @@ fun ErrorView(
             Spacer(Modifier.height(24.dp))
 
             // Retry Button
-            Button(
+            AppButton(
                 onClick = onRetry,
                 shape = RoundedCornerShape(100.dp),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)

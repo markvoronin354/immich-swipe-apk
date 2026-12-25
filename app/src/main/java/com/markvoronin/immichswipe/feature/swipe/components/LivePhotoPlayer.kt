@@ -124,11 +124,11 @@ fun LivePhotoSurface(
  * As tall as the video time pill (32dp) and wider than the size pill, so it is easy to hit.
  */
 @Composable
-fun LivePhotoPill(backdrop: Backdrop, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LivePhotoPill(backdrop: Backdrop, onClick: () -> Unit, modifier: Modifier = Modifier, isOnCard: Boolean = false) {
     Box(
         modifier = modifier
+            .badgeSurface(backdrop, CircleShape, 12.dp, isOnCard)
             .clip(CircleShape)
-            .glassSurface(backdrop, CircleShape, 12.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .defaultMinSize(minWidth = 72.dp, minHeight = 32.dp)
             .padding(horizontal = 16.dp),
@@ -136,7 +136,7 @@ fun LivePhotoPill(backdrop: Backdrop, onClick: () -> Unit, modifier: Modifier = 
     ) {
         Text(
             text = stringResource(R.string.swipe_live_photo),
-            color = Color.White,
+            color = badgeContentColor(isOnCard),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold
         )

@@ -21,6 +21,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -42,10 +44,13 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -96,8 +101,16 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
+import com.markvoronin.immichswipe.feature.common.ReliefSegment
+import com.markvoronin.immichswipe.feature.common.ReliefSlider
+import com.markvoronin.immichswipe.feature.common.ReliefSwitch
+import com.markvoronin.immichswipe.feature.common.ReliefTrack
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
+import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.colorScheme
+import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -250,9 +263,9 @@ fun SettingsSection(
         }
         topContent()
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp)),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             tonalElevation = 0.dp
         ) {
             content()
@@ -260,8 +273,10 @@ fun SettingsSection(
     }
 }
 
+/** Cuts a group into tiles. A neumorphic group stays a single raised card. */
 @Composable
 fun SettingsItemGap(color: Color = MaterialTheme.colorScheme.background) {
+    if (isNeumorphic()) return
     Spacer(
         Modifier
             .fillMaxWidth()
@@ -276,7 +291,9 @@ internal fun SettingsItemIcon(
     icon: ImageVector,
     isDestructive: Boolean = false,
     checked: Boolean? = null,
-    shapeRotation: Float = 0f
+    shapeRotation: Float = 0f,
+    size: Dp = 40.dp,
+    iconSize: Dp = 22.dp
 ) {
     val background = when {
         isDestructive -> MaterialTheme.colorScheme.error
@@ -295,14 +312,22 @@ internal fun SettingsItemIcon(
         checked == null -> MaterialShapes.Cookie6Sided.toShape()
         else -> animatedCookieShape(checked, MaterialTheme.motionScheme.fastSpatialSpec())
     }
-    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+    val neumorphic = isNeumorphic()
+    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .matchParentSize()
-                .graphicsLayer { rotationZ = shapeRotation }
-                .background(background, shape)
+                // A relief keeps its place, for its light to keep coming from the same side.
+                .graphicsLayer { rotationZ = if (neumorphic) 0f else shapeRotation }
+                .then(
+                    if (neumorphic) {
+                        Modifier.raised(shape, ReliefDepth.LOW, face = background.takeUnless { checked == false } ?: Color.Unspecified)
+                    } else {
+                        Modifier.background(background, shape)
+                    }
+                )
         )
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
     }
 }
 
@@ -390,6 +415,10 @@ fun SettingsSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier
 ) {
+    if (isNeumorphic()) {
+        ReliefSwitch(checked, onCheckedChange, modifier)
+        return
+    }
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -405,6 +434,24 @@ fun SettingsSwitch(
             }
         } else null
     )
+}
+
+/** A slider from 0 to 1. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SettingsSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (isNeumorphic()) {
+        ReliefSlider(value, onValueChange, onValueChangeFinished, modifier)
+        return
+    }
+    val state = remember { SliderState(value) }
+    state.value = value
+    Slider(state = state, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, modifier = modifier)
 }
 
 @Composable
@@ -428,22 +475,7 @@ fun SettingsToggleItemSmall(
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .background(
-                        if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        animatedCookieShape(checked, MaterialTheme.motionScheme.fastSpatialSpec())
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            SettingsItemIcon(icon, checked = checked, size = 38.dp, iconSize = 20.dp)
             Spacer(Modifier.width(12.dp))
             Text(
                 text = title,
@@ -543,6 +575,59 @@ fun ThemeModeButton(
     }
 }
 
+// Half the height of a neumorphic toggle button, for the ends of its track to be round.
+private val ToggleTrackCorner = 22.dp
+
+/** A card of a settings sub-screen. */
+@Composable
+internal fun SettingsCard(content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().raised(shape),
+        shape = shape,
+        color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        tonalElevation = 0.dp,
+        content = content
+    )
+}
+
+/**
+ * Around a group of [SettingsToggleButton]s. [content] gets the modifier for the layout holding them, which draws the
+ * track they share in the neumorphic style and does nothing in the standard one.
+ */
+@Composable
+internal fun ToggleTrack(content: @Composable (track: Modifier) -> Unit) {
+    if (isNeumorphic()) ReliefTrack(ToggleTrackCorner, content) else content(Modifier)
+}
+
+/** The space between [SettingsToggleButton]s, which touch when they share a track. */
+@Composable
+internal fun toggleGap(): Dp = if (isNeumorphic()) 0.dp else 3.dp
+
+/** The row holding a group of toggle buttons. */
+@Composable
+internal fun SettingsToggleRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    ToggleTrack { track ->
+        Row(
+            modifier = modifier.fillMaxWidth().then(track),
+            horizontalArrangement = Arrangement.spacedBy(toggleGap()),
+            content = content
+        )
+    }
+}
+
+/** Centered rows of toggle buttons that set their own width. */
+@Composable
+internal fun SettingsToggleGrid(content: @Composable ColumnScope.() -> Unit) {
+    ToggleTrack { track ->
+        Column(
+            modifier = Modifier.fillMaxWidth().wrapContentWidth().then(track),
+            verticalArrangement = Arrangement.spacedBy(toggleGap()),
+            content = content
+        )
+    }
+}
+
 @Composable
 internal fun unselectedTileColor(): Color =
     if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
@@ -562,6 +647,10 @@ fun SettingsToggleButton(
     checkedTileShape: RoundedCornerShape? = null,
     content: @Composable RowScope.() -> Unit
 ) {
+    if (isNeumorphic()) {
+        ReliefSegment(selected, onClick, modifier.height(ToggleTrackCorner * 2), content = content)
+        return
+    }
     val shape = tileShape ?: connectedTileShape(index, count, outer = 24.dp)
     val checkedShape = checkedTileShape ?: if (tileShape == null) CircleShape else shape
     ToggleButton(
@@ -687,6 +776,7 @@ private fun PaletteSwatch(
         Box(
             modifier = Modifier
                 .size(56.dp)
+                .raised(swatchShape, ReliefDepth.LOW)
                 .clip(swatchShape)
                 .combinedClickable(role = Role.RadioButton, onLongClick = onLongClick, onClick = onClick)
                 .border(

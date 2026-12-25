@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Immich Swipe</string>
 
     <!-- Écran de Connexion -->
@@ -95,6 +95,9 @@
     <string name="settings_theme_system">Système</string>
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_style_label">Style de l\'application</string>
+    <string name="settings_style_standard">Standard</string>
+    <string name="settings_style_neumorphic">Neumorphique</string>
     <string name="settings_palette_label">Palette de couleurs</string>
     <string name="settings_palette_desc">Choisissez la couleur d\'accent de l\'app. Fond d\'écran suit les couleurs de votre système.</string>
     <string name="settings_palette_ocean">Océan</string>
@@ -149,12 +152,13 @@
     <string name="settings_section_actions">Actions</string>
     <string name="settings_action_buttons_reset_label">Rétablir les valeurs par défaut</string>
     <string name="settings_action_buttons_reset_title">Réinitialiser les boutons d\'action ?</string>
-    <string name="settings_action_buttons_reset_msg">Tous les boutons d\'action reviendront à leur position, disposition et visibilité par défaut.</string>
+    <string name="settings_action_buttons_reset_msg">Tous les boutons d\'action reviendront à leur taille, position, disposition et visibilité par défaut.</string>
     <string name="settings_action_buttons_reset_confirm">Réinitialiser</string>
     <string name="settings_show_timeline_label">Frise des médias</string>
     <string name="settings_action_buttons_label">Boutons d\'action à l\'écran</string>
     <string name="settings_action_buttons_desc">Personnaliser la visibilité et la position des boutons superposés</string>
     <string name="settings_action_buttons_dialog_title">Boutons d\'Action</string>
+    <string name="settings_button_size_label">Taille des boutons</string>
     <string name="settings_button_stacking_label">Empilement des boutons</string>
     <string name="settings_button_stacking_desc">Comment se comportent les boutons situés dans la même position</string>
     <string name="settings_button_stacking_direction">Direction</string>
@@ -543,7 +547,8 @@
     <string name="swipe_bulk_delete_hint">Glissez vers la droite pour sélectionner, relâchez pour supprimer</string>
     <string name="swipe_bulk_keep_hint">Glissez vers la gauche pour sélectionner, relâchez pour conserver</string>
     <string name="swipe_loading_metadata">Chargement des métadonnées de l\'album… %1$,d / %2$,d</string>
-    <plurals name="swipe_finished_kept">
+    <!-- The count is shown above the label, and French uses the singular for both 0 and 1. -->
+    <plurals name="swipe_finished_kept" tools:ignore="ImpliedQuantity">
         <item quantity="one">gardée</item>
         <item quantity="many">gardées</item>
         <item quantity="other">gardées</item>

@@ -93,6 +93,9 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_style_label">App style</string>
+    <string name="settings_style_standard">Standard</string>
+    <string name="settings_style_neumorphic">Neumorphic</string>
     <string name="settings_palette_label">Color palette</string>
     <string name="settings_palette_desc">Pick the app\'s accent. Wallpaper follows your system colors.</string>
     <string name="settings_palette_ocean">Ocean</string>
@@ -147,12 +150,13 @@
     <string name="settings_section_actions">Actions</string>
     <string name="settings_action_buttons_reset_label">Reset to defaults</string>
     <string name="settings_action_buttons_reset_title">Reset Action Buttons?</string>
-    <string name="settings_action_buttons_reset_msg">All action buttons will go back to their default positions, stacking and visibility.</string>
+    <string name="settings_action_buttons_reset_msg">All action buttons will go back to their default size, positions, stacking and visibility.</string>
     <string name="settings_action_buttons_reset_confirm">Reset</string>
     <string name="settings_show_timeline_label">Asset timeline</string>
     <string name="settings_action_buttons_label">Swipe card action buttons</string>
     <string name="settings_action_buttons_desc">Customize visibility and position of overlay buttons</string>
     <string name="settings_action_buttons_dialog_title">Action Buttons</string>
+    <string name="settings_button_size_label">Button size</string>
     <string name="settings_button_stacking_label">Button stacking</string>
     <string name="settings_button_stacking_desc">How buttons behave when placed in the same corner position</string>
     <string name="settings_button_stacking_direction">Direction</string>

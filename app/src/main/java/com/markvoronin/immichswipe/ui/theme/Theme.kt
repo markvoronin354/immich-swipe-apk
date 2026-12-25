@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.markvoronin.immichswipe.core.AppPalette
+import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
 
 private val DarkColorScheme = darkColorScheme(
@@ -93,16 +95,21 @@ fun ImmichSwipeTheme(
     palette: AppPalette = AppPalette.WALLPAPER,
     customSeed: Int = AppPalette.DEFAULT_CUSTOM_SEED,
     customStyle: PaletteStyle = PaletteStyle.BALANCED,
+    appStyle: AppStyle = AppStyle.STANDARD,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val (lightScheme, darkScheme) = remember(palette, customSeed, customStyle, context) {
-        when {
+    val (lightScheme, darkScheme) = remember(palette, customSeed, customStyle, appStyle, context) {
+        val (light, dark) = when {
             palette == AppPalette.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                 dynamicLightColorScheme(context) to dynamicDarkColorScheme(context)
 
             palette == AppPalette.WALLPAPER -> LightColorScheme to DarkColorScheme
             else -> palette.colorScheme(false, customSeed, customStyle) to palette.colorScheme(true, customSeed, customStyle)
+        }
+        when (appStyle) {
+            AppStyle.STANDARD -> light to dark
+            AppStyle.NEUMORPHIC -> light.neumorphic(dark = false) to dark.neumorphic(dark = true)
         }
     }
     val darkFraction by animateFloatAsState(
@@ -115,6 +122,14 @@ fun ImmichSwipeTheme(
         1f -> darkScheme
         else -> lerp(lightScheme, darkScheme, darkFraction)
     }
+    val reliefColors = if (appStyle == AppStyle.NEUMORPHIC) {
+        val (light, dark) = remember(lightScheme, darkScheme) {
+            reliefColors(lightScheme.background, dark = false) to reliefColors(darkScheme.background, dark = true)
+        }
+        lerp(light, dark, darkFraction)
+    } else {
+        null
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -126,9 +141,10 @@ fun ImmichSwipeTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        motionScheme = MotionScheme.expressive(),
-        content = content
-    )
+        motionScheme = MotionScheme.expressive()
+    ) {
+        CompositionLocalProvider(LocalReliefColors provides reliefColors, content = content)
+    }
 }
 
 private fun lerp(start: ColorScheme, stop: ColorScheme, fraction: Float) = start.copy(

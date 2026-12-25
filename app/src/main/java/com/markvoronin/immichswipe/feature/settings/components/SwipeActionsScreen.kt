@@ -1,7 +1,6 @@
 package com.markvoronin.immichswipe.feature.settings.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
@@ -30,8 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
@@ -49,10 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.SwipeAction
+import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.settings.SettingsUiState
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
 import com.markvoronin.immichswipe.feature.swipe.utils.icon
 import com.markvoronin.immichswipe.feature.swipe.utils.labelRes
+import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 @Composable
 fun SwipeActionsScreen(
@@ -120,12 +118,7 @@ fun SwipeActionsScreen(
                 onSelect = viewModel::setSwipeDownAction
             )
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 0.dp
-            ) {
+            SettingsCard {
                 SettingsToggleItemSmall(
                     title = stringResource(R.string.settings_fullscreen_swipe_down_label),
                     checked = uiState.fullscreenSwipeDownUsesAction,
@@ -135,7 +128,7 @@ fun SwipeActionsScreen(
                 )
             }
 
-            OutlinedButton(
+            AppOutlinedButton(
                 onClick = { showResetDialog = true },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -158,7 +151,7 @@ private fun ResetSwipeActionsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primary, MaterialShapes.Gem.toShape()),
+                    .raisedBackground(MaterialTheme.colorScheme.primary, MaterialShapes.Gem.toShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -213,27 +206,13 @@ private fun SwipeActionCard(
     selected: SwipeAction,
     onSelect: (SwipeAction) -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp
-    ) {
+    SettingsCard {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = animatedCookieShape(true, MaterialTheme.motionScheme.fastSpatialSpec()),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
-                }
+                SettingsItemIcon(icon, checked = true, size = 38.dp, iconSize = 20.dp)
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
@@ -250,8 +229,10 @@ private fun SwipeActionCard(
             Spacer(Modifier.height(12.dp))
 
             // Rows of three: more labels don't fit one row on a phone.
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                actions.chunked(3).forEach { SwipeActionRow(it, selected, onSelect) }
+            ToggleTrack { track ->
+                Column(modifier = track, verticalArrangement = Arrangement.spacedBy(toggleGap())) {
+                    actions.chunked(3).forEach { SwipeActionRow(it, selected, onSelect) }
+                }
             }
         }
     }
@@ -265,7 +246,7 @@ private fun SwipeActionRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+        horizontalArrangement = Arrangement.spacedBy(toggleGap())
     ) {
         actions.forEachIndexed { index, action ->
             ThemeModeButton(
