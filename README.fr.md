@@ -60,6 +60,7 @@ Afin d'assurer le bon fonctionnement tout en respectant le **Principe de Moindre
 
 Permissions facultatives, nécessaires uniquement pour la fonctionnalité indiquée :
 
+- `album.delete` : supprimer des albums depuis l'écran d'accueil.
 - `albumAsset.delete` : retirer une photo d'un album depuis le sélecteur d'albums.
 - Gestion des personnes (panneau d'informations > Personnes) : `face.read`, `face.create`, `face.update`, `face.delete`, `person.read`, `person.create` et `person.update`. Consulter simplement les visages ne demande que `face.read` et `person.read`.
 
