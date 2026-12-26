@@ -51,8 +51,17 @@ data class HomeUiState(
     ),
     val savedAccounts: List<AccountSummary> = emptyList(),
     val isLoggingInToAnotherAccount: Boolean = false,
-    val showBackupWarning: Boolean = false
+    val showBackupWarning: Boolean = false,
+    val selectedAlbumIds: Set<String> = emptySet(),
+    // Non-null while the dialog to delete the selected albums is open.
+    val albumDeletion: AlbumDeletion? = null
 ) {
+
+    // An album that is gone after a refresh drops out of the selection.
+    val selectedAlbums: List<Album>
+        get() = albums.filter { it.id in selectedAlbumIds }
+
+    fun canDelete(album: Album): Boolean = user?.let { album.canDelete(it.id) } == true
 
     val filteredAlbums: List<Album>
         get() {
@@ -122,6 +131,15 @@ data class HomeUiState(
         }
     }
 }
+
+
+/** The state of the dialog to delete albums. [failed] is set once some of them could not be deleted. */
+data class AlbumDeletion(
+    val isRunning: Boolean = false,
+    val failed: Boolean = false,
+    // When the server refused because the API key lacks a permission: which one.
+    val missingPermission: String? = null
+)
 
 
 data class StatsUiData(

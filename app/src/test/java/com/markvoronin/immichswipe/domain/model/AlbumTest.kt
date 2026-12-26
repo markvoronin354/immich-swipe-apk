@@ -39,6 +39,35 @@ class AlbumTest {
     }
 
     @Test
+    fun `only the owner can delete`() {
+        val shared = album("owner", listOf(member("me", "editor")))
+
+        assertTrue(shared.canDelete("owner"))
+        assertFalse(shared.canDelete("me"))
+    }
+
+    @Test
+    fun `without an owner id the member's role decides who can delete`() {
+        val shared = album(null, listOf(member("me", "owner"), member("you", "editor")))
+
+        assertTrue(shared.canDelete("me"))
+        assertFalse(shared.canDelete("you"))
+        assertTrue(album(null, null).canDelete("me"))
+    }
+
+    @Test
+    fun `a smart collection can't be deleted`() {
+        assertFalse(album("me", null).copy(id = Album.VIRTUAL_ALL_ID).canDelete("me"))
+    }
+
+    @Test
+    fun `an album is shared once someone else is in it`() {
+        assertFalse(album("me", null).isSharedByUser("me"))
+        assertFalse(album("me", listOf(member("me", "owner"))).isSharedByUser("me"))
+        assertTrue(album("me", listOf(member("you", "viewer"))).isSharedByUser("me"))
+    }
+
+    @Test
     fun `an album parsed without the new fields hides nothing`() {
         // Gson skips the Kotlin defaults, so absent fields arrive as null; this is what an older server sends.
         val parsed = Gson().fromJson("""{"id":"a","albumName":"Old","assetCount":1}""", Album::class.java)

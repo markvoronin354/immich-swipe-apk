@@ -76,6 +76,28 @@
     <string name="home_virtual_all_assets">Photos et vidéos</string>
     <string name="home_virtual_orphans">Dans aucun album</string>
     <string name="home_virtual_duplicates">Doublons</string>
+    <plurals name="home_selected_count">
+        <item quantity="one">%1$,d sélectionné</item>
+        <item quantity="many">%1$,d sélectionnés</item>
+        <item quantity="other">%1$,d sélectionnés</item>
+    </plurals>
+    <string name="home_select_album">Sélectionner</string>
+    <string name="home_select_not_owner">Seul le propriétaire de cet album peut le supprimer</string>
+    <plurals name="home_delete_albums_button">
+        <item quantity="one">Supprimer %1$,d album</item>
+        <item quantity="many">Supprimer %1$,d albums</item>
+        <item quantity="other">Supprimer %1$,d albums</item>
+    </plurals>
+    <plurals name="home_delete_albums_title">
+        <item quantity="one">Supprimer %1$,d album ?</item>
+        <item quantity="many">Supprimer %1$,d albums ?</item>
+        <item quantity="other">Supprimer %1$,d albums ?</item>
+    </plurals>
+    <string name="home_delete_albums_msg">Les photos restent dans votre bibliothèque. La suppression d\'un album est définitive.</string>
+    <string name="home_delete_albums_shared">Les albums partagés sont supprimés pour tous leurs membres.</string>
+    <string name="home_delete_albums_error">Ces albums n\'ont pas pu être supprimés. Vérifiez votre connexion et réessayez.</string>
+    <string name="home_delete_albums_permission_error">Ces albums n\'ont pas pu être supprimés. Il manque la permission %1$s à votre clé API.</string>
+    <string name="home_deleting_albums">Suppression…</string>
     <string name="home_user_fallback">Utilisateur</string>
 
     <!-- Popup Profil & Diagnostic -->

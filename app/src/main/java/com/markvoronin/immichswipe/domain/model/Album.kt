@@ -26,6 +26,20 @@ data class Album(
         return members.any { it.user?.id == userId && it.role.equals("editor", ignoreCase = true) }
     }
 
+    /**
+     * Whether [userId] can delete this album, which only its owner can. Without an answer from the server it counts
+     * as yes: the server still refuses if it isn't theirs.
+     */
+    fun canDelete(userId: String): Boolean {
+        if (isVirtual) return false
+        if (ownerId != null) return ownerId == userId
+        val role = albumUsers?.firstOrNull { it.user?.id == userId }?.role ?: return true
+        return role.equals("owner", ignoreCase = true)
+    }
+
+    /** Whether anyone besides [userId] is in this album. */
+    fun isSharedByUser(userId: String): Boolean = albumUsers.orEmpty().any { it.user?.id != null && it.user.id != userId }
+
     companion object {
         const val VIRTUAL_ALL_ID = "virtual_all_assets"
         const val VIRTUAL_ORPHANS_ID = "virtual_orphans"

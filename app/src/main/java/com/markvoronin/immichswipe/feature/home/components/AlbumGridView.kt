@@ -3,6 +3,8 @@ package com.markvoronin.immichswipe.feature.home.components
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +40,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -49,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -56,7 +60,9 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +94,7 @@ fun AlbumGrid(
     onRefresh: () -> Unit,
     onAlbumClick: (Album) -> Unit,
     onToggleCategory: (AlbumStatus) -> Unit,
+    selection: AlbumSelection,
     modifier: Modifier = Modifier,
     baseUrl: String = "",
 ) {
@@ -160,7 +167,9 @@ fun AlbumGrid(
                                     unsyncedCount = unsyncedChanges[album.id] ?: 0,
                                     nothingToSort = album.assetCount == 0 || album.id in nothingToSortAlbumIds,
                                     baseUrl = baseUrl,
-                                    onClick = { onAlbumClick(album) },
+                                    onClick = { if (selection.isActive) selection.onToggle(album) else onAlbumClick(album) },
+                                    onLongClick = if (album.isVirtual) null else ({ selection.onToggle(album) }),
+                                    selectState = selection.stateOf(album),
                                     nameViewport = { gridCoordinates },
                                     coverOrder = albumCoverOrder(status, index),
                                     isOnScreen = {
@@ -245,6 +254,8 @@ fun AlbumGridItem(
     unsyncedCount: Int,
     nothingToSort: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    selectState: AlbumSelectState,
     nameViewport: () -> LayoutCoordinates?,
     coverOrder: Int,
     isOnScreen: () -> Boolean,
@@ -257,6 +268,9 @@ fun AlbumGridItem(
     val progress = if (album.assetCount > 0) effectiveTreatedCount.toFloat() / album.assetCount else 0f
     val isCompleted = album.assetCount in 1..effectiveTreatedCount
     val hasUnsyncedChanges = unsyncedCount > 0
+    val isSelecting = selectState != AlbumSelectState.NONE
+    val isSelected = selectState == AlbumSelectState.SELECTED
+    val isUnavailable = selectState == AlbumSelectState.UNAVAILABLE
 
     val motionScheme = MaterialTheme.motionScheme
 
@@ -272,12 +286,23 @@ fun AlbumGridItem(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(AlbumGridTileAspectRatio)
-            .raised(RoundedCornerShape(corner), ReliefDepth.MEDIUM),
-        onClick = onClick,
+            .alpha(if (isUnavailable) UnavailableAlbumAlpha else 1f)
+            .raised(RoundedCornerShape(corner), ReliefDepth.MEDIUM)
+            .clip(RoundedCornerShape(corner))
+            .then(if (isSelecting) Modifier.semantics { selected = isSelected } else Modifier)
+            // The card's own onClick has no long press.
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                enabled = !isUnavailable,
+                role = Role.Button,
+                onLongClickLabel = stringResource(R.string.home_select_album),
+                onLongClick = onLongClick,
+                onClick = onClick
+            ),
         // The cover brings its own background, so no empty card shows while it flies in from the list.
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        shape = RoundedCornerShape(corner),
-        interactionSource = interactionSource
+        shape = RoundedCornerShape(corner)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             val isVirtualCollection = album.id == Album.VIRTUAL_ALL_ID ||
@@ -370,7 +395,8 @@ fun AlbumGridItem(
                 }
                 val labelColor = if (isVirtualCollection) Color.Black.copy(alpha = 0.87f) else Color.White
 
-                if (isCompleted) {
+                // While selecting, the selection mark takes the badge's corner.
+                if (isCompleted && !isSelecting) {
                     Surface(
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).castShadow(CircleShape, ReliefDepth.LOW),
                         color = CompletedGreen,
@@ -442,6 +468,33 @@ fun AlbumGridItem(
                         drawStopIndicator = {}
                     )
                 }
+            }
+
+            if (isSelecting && !isUnavailable) {
+                val primary = MaterialTheme.colorScheme.primary
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (isSelected) {
+                                Modifier
+                                    .background(primary.copy(alpha = 0.2f))
+                                    .border(3.dp, primary, RoundedCornerShape(corner))
+                            } else Modifier
+                        )
+                )
+                AlbumSelectMark(
+                    isSelected = isSelected,
+                    uncheckedColor = Color.White,
+                    // The backing keeps the mark visible on any photo.
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.onPrimary else Color.Black.copy(alpha = 0.4f),
+                            CircleShape
+                        )
+                )
             }
         }
     }

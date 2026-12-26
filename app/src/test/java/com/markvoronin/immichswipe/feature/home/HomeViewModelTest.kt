@@ -541,6 +541,91 @@ class HomeViewModelTest {
         assertTrue(AlbumStatus.COMPLETED in vm.uiState.value.collapsedCategories)
     }
 
+    private fun selected(vm: HomeViewModel) = vm.uiState.value.selectedAlbums.map { it.id }
+
+    /** Selects the first album and confirms deleting it. */
+    private fun deleteFirstAlbum(vm: HomeViewModel) {
+        vm.toggleAlbumSelection(rawAlbums[0])
+        vm.requestAlbumDeletion()
+        vm.deleteSelectedAlbums()
+        dispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun serverHasOnlySecondAlbum() {
+        coEvery { albumRepository.getAlbumsRaw() } returns rawAlbums.drop(1)
+        coEvery { albumRepository.refineAlbumCounts(any(), any(), any()) } returns RefinedAlbums(rawAlbums.drop(1))
+    }
+
+    @Test
+    fun `albums are selected and deselected but not other people's or smart collections`() {
+        coEvery { albumRepository.refineAlbumCounts(rawAlbums, "u1", false) } returns
+            RefinedAlbums(listOf(rawAlbums[0].copy(ownerId = "u1"), rawAlbums[1].copy(ownerId = "u2")))
+        val vm = createViewModel()
+        val (mine, theirs) = vm.uiState.value.albums
+
+        vm.toggleAlbumSelection(theirs)
+        vm.toggleAlbumSelection(mine.copy(id = Album.VIRTUAL_ALL_ID))
+        assertTrue(vm.uiState.value.selectedAlbumIds.isEmpty())
+
+        vm.toggleAlbumSelection(mine)
+        assertEquals(listOf("a1"), selected(vm))
+        vm.toggleAlbumSelection(mine)
+        assertTrue(vm.uiState.value.selectedAlbumIds.isEmpty())
+    }
+
+    @Test
+    fun `nothing is deleted before the dialog is confirmed`() {
+        val vm = createViewModel()
+        vm.toggleAlbumSelection(rawAlbums[0])
+        vm.deleteSelectedAlbums()
+        vm.requestAlbumDeletion()
+        vm.dismissAlbumDeletion()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertNull(vm.uiState.value.albumDeletion)
+        assertEquals(listOf("a1"), selected(vm))
+        coVerify(exactly = 0) { albumRepository.deleteAlbum(any()) }
+    }
+
+    @Test
+    fun `only the selected albums are deleted`() {
+        coEvery { albumRepository.deleteAlbum("a1") } returns Result.success(Unit)
+        val vm = createViewModel()
+        serverHasOnlySecondAlbum()
+        deleteFirstAlbum(vm)
+
+        val state = vm.uiState.value
+        assertEquals(listOf("a2"), state.albums.map { it.id })
+        assertNull(state.albumDeletion)
+        assertTrue(state.selectedAlbumIds.isEmpty())
+        coVerify(exactly = 1) { albumRepository.deleteAlbum("a1") }
+        coVerify(exactly = 0) { albumRepository.deleteAlbum("a2") }
+    }
+
+    @Test
+    fun `an album that can't be deleted stays selected and names the missing permission`() {
+        val body = """{"message":"Missing required permission: album.delete"}""".toResponseBody()
+        coEvery { albumRepository.deleteAlbum(any()) } returns
+            Result.failure(HttpException(Response.error<Unit>(403, body)))
+        val vm = createViewModel()
+        deleteFirstAlbum(vm)
+
+        assertEquals(AlbumDeletion(failed = true, missingPermission = "album.delete"), vm.uiState.value.albumDeletion)
+        assertEquals(listOf("a1"), selected(vm))
+        assertEquals(2, vm.uiState.value.albums.size)
+    }
+
+    @Test
+    fun `an album that is gone although its request failed counts as deleted`() {
+        coEvery { albumRepository.deleteAlbum("a1") } returns Result.failure(IOException("timeout"))
+        val vm = createViewModel()
+        serverHasOnlySecondAlbum()
+        deleteFirstAlbum(vm)
+
+        assertNull(vm.uiState.value.albumDeletion)
+        assertEquals(listOf("a2"), vm.uiState.value.albums.map { it.id })
+    }
+
     @Test
     fun `a virtual album can be renamed`() {
         val vm = createViewModel()

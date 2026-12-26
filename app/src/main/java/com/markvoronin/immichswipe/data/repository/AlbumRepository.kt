@@ -97,6 +97,13 @@ class AlbumRepository(
             ))
         }.onFailure { AppLogger.e("AlbumRepository", "Error creating album $albumName", it) }
 
+    /** Deletes an album, for everyone it is shared with. Its photos stay in the library. */
+    suspend fun deleteAlbum(albumId: String): Result<Unit> =
+        runCatchingCancellable {
+            val response = api.deleteAlbum(albumId)
+            if (!response.isSuccessful) throw HttpException(response)
+        }.onFailure { AppLogger.e("AlbumRepository", "Error deleting album $albumId", it) }
+
     suspend fun addAssetToAlbum(albumId: String, assetId: String): Result<Unit> =
         addAssetsToAlbum(albumId, listOf(assetId))
 

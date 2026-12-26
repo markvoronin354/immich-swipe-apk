@@ -41,6 +41,10 @@ interface ImmichApi {
         @Body request: CreateAlbumRequest
     ): Album
 
+    /** Deletes the album itself. Its photos stay in the library. */
+    @DELETE("api/albums/{id}")
+    suspend fun deleteAlbum(@Path("id") albumId: String): Response<Unit>
+
     @PUT("api/albums/{id}/assets")
     suspend fun addAssetsToAlbum(
         @Path("id") albumId: String,

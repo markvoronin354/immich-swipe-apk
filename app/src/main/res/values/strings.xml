@@ -71,6 +71,25 @@
     <string name="home_virtual_all_assets">All photos &amp; videos</string>
     <string name="home_virtual_orphans">Not in an album</string>
     <string name="home_virtual_duplicates">Duplicates</string>
+    <plurals name="home_selected_count">
+        <item quantity="one">%1$,d selected</item>
+        <item quantity="other">%1$,d selected</item>
+    </plurals>
+    <string name="home_select_album">Select</string>
+    <string name="home_select_not_owner">Only the owner of this album can delete it</string>
+    <plurals name="home_delete_albums_button">
+        <item quantity="one">Delete %1$,d album</item>
+        <item quantity="other">Delete %1$,d albums</item>
+    </plurals>
+    <plurals name="home_delete_albums_title">
+        <item quantity="one">Delete %1$,d album?</item>
+        <item quantity="other">Delete %1$,d albums?</item>
+    </plurals>
+    <string name="home_delete_albums_msg">The photos stay in your library. Deleting an album can\'t be undone.</string>
+    <string name="home_delete_albums_shared">Shared albums are deleted for everyone in them.</string>
+    <string name="home_delete_albums_error">These albums could not be deleted. Check your connection and try again.</string>
+    <string name="home_delete_albums_permission_error">These albums could not be deleted. Your API key is missing the %1$s permission.</string>
+    <string name="home_deleting_albums">Deleting…</string>
     <string name="home_user_fallback">User</string>
 
     <!-- Profile Popup & Diag -->

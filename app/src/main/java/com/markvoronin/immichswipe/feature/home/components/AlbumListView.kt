@@ -54,9 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -65,6 +67,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -101,6 +105,7 @@ fun AlbumList(
     onRefresh: () -> Unit,
     onAlbumClick: (Album) -> Unit,
     onToggleCategory: (AlbumStatus) -> Unit,
+    selection: AlbumSelection,
     modifier: Modifier = Modifier,
     baseUrl: String = "",
 ) {
@@ -173,7 +178,9 @@ fun AlbumList(
                                     unsyncedCount = unsyncedChanges[album.id] ?: 0,
                                     nothingToSort = album.assetCount == 0 || album.id in nothingToSortAlbumIds,
                                     baseUrl = baseUrl,
-                                    onClick = { onAlbumClick(album) },
+                                    onClick = { if (selection.isActive) selection.onToggle(album) else onAlbumClick(album) },
+                                    onLongClick = if (album.isVirtual) null else ({ selection.onToggle(album) }),
+                                    selectState = selection.stateOf(album),
                                     shapes = albumRowShapes(index = index + 1, count = albumsInStatus.size + 1),
                                     nameViewport = { listCoordinates },
                                     coverOrder = albumCoverOrder(status, index),
@@ -258,6 +265,8 @@ fun AlbumItem(
     unsyncedCount: Int,
     nothingToSort: Boolean,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    selectState: AlbumSelectState,
     shapes: ListItemShapes,
     nameViewport: () -> LayoutCoordinates?,
     coverOrder: Int,
@@ -271,17 +280,32 @@ fun AlbumItem(
     val progress = if (album.assetCount > 0) effectiveTreatedCount.toFloat() / album.assetCount else 0f
     val isCompleted = album.assetCount in 1..effectiveTreatedCount
     val hasUnsyncedChanges = unsyncedCount > 0
-
+    val isSelecting = selectState != AlbumSelectState.NONE
+    val isSelected = selectState == AlbumSelectState.SELECTED
+    val isUnavailable = selectState == AlbumSelectState.UNAVAILABLE
+    val rowColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
+    val selectedColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).compositeOver(rowColor)
 
     SegmentedListItem(
         onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = stringResource(R.string.home_select_album),
+        enabled = !isUnavailable,
         shapes = shapes,
         modifier = modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .alpha(if (isUnavailable) UnavailableAlbumAlpha else 1f)
+            .then(if (isSelecting) Modifier.semantics { selected = isSelected } else Modifier),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
+            containerColor = if (isSelected) selectedColor else rowColor,
+            // The whole row fades instead.
+            disabledContainerColor = rowColor,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface
         ),
         verticalAlignment = Alignment.CenterVertically,
+        trailingContent = if (isSelecting && !isUnavailable) {
+            { AlbumSelectMark(isSelected) }
+        } else null,
         leadingContent = {
             Box(modifier = Modifier.size(AlbumListThumbnailSize)) {
                 val isVirtualCollection = album.id == Album.VIRTUAL_ALL_ID ||

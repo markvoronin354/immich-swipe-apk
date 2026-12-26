@@ -50,6 +50,16 @@ class AlbumRepositoryTest {
     }
 
     @Test
+    fun `deleting an album reports success and refusal`() = runBlocking {
+        val (repo, calls) = repo { Response.success(Unit) }
+        assertTrue(repo.deleteAlbum("a1").isSuccess)
+        assertEquals(listOf("deleteAlbum"), calls.map { it.name })
+
+        val (refusing, _) = repo { Response.error<Unit>(403, "".toResponseBody()) }
+        assertEquals(403, (refusing.deleteAlbum("a1").exceptionOrNull() as HttpException).code())
+    }
+
+    @Test
     fun `an unsuccessful response becomes a failure carrying the http code`() = runBlocking {
         val rejected = Response.error<Unit>(403, "".toResponseBody())
         val (repo, _) = repo { rejected }

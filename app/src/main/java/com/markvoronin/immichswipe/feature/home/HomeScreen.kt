@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SearchOff
@@ -53,6 +55,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -76,6 +80,9 @@ import com.markvoronin.immichswipe.feature.duplicates.DuplicatesViewModel
 import com.markvoronin.immichswipe.feature.home.components.AlbumGrid
 import com.markvoronin.immichswipe.feature.home.components.AlbumLayoutSwitcher
 import com.markvoronin.immichswipe.feature.home.components.AlbumList
+import com.markvoronin.immichswipe.feature.home.components.AlbumSelection
+import com.markvoronin.immichswipe.feature.home.components.DeleteAlbumsBar
+import com.markvoronin.immichswipe.feature.home.components.DeleteAlbumsDialog
 import com.markvoronin.immichswipe.feature.home.components.ErrorView
 import com.markvoronin.immichswipe.feature.home.components.HomeLogo
 import com.markvoronin.immichswipe.feature.home.components.ProfileButton
@@ -245,8 +252,31 @@ fun HomeScreen(
                             val listState = rememberLazyListState()
                             val gridState = rememberLazyGridState()
                             val layoutTransition = updateTransition(uiState.isGridView, label = "LayoutSwitch")
+                            val selectedAlbums = uiState.selectedAlbums
+                            val isSelecting = selectedAlbums.isNotEmpty()
+                            val notOwnerMessage = stringResource(R.string.home_select_not_owner)
+                            val context = LocalContext.current
+                            val albumSelection = AlbumSelection(
+                                selectedIds = selectedAlbums.mapTo(HashSet()) { it.id },
+                                canSelect = uiState::canDelete,
+                                onToggle = { album ->
+                                    if (uiState.canDelete(album)) viewModel.toggleAlbumSelection(album)
+                                    else Toast.makeText(context, notOwnerMessage, Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                            BackHandler(enabled = isSelecting) { viewModel.clearAlbumSelection() }
+
                             Column(modifier = Modifier.fillMaxSize()) {
-                                AppTopBar(
+                                if (isSelecting) AppTopBar(
+                                    title = {
+                                        AppTopBarTitle(
+                                            pluralStringResource(R.plurals.home_selected_count, selectedAlbums.size, selectedAlbums.size)
+                                        )
+                                    },
+                                    onBack = { viewModel.clearAlbumSelection() },
+                                    backIcon = Icons.Default.Close,
+                                    backDescription = stringResource(R.string.common_cancel)
+                                ) else AppTopBar(
                                     title = { HomeLogo() },
                                     actions = {
                                         AppIconButton(onClick = { viewModel.toggleStatsPopup(visible = true) }) {
@@ -285,14 +315,14 @@ fun HomeScreen(
                                     onSearchQueryChange = { viewModel.onSearchQueryChanged(it) }
                                 )
 
-                                // With the "Sync all" button below, the list no longer reaches the navigation bar,
+                                // With a button below ("Sync all" or "Delete"), the list no longer reaches the navigation bar,
                                 // so nothing inside it (the scroll-to-top button) has to make room for that bar.
                                 val hasUnsynced = (uiState.albumUnsyncedChanges[Album.VIRTUAL_ALL_ID] ?: 0) > 0
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .then(
-                                            if (hasUnsynced) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+                                            if (hasUnsynced || isSelecting) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
                                         )
                                 ) {
                                     if (uiState.isLoading && uiState.albums.isEmpty()) {
@@ -342,7 +372,8 @@ fun HomeScreen(
                                                             backStack.add(NavKey.Swipe(album.id))
                                                         }
                                                     },
-                                                    onToggleCategory = viewModel::toggleCategory
+                                                    onToggleCategory = viewModel::toggleCategory,
+                                                    selection = albumSelection
                                                 )
                                             } else {
                                                 AlbumList(
@@ -363,14 +394,19 @@ fun HomeScreen(
                                                             backStack.add(NavKey.Swipe(album.id))
                                                         }
                                                     },
-                                                    onToggleCategory = viewModel::toggleCategory
+                                                    onToggleCategory = viewModel::toggleCategory,
+                                                    selection = albumSelection
                                                 )
                                             }
                                         }
                                     }
                                 }
 
-                                SyncAllBar(sessionKey = sessionKey, onSynced = { viewModel.refreshAlbums() })
+                                if (isSelecting) {
+                                    DeleteAlbumsBar(count = selectedAlbums.size, onClick = { viewModel.requestAlbumDeletion() })
+                                } else {
+                                    SyncAllBar(sessionKey = sessionKey, onSynced = { viewModel.refreshAlbums() })
+                                }
                             }
                         }
                         entry<NavKey.Swipe>(metadata = slowPageTransition) { key ->
@@ -464,6 +500,16 @@ fun HomeScreen(
                     Text(stringResource(R.string.backup_warning_settings))
                 }
             }
+        )
+    }
+
+    uiState.albumDeletion?.let { deletion ->
+        DeleteAlbumsDialog(
+            albums = uiState.selectedAlbums,
+            userId = uiState.user?.id,
+            deletion = deletion,
+            onConfirm = { viewModel.deleteSelectedAlbums() },
+            onDismiss = { viewModel.dismissAlbumDeletion() }
         )
     }
 

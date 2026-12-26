@@ -75,6 +75,28 @@
     <string name="home_virtual_all_assets">Fotos y vídeos</string>
     <string name="home_virtual_orphans">Sin álbum</string>
     <string name="home_virtual_duplicates">Duplicados</string>
+    <plurals name="home_selected_count">
+        <item quantity="one">%1$,d seleccionado</item>
+        <item quantity="many">%1$,d seleccionados</item>
+        <item quantity="other">%1$,d seleccionados</item>
+    </plurals>
+    <string name="home_select_album">Seleccionar</string>
+    <string name="home_select_not_owner">Solo el propietario de este álbum puede eliminarlo</string>
+    <plurals name="home_delete_albums_button">
+        <item quantity="one">Eliminar %1$,d álbum</item>
+        <item quantity="many">Eliminar %1$,d álbumes</item>
+        <item quantity="other">Eliminar %1$,d álbumes</item>
+    </plurals>
+    <plurals name="home_delete_albums_title">
+        <item quantity="one">¿Eliminar %1$,d álbum?</item>
+        <item quantity="many">¿Eliminar %1$,d álbumes?</item>
+        <item quantity="other">¿Eliminar %1$,d álbumes?</item>
+    </plurals>
+    <string name="home_delete_albums_msg">Las fotos permanecen en tu biblioteca. Eliminar un álbum no se puede deshacer.</string>
+    <string name="home_delete_albums_shared">Los álbumes compartidos se eliminan para todos sus miembros.</string>
+    <string name="home_delete_albums_error">No se pudieron eliminar estos álbumes. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="home_delete_albums_permission_error">No se pudieron eliminar estos álbumes. A tu clave de API le falta el permiso %1$s.</string>
+    <string name="home_deleting_albums">Eliminando…</string>
     <string name="home_user_fallback">Usuario</string>
 
     <!-- Ventana de perfil y diagnóstico -->

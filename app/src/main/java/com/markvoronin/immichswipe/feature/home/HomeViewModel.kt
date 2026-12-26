@@ -6,6 +6,7 @@ import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.core.util.rethrowIfCancelled
 import com.markvoronin.immichswipe.core.util.runCatchingCancellable
+import com.markvoronin.immichswipe.data.api.missingPermission
 import com.markvoronin.immichswipe.data.local.dao.DecisionCounts
 import com.markvoronin.immichswipe.data.repository.AccountRepository
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
@@ -101,7 +102,8 @@ class HomeViewModel @Inject constructor(
                         user = if (it.user?.id != config.userId) null else it.user,
                         albums = if (it.user?.id != config.userId) emptyList() else it.albums,
                         albumTreatedCounts = if (it.user?.id != config.userId) emptyMap() else it.albumTreatedCounts,
-                        albumUnsyncedChanges = if (it.user?.id != config.userId) emptyMap() else it.albumUnsyncedChanges
+                        albumUnsyncedChanges = if (it.user?.id != config.userId) emptyMap() else it.albumUnsyncedChanges,
+                        selectedAlbumIds = if (it.user?.id != config.userId) emptySet() else it.selectedAlbumIds
                     ) }
                     loadUser()
                 } else {
@@ -110,7 +112,8 @@ class HomeViewModel @Inject constructor(
                         user = null,
                         albums = emptyList(),
                         albumTreatedCounts = emptyMap(),
-                        albumUnsyncedChanges = emptyMap()
+                        albumUnsyncedChanges = emptyMap(),
+                        selectedAlbumIds = emptySet()
                     ) }
                 }
             }
@@ -371,6 +374,57 @@ class HomeViewModel @Inject constructor(
             it.copy(selectedAlbum = album, currentTab = HomeTab.SWIPE, previousTab = HomeTab.HOME)
         }
     }
+
+    fun toggleAlbumSelection(album: Album) {
+        _uiState.update { state ->
+            when {
+                !state.canDelete(album) -> state
+                album.id in state.selectedAlbumIds -> state.copy(selectedAlbumIds = state.selectedAlbumIds - album.id)
+                else -> state.copy(selectedAlbumIds = state.selectedAlbumIds + album.id)
+            }
+        }
+    }
+
+    fun clearAlbumSelection() = _uiState.update { it.copy(selectedAlbumIds = emptySet()) }
+
+    fun requestAlbumDeletion() = _uiState.update {
+        if (it.selectedAlbums.isEmpty()) it else it.copy(albumDeletion = AlbumDeletion())
+    }
+
+    fun dismissAlbumDeletion() = _uiState.update {
+        if (it.albumDeletion?.isRunning == true) it else it.copy(albumDeletion = null)
+    }
+
+    /** Deletes the selected albums, but not their photos. Those that fail stay selected, to try again. */
+    fun deleteSelectedAlbums() {
+        val state = _uiState.value
+        if (state.albumDeletion == null || state.albumDeletion.isRunning) return
+        val ids = state.selectedAlbums.map { it.id }
+        _uiState.update { it.copy(albumDeletion = AlbumDeletion(isRunning = true)) }
+        viewModelScope.launch {
+            val errors = mutableMapOf<String, Throwable>()
+            for (id in ids) albumRepository.deleteAlbum(id).onFailure { errors[id] = it }
+            // An album can be gone although its request failed, when only the answer got lost.
+            val remaining = if (errors.isEmpty()) emptySet() else existingAlbumIds() ?: errors.keys
+            val failed = errors.filterKeys { it in remaining }
+            val deleted = ids.toSet() - failed.keys
+            _uiState.update {
+                it.copy(
+                    albums = it.albums.filterNot { album -> album.id in deleted },
+                    selectedAlbumIds = it.selectedAlbumIds - deleted,
+                    albumDeletion = if (failed.isEmpty()) null else AlbumDeletion(
+                        failed = true,
+                        missingPermission = failed.values.firstNotNullOfOrNull { error -> error.missingPermission() }
+                    )
+                )
+            }
+            // Photos that were only in a deleted album now count as "Not in an album".
+            if (deleted.isNotEmpty()) refreshAlbums()
+        }
+    }
+
+    private suspend fun existingAlbumIds(): Set<String>? =
+        runCatchingCancellable { albumRepository.getAlbumsRaw().mapTo(HashSet()) { it.id } }.getOrNull()
 
     fun toggleProfilePopup(visible: Boolean) {
         _uiState.update { it.copy(showProfilePopup = visible) }

@@ -96,6 +96,7 @@ To ensure proper functionality while adhering to the **Principle of Least Privil
 
 Optional permissions, needed only for the feature named:
 
+- `album.delete`: deleting albums from the home screen.
 - `albumAsset.delete`: removing a photo from an album in the add-to-album picker.
 - People management (metadata panel > People): `face.read`, `face.create`, `face.update`, `face.delete`, `person.read`, `person.create` and `person.update`. Viewing the faces alone needs only `face.read` and `person.read`.
 
