@@ -1165,7 +1165,7 @@ fun SwipeCard(
                     Box(
                         modifier = Modifier
                             .requiredSize(64.dp)
-                            .badgeSurface(glassBackdrop, CircleShape, 12.dp, isOnCard = true),
+                            .badgeSurface(glassBackdrop, CircleShape, isOnCard = true),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

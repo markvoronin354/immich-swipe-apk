@@ -530,17 +530,19 @@ fun FullscreenViewer(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    SubcomposeAsyncImage(
-                        model = nextPhotoRequest,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize().layerBackdrop(nextMediaBackdrop),
-                        error = {
-                            AssetErrorView()
-                        }
-                    )
+                    Box(modifier = Modifier.fillMaxSize().layerBackdrop(nextMediaBackdrop)) {
+                        SubcomposeAsyncImage(
+                            model = nextPhotoRequest,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                            error = {
+                                AssetErrorView()
+                            }
+                        )
 
-                    ViewerScrim(visible = controlsVisible && !isHoldingByPress && !wasHoldDetected)
+                        ViewerScrim(visible = controlsVisible && !isHoldingByPress && !wasHoldDetected)
+                    }
 
                     if ((showSizeIndicator || nextAsset.isLivePhoto) && nextAsset.type != "VIDEO") {
                         PhotoPills(
@@ -572,7 +574,7 @@ fun FullscreenViewer(
                     }
 
                     PreviewControls(
-                        backdrop = nextMediaBackdrop,
+                        backdrop = nextMediaBackdrop.takeIf { nextAsset.type != "VIDEO" },
                         visible = controlsVisible && !isHoldingByPress && !wasHoldDetected,
                         isFavorite = isNextFavorite,
                         onToggleFavorite = onToggleFavoriteNext,
@@ -880,7 +882,7 @@ fun FullscreenViewer(
 
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = presence.value.coerceIn(0f, 1f) }) {
                 PreviewControls(
-                    backdrop = mediaBackdrop,
+                    backdrop = mediaBackdrop.takeIf { asset.type != "VIDEO" },
                     visible = controlsVisible && !isHoldingByPress && !wasHoldDetected,
                     isFavorite = isFavorite,
                     onToggleFavorite = onToggleFavorite,

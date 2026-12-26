@@ -73,6 +73,8 @@ import com.markvoronin.immichswipe.feature.common.MediaLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.DuplicateDecision
 import com.markvoronin.immichswipe.feature.swipe.components.AssetInfoDialog
 import com.markvoronin.immichswipe.feature.swipe.components.ZoomableBox
+import com.markvoronin.immichswipe.ui.theme.ViewerGlass
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -297,8 +299,11 @@ fun FullScreenPreviewModal(
                     }
                 }
         ) {
+            val currentAsset = assets.getOrNull(selectedIndex) ?: assets.first()
+            val isGlass = isGlass()
+            if (isGlass) PhotoBackdrop(currentAsset, baseUrlClean, alpha = ::backdropAlpha)
+
             Column(modifier = Modifier.fillMaxSize()) {
-                val currentAsset = assets.getOrNull(selectedIndex) ?: assets.first()
                 val currentDecision = decisions[currentAsset.id] ?: DuplicateDecision.NONE
                 val currentIsFav = isFavorite(currentAsset)
 
@@ -313,14 +318,16 @@ fun FullScreenPreviewModal(
 
                 var showMetadataDialog by remember { mutableStateOf(false) }
 
-                PreviewTopBar(
-                    asset = currentAsset,
-                    isFavorite = currentIsFav,
-                    onBack = { close() },
-                    onToggleFavorite = { currentOnFavoriteToggle(currentAsset) },
-                    onShowInfo = { showMetadataDialog = true },
-                    modifier = Modifier.graphicsLayer { alpha = chromeAlpha() }
-                )
+                ViewerGlass {
+                    PreviewTopBar(
+                        asset = currentAsset,
+                        isFavorite = currentIsFav,
+                        onBack = { close() },
+                        onToggleFavorite = { currentOnFavoriteToggle(currentAsset) },
+                        onShowInfo = { showMetadataDialog = true },
+                        modifier = Modifier.graphicsLayer { alpha = chromeAlpha() }
+                    )
+                }
 
                 if (showMetadataDialog) {
                     AssetInfoDialog(
@@ -624,18 +631,20 @@ fun FullScreenPreviewModal(
                     modifier = Modifier
                         .fillMaxWidth()
                         .graphicsLayer { alpha = chromeAlpha() }
-                        .background(Color.Black.copy(alpha = 0.6f))
+                        .then(if (isGlass) Modifier else Modifier.background(Color.Black.copy(alpha = 0.6f)))
                         .navigationBarsPadding()
                         .padding(top = 8.dp, bottom = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // 18dp here and 2dp above the group navigator leave the carousel 20dp from each, counting the 2dp around
                     // its thumbnails and the 16dp above the navigator's label in its 56dp row.
-                    DecisionButtons(
-                        decision = currentDecision,
-                        onDecisionChange = { currentOnDecisionChange(currentAsset.id, it) },
-                        modifier = Modifier.padding(bottom = 18.dp)
-                    )
+                    ViewerGlass {
+                        DecisionButtons(
+                            decision = currentDecision,
+                            onDecisionChange = { currentOnDecisionChange(currentAsset.id, it) },
+                            modifier = Modifier.padding(bottom = 18.dp)
+                        )
+                    }
 
                     PreviewCarousel(
                         assets = assets,
@@ -650,17 +659,19 @@ fun FullScreenPreviewModal(
 
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    GroupNavigator(
-                        label = if (clusters.size > 1) {
-                            stringResource(R.string.duplicates_ai_cluster_progress, currentClusterIdx + 1, clusters.size)
-                        } else {
-                            "${selectedIndex + 1} / ${assets.size}"
-                        },
-                        hasPrevious = currentClusterIdx > 0,
-                        hasNext = currentClusterIdx < clusters.size - 1,
-                        onPrevious = { currentClusterIdx-- },
-                        onNext = { currentClusterIdx++ }
-                    )
+                    ViewerGlass {
+                        GroupNavigator(
+                            label = if (clusters.size > 1) {
+                                stringResource(R.string.duplicates_ai_cluster_progress, currentClusterIdx + 1, clusters.size)
+                            } else {
+                                "${selectedIndex + 1} / ${assets.size}"
+                            },
+                            hasPrevious = currentClusterIdx > 0,
+                            hasNext = currentClusterIdx < clusters.size - 1,
+                            onPrevious = { currentClusterIdx-- },
+                            onNext = { currentClusterIdx++ }
+                        )
+                    }
                 }
             }
         }

@@ -150,7 +150,7 @@ internal fun lerp(start: GlassColors, stop: GlassColors, fraction: Float) = Glas
 private fun lerp(start: List<Color>, stop: List<Color>, fraction: Float) =
     start.zip(stop) { a, b -> lerp(a, b, fraction) }
 
-private fun whites(vararg alphas: Float) = alphas.map { Color.White.copy(alpha = it) }
+internal fun whites(vararg alphas: Float) = alphas.map { Color.White.copy(alpha = it) }
 
 private val Color.chroma: Float get() = convert(ColorSpaces.CieLab).let { hypot(it.green, it.blue) }
 
