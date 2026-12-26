@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.feature.swipe.components
 
 
+import androidx.activity.compose.BackHandler
 import android.graphics.Bitmap
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -225,6 +226,9 @@ fun SwipeCard(
     // Albums containing this asset, fetched the first time its metadata panel is opened.
     var albumNames by remember(asset.id) { mutableStateOf<List<String>?>(null) }
     val isMetadataOpen by remember { derivedStateOf { panelProgress.value > 0f } }
+    BackHandler(enabled = isMetadataOpen && !isNext && !isFullscreenOpen) {
+        scope.launch { panelProgress.animateTo(0f, motionScheme.fastSpatialSpec()) }
+    }
     LaunchedEffect(asset.id, isMetadataOpen) {
         val wantsAlbumNames = config.showAlbums && !isNext && albumNames == null
         if (isMetadataOpen && wantsAlbumNames) {
