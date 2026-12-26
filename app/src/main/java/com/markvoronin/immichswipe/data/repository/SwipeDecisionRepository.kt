@@ -63,10 +63,11 @@ class SwipeDecisionRepository @Inject constructor(
     }
 
 
-    suspend fun markAsSynced(assetIds: List<String>, userId: String) {
+    /** Marks the assets whose decision still is the [decision] that was synced. */
+    suspend fun markAsSynced(assetIds: List<String>, userId: String, decision: String) {
         if (assetIds.isNotEmpty()) {
             assetIds.chunked(500).forEach { chunk ->
-                swipeDecisionDao.markAsSynced(chunk, userId)
+                swipeDecisionDao.markAsSynced(chunk, userId, decision)
             }
         }
     }

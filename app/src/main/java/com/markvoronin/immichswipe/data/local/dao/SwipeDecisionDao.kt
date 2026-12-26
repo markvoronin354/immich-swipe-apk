@@ -60,8 +60,16 @@ interface SwipeDecisionDao {
     suspend fun getDecisionCountForAlbum(albumId: String, userId: String): Int
 
 
-    @Query("UPDATE swipe_decisions SET isSynced = 1 WHERE assetId IN (:assetIds) AND userId = :userId")
-    suspend fun markAsSynced(assetIds: List<String>, userId: String)
+    /**
+     * Marks these assets as synced where the saved decision still is [decision]: one that was changed while the sync ran
+     * hasn't been sent. A value this version doesn't know is synced as KEEP.
+     */
+    @Query("""
+        UPDATE swipe_decisions SET isSynced = 1
+        WHERE assetId IN (:assetIds) AND userId = :userId
+        AND (decision = :decision OR (:decision = 'KEEP' AND decision NOT IN ('DELETE', 'ARCHIVE', 'LOCK')))
+    """)
+    suspend fun markAsSynced(assetIds: List<String>, userId: String, decision: String)
 
 
     @Query("UPDATE swipe_decisions SET userId = :userId WHERE userId = 'legacy_user'")

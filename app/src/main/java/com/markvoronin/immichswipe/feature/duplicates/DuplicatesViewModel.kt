@@ -366,7 +366,7 @@ class DuplicatesViewModel @Inject constructor(
 
                         // Mark kept assets as synced
                         if (toKeepSet.isNotEmpty()) {
-                            swipeDecisionRepository.markAsSynced(toKeepSet.toList(), userId)
+                            swipeDecisionRepository.markAsSynced(toKeepSet.toList(), userId, DuplicateDecision.KEEP.name)
                         }
 
                         // Save sync history
@@ -382,7 +382,7 @@ class DuplicatesViewModel @Inject constructor(
                 } else {
                     val userId = sessionManager.getUserId()
                     if (userId != null && toKeepSet.isNotEmpty()) {
-                        swipeDecisionRepository.markAsSynced(toKeepSet.toList(), userId)
+                        swipeDecisionRepository.markAsSynced(toKeepSet.toList(), userId, DuplicateDecision.KEEP.name)
                     }
                 }
                 
