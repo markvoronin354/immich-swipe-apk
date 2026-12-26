@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -72,9 +73,16 @@ fun Modifier.raised(
     sunken: () -> Float = { 0f }
 ): Modifier {
     val surfaces = rememberSurfaceFactory(face) ?: return this
-    return drawWithCache {
+    val isGlass = isGlass()
+    // Nothing shows through a lit surface.
+    val frost = remember(isGlass, face) { if (isGlass && face == Color.Unspecified) FrostSpot() else null }
+    return (if (isGlass) frostSpot(frost) else this).drawWithCache {
         val surface = surfaces.create(shape, size, layoutDirection, this, depth)
-        onDrawBehind { with(surface) { draw(sunken().coerceIn(0f, 1f), alpha().coerceIn(0f, 1f)) } }
+        onDrawBehind {
+            val strength = alpha().coerceIn(0f, 1f)
+            frost?.run { drawFrost(surface.outline, strength) }
+            with(surface) { draw(sunken().coerceIn(0f, 1f), strength) }
+        }
     }
 }
 
@@ -101,11 +109,12 @@ internal fun Modifier.castShadow(shape: Shape, depth: ReliefDepth = ReliefDepth.
 
 /**
  * Like [raised], for a surface that slides around behind the content: it is at [bounds], less [inset] on each side.
- * It is kept inside the content's own bounds, so it squashes against the ends when it overshoots.
+ * It is kept inside the content's own bounds, so it squashes against the ends when it overshoots. In the glass style it is
+ * tinted glass whatever its [face], for content in [GlassColors.onTint].
  */
 @Composable
 internal fun Modifier.raisedAt(shape: Shape, depth: ReliefDepth, face: Color, inset: Dp, bounds: () -> Rect?): Modifier {
-    val surfaces = rememberSurfaceFactory(face) ?: return this
+    val surfaces = rememberSurfaceFactory(face, isTinted = true) ?: return this
     return drawWithCache {
         val limits = size.toRect().deflate(inset.toPx())
         var last: StyledSurface? = null

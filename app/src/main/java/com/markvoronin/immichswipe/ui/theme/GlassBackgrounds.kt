@@ -1,7 +1,6 @@
 package com.markvoronin.immichswipe.ui.theme
 
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -37,8 +36,8 @@ import kotlin.random.Random
 
 /*
  * What lies on the page behind the glass. Positions are fractions of the page, and strengths multiply how strong the
- * lights of the GlassColors are by themselves. Panes don't blur what is behind them, so everything here is soft or faint
- * enough for text to stay readable on it, which GlassBackgroundsTest checks.
+ * lights of the GlassColors are by themselves. Some text is on the page itself, so everything here is soft or faint enough
+ * for it to stay readable, which GlassBackgroundsTest checks.
  */
 
 /** The background of the glass style. */
@@ -224,8 +223,15 @@ private fun DrawScope.drawFlake(flake: Flake) {
     drawPath(lines, Color.Black, strength, Stroke(radius * 0.13f, cap = StrokeCap.Round))
 }
 
+/** The size and density of a page to draw. */
+internal class PageScope(val size: Size, density: Density) : Density by density
+
+/** Whether the [GlassBackground] has edges sharp enough for blur to make a difference. */
+internal val GlassBackground.hasDetail: Boolean
+    get() = this == GlassBackground.DUNES || this == GlassBackground.BOKEH || this == GlassBackground.SNOW
+
 /** Prepares what the [background] puts on the page, to be drawn over the page's own gradient. */
-internal fun CacheDrawScope.prepareBackground(
+internal fun PageScope.prepareBackground(
     background: GlassBackground,
     colors: GlassColors,
     snow: SnowMask,
@@ -240,7 +246,7 @@ internal fun CacheDrawScope.prepareBackground(
         GlassBackground.PHOTO -> preparePhoto(photo)
     }
 
-private fun CacheDrawScope.prepareLights(lights: List<PageLight>, colors: GlassColors): DrawScope.() -> Unit {
+private fun PageScope.prepareLights(lights: List<PageLight>, colors: GlassColors): DrawScope.() -> Unit {
     val circles = lights.map { light ->
         val color = colors.light(light.hue, light.strength)
         val center = Offset(size.width * light.x, size.height * light.y)
@@ -251,7 +257,7 @@ private fun CacheDrawScope.prepareLights(lights: List<PageLight>, colors: GlassC
     return { circles.forEach { (brush, radius, center) -> drawCircle(brush, radius, center) } }
 }
 
-private fun CacheDrawScope.prepareAurora(colors: GlassColors): DrawScope.() -> Unit {
+private fun PageScope.prepareAurora(colors: GlassColors): DrawScope.() -> Unit {
     val width = (size.width / AuroraShrink).toInt().coerceAtLeast(1)
     val height = (size.height / AuroraShrink).toInt().coerceAtLeast(1)
     val image = renderImage(width, height) {
@@ -276,7 +282,7 @@ private fun CacheDrawScope.prepareAurora(colors: GlassColors): DrawScope.() -> U
     }
 }
 
-private fun CacheDrawScope.prepareDunes(colors: GlassColors): DrawScope.() -> Unit {
+private fun PageScope.prepareDunes(colors: GlassColors): DrawScope.() -> Unit {
     val sun = prepareLights(listOf(DuneSun), colors)
     val dunes = Ridges.map { ridge ->
         val path = Path().apply {
@@ -300,7 +306,7 @@ private fun CacheDrawScope.prepareDunes(colors: GlassColors): DrawScope.() -> Un
 
 private const val RidgeSteps = 120
 
-private fun CacheDrawScope.prepareSnow(colors: GlassColors, snow: SnowMask): DrawScope.() -> Unit {
+private fun PageScope.prepareSnow(colors: GlassColors, snow: SnowMask): DrawScope.() -> Unit {
     val glow = prepareLights(listOf(SnowGlow), colors)
     val mask = snow.get(size, this)
     val tint = ColorFilter.tint(flakeColor(colors))
@@ -311,7 +317,7 @@ private fun CacheDrawScope.prepareSnow(colors: GlassColors, snow: SnowMask): Dra
 }
 
 /** Fills the page with the middle of the [photo], or leaves it as it is without one. */
-private fun CacheDrawScope.preparePhoto(photo: PagePhoto?): DrawScope.() -> Unit {
+private fun PageScope.preparePhoto(photo: PagePhoto?): DrawScope.() -> Unit {
     if (photo == null || size.minDimension < 1f) return {}
     val image = photo.photo.light.image
     val scale = max(size.width / image.width, size.height / image.height)
@@ -327,13 +333,17 @@ private fun CacheDrawScope.preparePhoto(photo: PagePhoto?): DrawScope.() -> Unit
     }
 }
 
-private fun Density.renderImage(
+/** An image of what [draw] draws at [drawnSize], scaled to [width] x [height]. */
+internal fun Density.renderImage(
     width: Int,
     height: Int,
     config: ImageBitmapConfig = ImageBitmapConfig.Argb8888,
+    drawnSize: Size = Size(width.toFloat(), height.toFloat()),
     draw: DrawScope.() -> Unit
 ): ImageBitmap {
     val image = ImageBitmap(width, height, config)
-    CanvasDrawScope().draw(this, LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat()), draw)
+    val canvas = Canvas(image)
+    canvas.scale(width / drawnSize.width, height / drawnSize.height)
+    CanvasDrawScope().draw(this, LayoutDirection.Ltr, canvas, drawnSize, draw)
     return image
 }

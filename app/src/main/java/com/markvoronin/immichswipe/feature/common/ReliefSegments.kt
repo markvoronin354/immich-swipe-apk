@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raisedAt
@@ -92,7 +93,8 @@ internal fun ReliefSegment(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val color = lerp(scheme.onSurfaceVariant, scheme.onPrimary, coverage ?: if (selected) 1f else 0f)
+        val onPill = LocalGlassColors.current?.onTint ?: scheme.onPrimary
+        val color = lerp(scheme.onSurfaceVariant, onPill, coverage ?: if (selected) 1f else 0f)
         CompositionLocalProvider(LocalContentColor provides color) { content() }
     }
 }

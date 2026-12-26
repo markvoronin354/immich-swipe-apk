@@ -34,17 +34,20 @@ private fun boxBlur(from: IntArray, to: IntArray, step: Int, lines: Int, lineSte
     val count = (radius * 2 + 1).toFloat()
     for (line in 0 until lines) {
         val start = line * lineStep
+        var red = 0
+        var green = 0
+        var blue = 0
+        fun add(position: Int, sign: Int) {
+            val pixel = from[start + position.coerceIn(0, length - 1) * step]
+            red += sign * (pixel shr 16 and 0xFF)
+            green += sign * (pixel shr 8 and 0xFF)
+            blue += sign * (pixel and 0xFF)
+        }
+        for (k in -radius..radius) add(k, 1)
         for (i in 0 until length) {
-            var red = 0
-            var green = 0
-            var blue = 0
-            for (k in -radius..radius) {
-                val pixel = from[start + (i + k).coerceIn(0, length - 1) * step]
-                red += pixel shr 16 and 0xFF
-                green += pixel shr 8 and 0xFF
-                blue += pixel and 0xFF
-            }
             to[start + i * step] = rgb((red / count).roundToInt(), (green / count).roundToInt(), (blue / count).roundToInt())
+            add(i - radius, -1)
+            add(i + radius + 1, 1)
         }
     }
 }

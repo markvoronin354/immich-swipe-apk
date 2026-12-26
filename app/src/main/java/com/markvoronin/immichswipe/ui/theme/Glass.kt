@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -65,9 +66,14 @@ private val ReliefDepth.shadow: PaneShadow
 
 /**
  * Everything a pane is painted with. With a [face] color it isn't glass but a lit surface, glowing in that color.
- * With a [base] color, it hides more of what is behind it.
+ * With a [base] color, it hides more of what is behind it. If it [isTinted], the glass itself is colored.
  */
-internal class GlassPalette(val colors: GlassColors, val face: Color = Color.Unspecified, val base: Color = Color.Unspecified) {
+internal class GlassPalette(
+    val colors: GlassColors,
+    val face: Color = Color.Unspecified,
+    val base: Color = Color.Unspecified,
+    val isTinted: Boolean = false
+) {
     val isLit = face != Color.Unspecified
     val shadow: Paint = tintPaint(colors.shadow)
     val halo: Paint? = if (isLit) tintPaint(face.copy(alpha = face.alpha * colors.haloAlpha)) else null
@@ -88,6 +94,8 @@ internal class GlassPane(
 
     private val fill = if (palette.isLit) {
         Brush.verticalGradient(listOf(lerp(palette.face, Color.White, 0.1f), palette.face), startY = 0f, endY = size.height)
+    } else if (palette.isTinted) {
+        SolidColor(colors.tint)
     } else if (depth == ReliefDepth.HIGH) {
         faceBrush(colors, size)
     } else {
@@ -112,7 +120,13 @@ internal class GlassPane(
         if (halo != null) drawTile(shadowTile, 0f, 0f, halo, alpha) else drawShadowAround(alpha)
         if (palette.base != Color.Unspecified) drawOutline(outline, palette.base, alpha = alpha)
         drawOutline(outline, fill, alpha = alpha)
-        if (!palette.isLit) drawRim(if (depth == ReliefDepth.LOW) alpha * 0.7f else alpha)
+        val rimAlpha = when {
+            palette.isLit -> 0f
+            palette.isTinted -> 0.5f // On a color, light stands out more.
+            depth == ReliefDepth.LOW -> 0.7f
+            else -> 1f
+        }
+        if (rimAlpha > 0f) drawRim(alpha * rimAlpha)
     }
 
     /** Left out behind the pane itself, where it would show through. */
@@ -174,7 +188,7 @@ internal fun Modifier.solidPane(shape: Shape, depth: ReliefDepth = ReliefDepth.H
     val palette = remember(colors, isBlurred) {
         GlassPalette(colors, base = colors.solidBase(isBlurred))
     }
-    return drawWithCache {
+    return frostSpot().drawWithCache {
         val pane = GlassPane(shape, size, layoutDirection, this, depth, palette)
         onDrawBehind { with(pane) { draw() } }
     }
@@ -215,7 +229,7 @@ internal fun Modifier.frostedPane(backdrop: Backdrop?, shape: Shape, isReadable:
         if (isReadable) colorControls(brightness = if (isDark) -0.2f else 0.2f, contrast = 0.6f, saturation = 1.2f)
         blur(FrostBlur.toPx())
     }
-    return drawBackdrop(backdrop, shape = { shape }, highlight = null, shadow = null, effects = effects)
+    return frostSpot().drawBackdrop(backdrop, shape = { shape }, highlight = null, shadow = null, effects = effects)
         .drawWithCache {
             val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.HIGH, palette)
             onDrawBehind { with(pane) { draw() } }

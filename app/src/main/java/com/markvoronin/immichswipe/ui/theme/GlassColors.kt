@@ -32,8 +32,13 @@ data class GlassColors(
     val rim: List<Color>,
     val shadow: Color,
     /** How strongly a lit surface glows in its own color. */
-    val haloAlpha: Float
-)
+    val haloAlpha: Float,
+    /** Laid over a [well], for what is chosen in it: the palette's own color, but still glass, with [onTint] on it. */
+    val tint: Color
+) {
+    /** For text and icons on the [tint]. */
+    val onTint: Color get() = Color.White
+}
 
 /** Set while the glass style is on; null in the other styles. */
 val LocalGlassColors = compositionLocalOf<GlassColors?> { null }
@@ -112,7 +117,8 @@ internal fun glassColors(scheme: ColorScheme, dark: Boolean, photoPage: List<Col
             well = tint.pageColor(4f, DarkPageChroma, boost).copy(alpha = 0.3f),
             rim = whites(0.5f, 0.13f, 0.08f, 0.3f),
             shadow = tint.pageColor(3f, DarkPageChroma, boost).copy(alpha = 0.34f),
-            haloAlpha = 0.36f
+            haloAlpha = 0.36f,
+            tint = scheme.primary.readableAt(54f).copy(alpha = 0.7f)
         )
     } else {
         GlassColors(
@@ -123,7 +129,8 @@ internal fun glassColors(scheme: ColorScheme, dark: Boolean, photoPage: List<Col
             well = tint.pageColor(38f, 26f, boost).copy(alpha = 0.11f),
             rim = whites(1f, 0.55f, 0.4f, 1f),
             shadow = tint.pageColor(36f, 28f, boost).copy(alpha = 0.19f),
-            haloAlpha = 0.3f
+            haloAlpha = 0.3f,
+            tint = scheme.primary.readableAt(scheme.primary.tone.coerceAtMost(36f)).copy(alpha = 0.82f)
         )
     }
 }
@@ -136,7 +143,8 @@ internal fun lerp(start: GlassColors, stop: GlassColors, fraction: Float) = Glas
     well = lerp(start.well, stop.well, fraction),
     rim = lerp(start.rim, stop.rim, fraction),
     shadow = lerp(start.shadow, stop.shadow, fraction),
-    haloAlpha = start.haloAlpha + (stop.haloAlpha - start.haloAlpha) * fraction
+    haloAlpha = start.haloAlpha + (stop.haloAlpha - start.haloAlpha) * fraction,
+    tint = lerp(start.tint, stop.tint, fraction)
 )
 
 private fun lerp(start: List<Color>, stop: List<Color>, fraction: Float) =

@@ -4,13 +4,18 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markvoronin.immichswipe.ui.theme.FrostSpot
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.frostSpot
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.rememberSurfaceFactory
 
 private const val HeaderKeyPrefix = "header_"
@@ -50,7 +55,8 @@ internal fun sectionSpans(visible: List<SectionItem>, goesOnBelow: Boolean, over
 @Composable
 internal fun Modifier.reliefSections(state: LazyListState, headerGap: Dp, sidePadding: Dp): Modifier {
     val surfaces = rememberSurfaceFactory() ?: return this
-    return drawBehind {
+    val frost = remember { FrostSpot() }
+    return (if (isGlass()) frostSpot(frost) else this).drawBehind {
         val layoutInfo = state.layoutInfo
         val origin = -layoutInfo.viewportStartOffset
         fun LazyListItemInfo.toSectionItem() = SectionItem(
@@ -71,7 +77,10 @@ internal fun Modifier.reliefSections(state: LazyListState, headerGap: Dp, sidePa
             val cardSize = Size(size.width - 2 * side, span.bottom - span.top)
             if (cardSize.height > 0f) {
                 val card = surfaces.create(RoundedCornerShape(28.dp), cardSize, layoutDirection, this, ReliefDepth.HIGH)
-                translate(side, span.top) { with(card) { draw() } }
+                translate(side, span.top) {
+                    with(frost) { drawFrost(card.outline, offset = Offset(side, span.top)) }
+                    with(card) { draw() }
+                }
             }
         }
     }

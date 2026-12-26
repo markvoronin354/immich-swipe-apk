@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import com.markvoronin.immichswipe.core.GlassBackground
 
@@ -50,15 +51,24 @@ internal fun Modifier.glassPage(background: GlassBackground = LocalGlassBackgrou
     val isPreview = photo != null && background != LocalGlassBackground.current && background != GlassBackground.PHOTO
     val colors = if (isPreview) current.copy(page = photo.palettePage) else current
     val snow = remember { SnowMask() }
-    return drawWithCache {
-        // Runs at 160 degrees: down, and a little to the right.
-        val (start, middle, end) = colors.page
-        val page = angledGradient(size, PageDirection, 0f to start, PageMiddle to middle, 1f to end)
-        val drawBackground = prepareBackground(background, colors, snow, photo)
-        onDrawBehind {
-            drawRect(page)
-            clipRect { drawBackground() }
-        }
+    val frost = remember(background, colors) {
+        if (!background.hasDetail) return@remember null
+        PageFrost { PageScope(size, this).preparePage(background, colors, snow, photo = null)() }
+    }
+    return frostSource(frost).drawWithCache {
+        val drawPage = PageScope(size, this).preparePage(background, colors, snow, photo)
+        onDrawBehind { drawPage() }
+    }
+}
+
+private fun PageScope.preparePage(background: GlassBackground, colors: GlassColors, snow: SnowMask, photo: PagePhoto?): DrawScope.() -> Unit {
+    // Runs at 160 degrees: down, and a little to the right.
+    val (start, middle, end) = colors.page
+    val page = angledGradient(size, PageDirection, 0f to start, PageMiddle to middle, 1f to end)
+    val drawBackground = prepareBackground(background, colors, snow, photo)
+    return {
+        drawRect(page)
+        clipRect { drawBackground() }
     }
 }
 

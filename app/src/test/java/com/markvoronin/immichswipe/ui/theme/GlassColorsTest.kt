@@ -94,6 +94,14 @@ class GlassColorsTest {
     }
 
     @Test
+    fun `text stays readable on tinted glass, which stands out from the track it is in`() = forEachPalette { name, _, colors, _ ->
+        val tracks = colors.backdrops().flatMap { backdrop -> colors.face.drop(1).map { colors.well.compositeOver(it.compositeOver(backdrop)) } }
+        checkReadable("$name on tint", colors.onTint, tracks.map { colors.tint.compositeOver(it) })
+        val least = tracks.minOf { contrast(colors.tint.compositeOver(it), it) }
+        if (least < 2f) unreadable += "$name: the tint is only $least from its track"
+    }
+
+    @Test
     fun `the page gets darker away from the light, and a pane is lighter than the page`() = forEachPalette { name, _, colors, _ ->
         assertEquals(name, colors.page.sortedByDescending { it.tone }, colors.page)
         colors.page.forEach { page ->
