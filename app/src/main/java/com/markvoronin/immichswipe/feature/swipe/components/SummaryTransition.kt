@@ -15,12 +15,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -31,8 +33,13 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.toSize
 import com.markvoronin.immichswipe.feature.duplicates.components.RoundRectClip
 import com.markvoronin.immichswipe.feature.duplicates.components.rectAround
+import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
 import com.markvoronin.immichswipe.ui.theme.LocalReliefColors
+import com.markvoronin.immichswipe.ui.theme.RimWidth
+import com.markvoronin.immichswipe.ui.theme.faceBrush
 import com.markvoronin.immichswipe.ui.theme.reliefLayer
+import com.markvoronin.immichswipe.ui.theme.rimBrush
+import com.markvoronin.immichswipe.ui.theme.solidBase
 import kotlinx.coroutines.flow.first
 
 internal val HeaderPillCorner = 22.dp
@@ -128,16 +135,20 @@ internal fun Modifier.summarySource(transition: SummaryTransition, source: Summa
         .reliefLayer { alpha = transition.alphaOf(source) }
 }
 
-/** On the popup's content: draws the panel behind it, which grows out of its source and uncovers the content. */
+/**
+ * On the popup's content: draws the panel behind it, which grows out of its source and uncovers the content. A glass one
+ * shows some of the screen behind it, more if that [isBlurredBehind].
+ */
 @Composable
-internal fun Modifier.summaryPanel(transition: SummaryTransition): Modifier {
+internal fun Modifier.summaryPanel(transition: SummaryTransition, isBlurredBehind: Boolean): Modifier {
+    val glass = LocalGlassColors.current
     val pillColor = LocalReliefColors.current?.let { lerp(it.faceStart, it.faceEnd, 0.5f) }
         ?: CardDefaults.cardColors().containerColor
     val syncButtonColor = MaterialTheme.colorScheme.primary
-    val panelColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val panelColor = glass?.solidBase(isBlurredBehind) ?: MaterialTheme.colorScheme.surfaceContainerLow
 
     fun sourceColor(): Color = when (transition.source) {
-        transition.pill -> pillColor
+        transition.pill -> if (glass != null) panelColor else pillColor
         transition.syncButton -> syncButtonColor
         else -> panelColor
     }
@@ -149,6 +160,11 @@ internal fun Modifier.summaryPanel(transition: SummaryTransition): Modifier {
         return current.height * size.width / current.width
     }
 
+    fun panelScale(size: Size): Float {
+        val panel = transition.panelBounds ?: return 1f
+        return lerp(transition.startBounds(panel), panel, transition.progress).width / size.width
+    }
+
     return this
         .onGloballyPositioned { transition.panelBounds = Rect(it.positionOnScreen(), it.size.toSize()) }
         .graphicsLayer {
@@ -158,23 +174,30 @@ internal fun Modifier.summaryPanel(transition: SummaryTransition): Modifier {
                 return@graphicsLayer
             }
             val current = lerp(transition.startBounds(panel), panel, transition.progress)
-            val scale = current.width / size.width
+            val scale = panelScale(size)
             transformOrigin = TransformOrigin(0f, 0f)
             scaleX = scale
             scaleY = scale
             translationX = current.left - panel.left
             translationY = current.top - panel.top
-            alpha = transition.panelAlpha
+            // Glass that comes out of glass fades over from it. Both at full strength would be too bright.
+            alpha = if (glass != null && transition.source !== transition.syncButton) ramp(transition.progress, 0f, 0.2f) else transition.panelAlpha
             val corner = lerp(transition.startCorner(), SummaryCorner, transition.progress)
             shape = RoundRectClip(Rect(Offset.Zero, Size(size.width, panelHeight(size))), corner.toPx() / scale)
             clip = true
         }
         .drawBehind {
-            drawRect(
-                // Done early, so the content doesn't show up on the color of the button.
-                color = lerp(sourceColor(), panelColor, ramp(transition.progress, 0f, 0.35f)),
-                size = Size(size.width, panelHeight(size))
-            )
+            val panelSize = Size(size.width, panelHeight(size))
+            // Done early, so the content doesn't show up on the color of the button.
+            val change = ramp(transition.progress, 0f, 0.35f)
+            drawRect(color = lerp(sourceColor(), panelColor, change), size = panelSize)
+            if (glass != null) {
+                drawRect(faceBrush(glass, panelSize), size = panelSize, alpha = change)
+                // Half of it is clipped away with everything else outside the panel.
+                val corner = lerp(transition.startCorner(), SummaryCorner, transition.progress).toPx() / panelScale(size)
+                val rim = Stroke(RimWidth.toPx() * 2 / panelScale(size))
+                drawRoundRect(rimBrush(glass, panelSize), size = panelSize, cornerRadius = CornerRadius(corner), alpha = change, style = rim)
+            }
         }
         .graphicsLayer { alpha = transition.contentAlpha }
 }

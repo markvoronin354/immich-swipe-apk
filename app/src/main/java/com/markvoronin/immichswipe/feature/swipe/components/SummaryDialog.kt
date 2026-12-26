@@ -102,11 +102,14 @@ import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdg
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.findActivity
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
+import com.markvoronin.immichswipe.ui.theme.BlurredDim
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.blurBehindDialog
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.sectionTitleColor
 import com.markvoronin.immichswipe.ui.theme.tileGap
 import com.markvoronin.immichswipe.ui.theme.tileShape
 import kotlinx.coroutines.launch
@@ -158,7 +161,9 @@ fun SummaryDialog(
             if (isOpen) transition.open() else transition.close()
         }
 
-        val dimAmount = rememberOwnDim()
+        val isBlurredBehind = blurBehindDialog(isOpen)
+        val ownDim = rememberOwnDim()
+        val dimAmount = if (isBlurredBehind) BlurredDim else ownDim
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
@@ -172,7 +177,7 @@ fun SummaryDialog(
                     .safeDrawingPadding()
                     .fillMaxWidth(0.92f)
                     .padding(vertical = 16.dp)
-                    .summaryPanel(transition),
+                    .summaryPanel(transition, isBlurredBehind),
                 shape = RectangleShape,
                 color = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface
@@ -285,7 +290,7 @@ fun SummaryDialog(
                                     stringResource(R.string.swipe_check_before_delete).uppercase(),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = sectionTitleColor(MaterialTheme.colorScheme.primary)
                                 )
                             }
                             val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size

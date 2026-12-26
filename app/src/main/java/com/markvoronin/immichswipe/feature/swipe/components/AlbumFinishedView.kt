@@ -66,7 +66,10 @@ import com.markvoronin.immichswipe.feature.swipe.SwipeDecision
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isGlass
+import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.solidPane
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -141,9 +144,13 @@ fun AlbumFinishedView(
                         modifier = trackCenter
                     )
                     // On its own surface, so it stays readable over any photo.
+                    val titleShape = RoundedCornerShape(28.dp)
+                    val isGlass = isGlass()
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                        modifier = Modifier.solidPane(titleShape),
+                        shape = titleShape,
+                        color = paneContainerColor(MaterialTheme.colorScheme.primaryContainer),
+                        contentColor = with(MaterialTheme.colorScheme) { if (isGlass) onSurface else onPrimaryContainer }
                     ) {
                         FinishedTitle(Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
                     }
