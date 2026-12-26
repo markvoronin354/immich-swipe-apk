@@ -28,10 +28,12 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -111,9 +113,17 @@ internal fun Modifier.castShadow(shape: Shape, depth: ReliefDepth = ReliefDepth.
  * Like [raised], for a surface that slides around behind the content: it is at [bounds], less [inset] on each side.
  * It is kept inside the content's own bounds, so it squashes against the ends when it overshoots. In the glass style it is
  * tinted glass whatever its [face], for content in [GlassColors.onTint].
+ * [stretch] distorts what is drawn, which takes no new surface. The nearer an end, the more it does so away from it.
  */
 @Composable
-internal fun Modifier.raisedAt(shape: Shape, depth: ReliefDepth, face: Color, inset: Dp, bounds: () -> Rect?): Modifier {
+internal fun Modifier.raisedAt(
+    shape: Shape,
+    depth: ReliefDepth,
+    face: Color,
+    inset: Dp,
+    stretch: () -> ScaleFactor,
+    bounds: () -> Rect?
+): Modifier {
     val surfaces = rememberSurfaceFactory(face, isTinted = true) ?: return this
     return drawWithCache {
         val limits = size.toRect().deflate(inset.toPx())
@@ -123,7 +133,13 @@ internal fun Modifier.raisedAt(shape: Shape, depth: ReliefDepth, face: Color, in
             if (target != null && target.width >= 1f && target.height >= 1f) {
                 val surface = last?.takeIf { it.size == target.size }
                     ?: surfaces.create(shape, target.size, layoutDirection, this, depth).also { last = it }
-                translate(target.left, target.top) { with(surface) { draw() } }
+                val room = limits.width - target.width
+                val towardsEnd = if (room > 0f) (target.left - limits.left) / room else 0.5f
+                val pivot = Offset(target.width * towardsEnd, target.height / 2f)
+                val (scaleX, scaleY) = stretch()
+                translate(target.left, target.top) {
+                    scale(scaleX, scaleY, pivot) { with(surface) { draw() } }
+                }
             }
         }
     }
