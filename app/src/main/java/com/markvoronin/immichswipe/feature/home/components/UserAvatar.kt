@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +45,9 @@ fun UserAvatar(
     // Set for avatars of saved accounts other than the active one, so they load with their own key.
     loadAsAccountId: String? = null,
     borderWidth: Dp = 1.dp,
+    shape: Shape = CircleShape,
+    // Turns the outline by this many degrees, while the photo inside stays upright.
+    outlineTurn: () -> Float = { 0f },
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
@@ -55,12 +60,14 @@ fun UserAvatar(
     }
 
     val baseModifier = modifier
-        .border(borderWidth, avatarColor, CircleShape)
+        .graphicsLayer { rotationZ = outlineTurn() }
+        .border(borderWidth, avatarColor, shape)
         .padding(borderWidth)
-        .clip(CircleShape)
+        .clip(shape)
         .let { if (onClick != null) it.clickable(onClick = onClick) else it }
         // On the avatar itself, so it also covers the letter placeholder shown while the image loads or is missing.
         .let { if (contentDescription != null) it.semantics { this.contentDescription = contentDescription } else it }
+        .graphicsLayer { rotationZ = -outlineTurn() }
 
     if (imageUrl != null) {
         SubcomposeAsyncImage(
@@ -108,7 +115,8 @@ fun AvatarPlaceholder(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(avatarColor, CircleShape),
+            // The avatar clips it to its own shape.
+            .background(avatarColor),
         contentAlignment = Alignment.Center,
     ) {
         val minDim = minOf(maxWidth, maxHeight)

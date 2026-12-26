@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +49,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.feature.common.COOKIE_TURN_MILLIS
 import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
+import com.markvoronin.immichswipe.feature.common.cascadeIn
+import com.markvoronin.immichswipe.feature.common.rememberCascadeProgress
 import com.markvoronin.immichswipe.feature.home.StatsUiData
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
@@ -56,7 +60,7 @@ import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.pressed
-import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import com.markvoronin.immichswipe.ui.theme.tileGap
 import com.markvoronin.immichswipe.ui.theme.tileShape
@@ -113,11 +117,12 @@ fun StatsPopup(
 
                 StatsSectionHeader(
                     title = stringResource(R.string.stats_section_global),
-                    modifier = Modifier.align(Alignment.Start)
+                    modifier = Modifier.align(Alignment.Start).cascadeIn(0)
                 )
                 Spacer(Modifier.height(4.dp))
 
                 // Connected 2x2 group: tiles sit close with a small gap; only the group's outer corners are fully rounded.
+                // They cascade in diagonally, from the top left.
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(tileGap())
@@ -133,7 +138,8 @@ fun StatsPopup(
                             badgeColor = MaterialTheme.colorScheme.errorContainer,
                             badgeContentColor = MaterialTheme.colorScheme.onErrorContainer,
                             shape = gridTileShape(row = 0, column = 0),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).cascadeIn(1),
+                            badgeProgress = rememberCascadeProgress(1, COOKIE_TURN_MILLIS)::value
                         )
                         StatCard(
                             label = stringResource(R.string.stats_bytes_saved),
@@ -142,7 +148,8 @@ fun StatsPopup(
                             badgeColor = MaterialTheme.colorScheme.secondaryContainer,
                             badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                             shape = gridTileShape(row = 0, column = 1),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).cascadeIn(2),
+                            badgeProgress = rememberCascadeProgress(2, COOKIE_TURN_MILLIS)::value
                         )
                     }
 
@@ -157,7 +164,8 @@ fun StatsPopup(
                             badgeColor = MaterialTheme.colorScheme.primaryContainer,
                             badgeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             shape = gridTileShape(row = 1, column = 0),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).cascadeIn(2),
+                            badgeProgress = rememberCascadeProgress(2, COOKIE_TURN_MILLIS)::value
                         )
                         StatCard(
                             label = stringResource(R.string.stats_albums_completed),
@@ -166,7 +174,8 @@ fun StatsPopup(
                             badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
                             badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                             shape = gridTileShape(row = 1, column = 1),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).cascadeIn(3),
+                            badgeProgress = rememberCascadeProgress(3, COOKIE_TURN_MILLIS)::value
                         )
                     }
                 }
@@ -175,7 +184,7 @@ fun StatsPopup(
 
                 StatsSectionHeader(
                     title = stringResource(R.string.stats_section_weekly),
-                    modifier = Modifier.align(Alignment.Start)
+                    modifier = Modifier.align(Alignment.Start).cascadeIn(3)
                 )
                 Spacer(Modifier.height(4.dp))
 
@@ -187,13 +196,13 @@ fun StatsPopup(
                         label = stringResource(R.string.stats_deleted_count),
                         value = "%,d".format(stats.weeklyDeleted),
                         shape = connectedTileShape(index = 0, count = 2, outer = 24.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).cascadeIn(4)
                     )
                     WeeklyStatTile(
                         label = stringResource(R.string.stats_bytes_saved),
                         value = formatSize(stats.weeklyBytesSaved),
                         shape = connectedTileShape(index = 1, count = 2, outer = 24.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).cascadeIn(5)
                     )
                 }
 
@@ -201,7 +210,7 @@ fun StatsPopup(
 
                 StatsSectionHeader(
                     title = stringResource(R.string.stats_distribution_title),
-                    modifier = Modifier.align(Alignment.Start)
+                    modifier = Modifier.align(Alignment.Start).cascadeIn(5)
                 )
                 Spacer(Modifier.height(8.dp))
 
@@ -210,14 +219,15 @@ fun StatsPopup(
                     Text(
                         text = stringResource(R.string.stats_no_data),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.cascadeIn(6)
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DistributionBar(label = stringResource(R.string.swipe_keep), percentValue = distribution["KEEP"] ?: 0f, color = Color(0xFF4CAF50))
-                        DistributionBar(label = stringResource(R.string.swipe_delete), percentValue = distribution["DELETE"] ?: 0f, color = Color(0xFFF44336))
-                        DistributionBar(label = stringResource(R.string.swipe_archive), percentValue = distribution["ARCHIVE"] ?: 0f, color = Color(0xFFFF9800))
-                        DistributionBar(label = stringResource(R.string.swipe_locked), percentValue = distribution["LOCK"] ?: 0f, color = Color(0xFF9C27B0))
+                        DistributionBar(label = stringResource(R.string.swipe_keep), percentValue = distribution["KEEP"] ?: 0f, color = Color(0xFF4CAF50), modifier = Modifier.cascadeIn(6))
+                        DistributionBar(label = stringResource(R.string.swipe_delete), percentValue = distribution["DELETE"] ?: 0f, color = Color(0xFFF44336), modifier = Modifier.cascadeIn(7))
+                        DistributionBar(label = stringResource(R.string.swipe_archive), percentValue = distribution["ARCHIVE"] ?: 0f, color = Color(0xFFFF9800), modifier = Modifier.cascadeIn(8))
+                        DistributionBar(label = stringResource(R.string.swipe_locked), percentValue = distribution["LOCK"] ?: 0f, color = Color(0xFF9C27B0), modifier = Modifier.cascadeIn(9))
                     }
                 }
                 
@@ -282,7 +292,7 @@ private fun WeeklyStatTile(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** A figure with an icon badge, which grows and turns into place as [badgeProgress] goes from 0 to 1. */
 @Composable
 fun StatCard(
     label: String,
@@ -291,7 +301,8 @@ fun StatCard(
     badgeColor: Color,
     badgeContentColor: Color,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp)
+    shape: Shape = RoundedCornerShape(16.dp),
+    badgeProgress: () -> Float = { 1f }
 ) {
     Surface(
         modifier = modifier.pressed(tileShape(shape), ReliefDepth.MEDIUM),
@@ -311,14 +322,7 @@ fun StatCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Neutral tile; the expressive cookie badge carries the only accent color.
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .raisedBackground(badgeColor, MaterialShapes.Cookie9Sided.toShape()),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = badgeContentColor, modifier = Modifier.size(22.dp))
-                }
+                CookieBadge(icon, badgeColor, badgeContentColor, badgeProgress)
                 Spacer(Modifier.width(8.dp))
                 // Shrinks long values (e.g. "147.37 MB") so they fit beside the badge.
                 Text(
@@ -338,9 +342,45 @@ fun StatCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DistributionBar(label: String, percentValue: Float, color: Color) {
-    Column {
+private fun CookieBadge(icon: ImageVector, color: Color, contentColor: Color, progress: () -> Float) {
+    val shape = MaterialShapes.Cookie9Sided.toShape()
+    val hasRelief = isNeumorphic()
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .graphicsLayer {
+                val scale = 0.6f + 0.4f * progress()
+                scaleX = scale
+                scaleY = scale
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        // Its light comes from the top left, so the relief can't turn along: it fades in behind the flat outline once that
+        // is nearly still, and only then takes over from it. Never quite 0, so its shadows are ready before they show.
+        Spacer(
+            Modifier
+                .matchParentSize()
+                .raised(shape, ReliefDepth.LOW, color, alpha = { ((progress() - 0.9f) / 0.07f).coerceIn(0.001f, 1f) })
+        )
+        // Only the outline turns: the icon stays upright.
+        Spacer(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    rotationZ = (progress() - 1f) * 90f
+                    alpha = if (hasRelief) ((1f - progress()) / 0.03f).coerceIn(0f, 1f) else 1f
+                }
+                .background(color, shape)
+        )
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+fun DistributionBar(label: String, percentValue: Float, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween

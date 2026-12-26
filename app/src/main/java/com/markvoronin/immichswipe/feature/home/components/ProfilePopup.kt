@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -69,7 +70,10 @@ import com.markvoronin.immichswipe.domain.model.AccountSummary
 import com.markvoronin.immichswipe.domain.model.User
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
+import com.markvoronin.immichswipe.feature.common.COOKIE_TURN_MILLIS
 import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
+import com.markvoronin.immichswipe.feature.common.cascadeIn
+import com.markvoronin.immichswipe.feature.common.rememberCascadeProgress
 import com.markvoronin.immichswipe.feature.settings.components.SettingsItemGap
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
@@ -147,35 +151,28 @@ fun ProfilePopup(
                 ) {
                     Spacer(Modifier.height(12.dp))
 
-                // Profile Avatar
-                UserAvatar(
-                    userId = user?.id,
-                    baseUrl = baseUrlClean,
-                    name = user?.name ?: user?.email,
-                    avatarColorName = user?.avatarColor,
-                    modifier = if (isNeumorphic()) Modifier.size(108.dp).raised(CircleShape).padding(6.dp) else Modifier.size(96.dp),
-                    borderWidth = 3.dp,
-                    contentDescription = stringResource(R.string.settings_section_account)
-                )
+                CascadingAvatar(user = user, baseUrl = baseUrlClean)
 
                 Spacer(Modifier.height(16.dp))
 
                 Text(
                     text = user?.name ?: stringResource(R.string.home_user_fallback),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.cascadeIn(1)
                 )
                 Text(
                     text = user?.email ?: "",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.cascadeIn(1)
                 )
 
                 Spacer(Modifier.height(20.dp))
 
                 // Account details: storage and server status as gap-separated tiles
                 Surface(
-                    modifier = Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp)),
+                    modifier = Modifier.fillMaxWidth().cascadeIn(2).raised(RoundedCornerShape(28.dp)),
                     shape = RoundedCornerShape(28.dp),
                     color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
@@ -297,6 +294,7 @@ fun ProfilePopup(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .cascadeIn(3)
                         .padding(horizontal = 4.dp, vertical = 6.dp)
                 ) {
                     Icon(
@@ -316,7 +314,7 @@ fun ProfilePopup(
 
                 // Saved Accounts Card Container
                 Surface(
-                    modifier = Modifier.fillMaxWidth().raised(RoundedCornerShape(28.dp)),
+                    modifier = Modifier.fillMaxWidth().cascadeIn(4).raised(RoundedCornerShape(28.dp)),
                     shape = RoundedCornerShape(28.dp),
                     color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
@@ -414,7 +412,7 @@ fun ProfilePopup(
                     // Logout Action Button (Settings style)
                     AppButton(
                         onClick = { showLogoutConfirmation = true },
-                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        modifier = Modifier.fillMaxWidth().height(44.dp).cascadeIn(5),
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ) {
@@ -433,6 +431,7 @@ fun ProfilePopup(
                 // Source Code Link
                 Row(
                     modifier = Modifier
+                        .cascadeIn(6)
                         .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             val intent = Intent(
@@ -464,7 +463,7 @@ fun ProfilePopup(
                     text = "v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.cascadeIn(7).padding(top = 8.dp)
                 )
                 Spacer(Modifier.height(24.dp))
             }
@@ -572,6 +571,38 @@ fun ProfilePopup(
                     Text(stringResource(R.string.common_cancel))
                 }
             }
+        )
+    }
+}
+
+/** Grows into place at the head of the cascade, while its cookie outline turns to a stop around the photo. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CascadingAvatar(user: User?, baseUrl: String) {
+    val progress = rememberCascadeProgress(index = 0, durationMillis = COOKIE_TURN_MILLIS)
+    val shape = MaterialShapes.Cookie9Sided.toShape()
+    Box(
+        modifier = Modifier
+            .graphicsLayer {
+                val scale = 0.6f + 0.4f * progress.value
+                scaleX = scale
+                scaleY = scale
+            }
+            // Its light comes from the top left, so it can't turn along: it fades in once the outline is nearly still.
+            .raised(shape, alpha = { ((progress.value - 0.9f) / 0.1f).coerceIn(0f, 1f) })
+            .padding(if (isNeumorphic()) 6.dp else 0.dp)
+            .graphicsLayer { alpha = progress.value }
+    ) {
+        UserAvatar(
+            userId = user?.id,
+            baseUrl = baseUrl,
+            name = user?.name ?: user?.email,
+            avatarColorName = user?.avatarColor,
+            modifier = Modifier.size(96.dp),
+            borderWidth = 3.dp,
+            shape = shape,
+            outlineTurn = { (progress.value - 1f) * 90f },
+            contentDescription = stringResource(R.string.settings_section_account)
         )
     }
 }
