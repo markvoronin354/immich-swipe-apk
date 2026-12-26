@@ -31,7 +31,7 @@ Ce projet est un fork basé sur le projet original [Minos2020/immich-swipe-andro
 - **🔄 Support Multi-Comptes** : Changez d'utilisateur facilement ; vos décisions locales et votre progression sont sauvegardées séparément pour chaque compte.
 - **🗃️ Gestion de la Base de Données et Cache** : Exportez, importez ou videz votre base locale (format JSON) et gérez le cache d'images et de vidéos.
 - **🚦 Diagnostic de Connexion** : Indicateur de statut en temps réel, support HTTP et IP directes, serveurs derrière une autorité de certification privée (installez son certificat dans les réglages d'Android) ou un proxy qui exige des en-têtes de requête personnalisés, et accès aux journaux (logs) intégrés.
-- **🎨 Interface Moderne** : Développée avec Jetpack Compose et Material Design 3, disponible en Français, Anglais et Espagnol.
+- **🎨 Interface Moderne** : Développée avec Jetpack Compose et Material Design 3, disponible en Français, Anglais et Espagnol. Trois styles au choix : Standard, Neumorphique et Verre, en clair et en sombre.
 
 ## ⚙️ Configuration & Permissions de la Clé API
 

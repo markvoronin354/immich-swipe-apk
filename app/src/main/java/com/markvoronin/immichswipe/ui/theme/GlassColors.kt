@@ -47,6 +47,9 @@ private val LightPageTones = listOf(95.5f, 92f, 89.5f)
 private const val DarkPageChroma = 12f
 private const val LightPageChroma = 8f
 
+// An accent this colorful, or more, makes for a palette that isn't gray.
+private const val VividChroma = 20f
+
 // Neighbouring hues, for the lights to belong together in every palette.
 private val LightHues = listOf(-0.8f, 0f, 0.8f)
 
@@ -97,26 +100,28 @@ internal fun ColorScheme.glass(dark: Boolean): ColorScheme {
 /** The glass for the palette [scheme], as it is before [glass]. */
 internal fun glassColors(scheme: ColorScheme, dark: Boolean): GlassColors {
     val tint = scheme.surfaceContainerHigh
+    // The page takes more of the surfaces' hue than they have themselves, unless the palette is meant to be gray.
+    val boost = 1f + (scheme.primary.chroma / VividChroma).coerceAtMost(1f)
     return if (dark) {
         GlassColors(
-            page = DarkPageTones.map { tint.pageColor(it, DarkPageChroma) },
+            page = DarkPageTones.map { tint.pageColor(it, DarkPageChroma, boost) },
             lights = LightHues.map { scheme.primary.light(tone = 42f, chroma = 42f, turn = it).copy(alpha = 0.32f) },
             face = whites(0.14f, 0.065f, 0.085f),
             inner = whites(0.16f, 0.07f),
-            well = tint.pageColor(4f, DarkPageChroma).copy(alpha = 0.3f),
+            well = tint.pageColor(4f, DarkPageChroma, boost).copy(alpha = 0.3f),
             rim = whites(0.5f, 0.13f, 0.08f, 0.3f),
-            shadow = tint.pageColor(3f, DarkPageChroma).copy(alpha = 0.34f),
+            shadow = tint.pageColor(3f, DarkPageChroma, boost).copy(alpha = 0.34f),
             haloAlpha = 0.36f
         )
     } else {
         GlassColors(
-            page = LightPageTones.map { tint.pageColor(it, LightPageChroma) },
+            page = LightPageTones.map { tint.pageColor(it, LightPageChroma, boost) },
             lights = LightHues.map { scheme.primary.light(tone = 82f, chroma = 34f, turn = it).copy(alpha = 0.4f) },
             face = whites(0.74f, 0.34f, 0.46f),
             inner = whites(0.95f, 0.45f),
-            well = tint.pageColor(38f, 26f).copy(alpha = 0.11f),
+            well = tint.pageColor(38f, 26f, boost).copy(alpha = 0.11f),
             rim = whites(1f, 0.55f, 0.4f, 1f),
-            shadow = tint.pageColor(36f, 28f).copy(alpha = 0.19f),
+            shadow = tint.pageColor(36f, 28f, boost).copy(alpha = 0.19f),
             haloAlpha = 0.3f
         )
     }
@@ -138,11 +143,13 @@ private fun lerp(start: List<Color>, stop: List<Color>, fraction: Float) =
 
 private fun whites(vararg alphas: Float) = alphas.map { Color.White.copy(alpha = it) }
 
-/** A palette's surfaces are nearly gray. The page is large and lies behind glass, so it takes more of their hue. */
-private fun Color.pageColor(tone: Float, maxChroma: Float): Color {
+private val Color.chroma: Float get() = convert(ColorSpaces.CieLab).let { hypot(it.green, it.blue) }
+
+/** A palette's surfaces are nearly gray. The page is large and lies behind glass, so it takes [boost] times their color. */
+private fun Color.pageColor(tone: Float, maxChroma: Float, boost: Float): Color {
     val lab = convert(ColorSpaces.CieLab)
-    val chroma = hypot(lab.green, lab.blue)
-    val scale = if (chroma > 0f) min(chroma * 2f, maxChroma) / chroma else 0f
+    val ownChroma = chroma
+    val scale = if (ownChroma > 0f) min(ownChroma * boost, maxChroma) / ownChroma else 0f
     return labColor(tone, lab.green * scale, lab.blue * scale)
 }
 
@@ -161,7 +168,7 @@ internal fun Color.readableAt(tone: Float): Color {
 /** This color as a light: its hue turned by [turn], in radians, and only as colorful as the palette itself. */
 private fun Color.light(tone: Float, chroma: Float, turn: Float): Color {
     val lab = convert(ColorSpaces.CieLab)
-    val ownChroma = hypot(lab.green, lab.blue)
+    val ownChroma = this.chroma
     val scale = if (ownChroma > 0f) min(ownChroma, chroma) / ownChroma else 0f
     val a = lab.green * scale
     val b = lab.blue * scale

@@ -61,6 +61,7 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 - Material 3 Expressive throughout: motion scheme, morphing loading indicators, shared-element transitions, and edge-to-edge.
 - Color palette picker with a custom palette editor.
 - Optional neumorphic app style with soft raised and pressed surfaces, in light and dark.
+- Optional glass app style with frosted panes that take on the colors of the photo behind them, in light and dark.
 
 **Extras**
 - First-run tutorial, cleanup reminder notifications, toggleable asset timeline, and shipped baseline profiles.

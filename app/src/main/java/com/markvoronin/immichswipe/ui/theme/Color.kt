@@ -17,7 +17,7 @@ val LightBlue40 = Color(0xFF6B5778)
 val VirtualGold = Color(0xFFAF9A56)
 
 /** The lightness status colors need on glass to be readable at both ends of a pane. */
-internal fun glassStatusTone(dark: Boolean) = if (dark) 83f else 39f
+internal fun glassStatusTone(dark: Boolean) = if (dark) 83.5f else 39f
 
 /** [VirtualGold], with more contrast on the neumorphic style's darker light surfaces and on glass. */
 @Composable

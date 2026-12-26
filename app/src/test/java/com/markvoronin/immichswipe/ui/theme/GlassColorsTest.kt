@@ -14,7 +14,8 @@ import org.junit.Test
 class GlassColorsTest {
 
     // Wallpaper colors come from the system; the custom seeds stand in for how far those can go.
-    private val seeds = listOf(AppPalette.DEFAULT_CUSTOM_SEED, 0xFFFFEB3B.toInt(), 0xFFFF0000.toInt(), 0xFF00FFFF.toInt())
+    private val seeds = listOf(AppPalette.DEFAULT_CUSTOM_SEED, 0xFFFFEB3B.toInt(), 0xFFFF0000.toInt(), 0xFF00FFFF.toInt()) +
+        (0 until 360 step 15).map { hue -> Tone.at(hue.toDouble(), 0.3, 60.0) }
     private val palettes: List<Pair<String, (Boolean) -> ColorScheme>> =
         (AppPalette.entries - AppPalette.WALLPAPER - AppPalette.CUSTOM).map { palette ->
             palette.name to { dark: Boolean -> palette.colorScheme(dark, 0, PaletteStyle.BALANCED) }
@@ -97,6 +98,16 @@ class GlassColorsTest {
         assertEquals(name, colors.page.sortedByDescending { it.tone }, colors.page)
         colors.page.forEach { page ->
             colors.face.forEach { assertTrue(name, it.compositeOver(page).tone > page.tone) }
+        }
+    }
+
+    @Test
+    fun `the page of a gray palette stays closer to gray`() {
+        fun colorfulness(palette: AppPalette, dark: Boolean) =
+            glassColors(palette.colorScheme(dark, 0, PaletteStyle.BALANCED), dark).page.maxOf { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }
+
+        for (dark in listOf(false, true)) {
+            assertTrue("dark=$dark", colorfulness(AppPalette.MONO, dark) < colorfulness(AppPalette.OCEAN, dark) * 0.8f)
         }
     }
 
