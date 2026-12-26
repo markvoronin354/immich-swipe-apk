@@ -49,7 +49,7 @@ internal const val BlurredBaseAlpha = 0.84f
 
 /** The same under a pane that has blurred content right behind it and only an icon on it. */
 private const val FrostedBaseAlpha = 0.35f
-private const val ReadableBaseAlpha = 0.6f
+internal const val ReadableBaseAlpha = 0.6f
 
 internal val RimWidth = 1.dp
 private val FrostBlur = 16.dp
