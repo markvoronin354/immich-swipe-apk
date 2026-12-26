@@ -124,10 +124,11 @@ class SessionManager @Inject constructor(
         if (config == this.config && _api != null) return
         clearImageCache()
         this.config = config
-        this._sessionConfig.value = config
         this._api = RetrofitFactory.create(config) { level, type, statusCode, rawMessage ->
             updateStatus(level, type, statusCode, rawMessage)
         }
+        // Only now: its observers start loading right away, and would still use the previous account's API.
+        this._sessionConfig.value = config
         val initialLevel = if (isNetworkAvailable()) ConnectionLevel.ONLINE else ConnectionLevel.OFFLINE
         val initialType = if (isNetworkAvailable()) DiagStatus.CONNECTED else DiagStatus.NO_INTERNET
         this._connectionStatus.value = ConnectionStatus(initialLevel, initialType)
