@@ -123,6 +123,7 @@
     <string name="settings_style_label">App style</string>
     <string name="settings_style_standard">Standard</string>
     <string name="settings_style_neumorphic">Neumorphic</string>
+    <string name="settings_style_glass">Glass</string>
     <string name="settings_palette_label">Color palette</string>
     <string name="settings_palette_desc">Pick the app\'s accent. Wallpaper follows your system colors.</string>
     <string name="settings_palette_ocean">Ocean</string>

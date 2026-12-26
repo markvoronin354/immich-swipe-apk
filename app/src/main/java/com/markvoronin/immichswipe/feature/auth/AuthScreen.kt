@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -87,6 +86,7 @@ import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
 import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.settings.components.LogsDialog
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.pageBackground
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -144,7 +144,7 @@ fun AuthScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .systemBarsPadding()
             .imePadding()
     ) {

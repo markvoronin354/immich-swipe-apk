@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
@@ -103,6 +101,8 @@ import com.markvoronin.immichswipe.feature.tutorial.TutorialOverlay
 import com.markvoronin.immichswipe.feature.tutorial.rememberTutorialController
 import com.markvoronin.immichswipe.navigation.DeepLinkHandler
 import com.markvoronin.immichswipe.navigation.NavKey
+import com.markvoronin.immichswipe.ui.theme.AppPage
+import com.markvoronin.immichswipe.ui.theme.pageBackground
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 private val navKeySaver = Saver<SnapshotStateList<NavKey>, List<String>>(
@@ -229,7 +229,7 @@ fun HomeScreen(
             Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .pageBackground()
             ) {
                 NavDisplay(
                     backStack = backStack,
@@ -548,7 +548,7 @@ fun HomeScreen(
             onDismissRequest = { viewModel.cancelAddAccount() },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            AppPage {
                 AuthScreen(
                     viewModel = authViewModel,
                     onCancel = { viewModel.cancelAddAccount() }

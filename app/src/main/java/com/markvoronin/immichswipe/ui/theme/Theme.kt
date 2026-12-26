@@ -99,17 +99,20 @@ fun ImmichSwipeTheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val (lightScheme, darkScheme) = remember(palette, customSeed, customStyle, appStyle, context) {
-        val (light, dark) = when {
+    val (lightPalette, darkPalette) = remember(palette, customSeed, customStyle, context) {
+        when {
             palette == AppPalette.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                 dynamicLightColorScheme(context) to dynamicDarkColorScheme(context)
 
             palette == AppPalette.WALLPAPER -> LightColorScheme to DarkColorScheme
             else -> palette.colorScheme(false, customSeed, customStyle) to palette.colorScheme(true, customSeed, customStyle)
         }
+    }
+    val (lightScheme, darkScheme) = remember(lightPalette, darkPalette, appStyle) {
         when (appStyle) {
-            AppStyle.STANDARD -> light to dark
-            AppStyle.NEUMORPHIC -> light.neumorphic(dark = false) to dark.neumorphic(dark = true)
+            AppStyle.STANDARD -> lightPalette to darkPalette
+            AppStyle.NEUMORPHIC -> lightPalette.neumorphic(dark = false) to darkPalette.neumorphic(dark = true)
+            AppStyle.GLASS -> lightPalette.glass(dark = false) to darkPalette.glass(dark = true)
         }
     }
     val darkFraction by animateFloatAsState(
@@ -130,6 +133,14 @@ fun ImmichSwipeTheme(
     } else {
         null
     }
+    val glassColors = if (appStyle == AppStyle.GLASS) {
+        val (light, dark) = remember(lightPalette, darkPalette) {
+            glassColors(lightPalette, dark = false) to glassColors(darkPalette, dark = true)
+        }
+        lerp(light, dark, darkFraction)
+    } else {
+        null
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -143,7 +154,11 @@ fun ImmichSwipeTheme(
         typography = Typography,
         motionScheme = MotionScheme.expressive()
     ) {
-        CompositionLocalProvider(LocalReliefColors provides reliefColors, content = content)
+        CompositionLocalProvider(
+            LocalReliefColors provides reliefColors,
+            LocalGlassColors provides glassColors,
+            content = content
+        )
     }
 }
 
