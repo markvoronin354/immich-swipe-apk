@@ -58,6 +58,7 @@
     </plurals>
     <plurals name="home_sync_all_button">
         <item quantity="one">Sincronizar todo (%1$,d cambio)</item>
+        <item quantity="many">Sincronizar todo (%1$,d cambios)</item>
         <item quantity="other">Sincronizar todo (%1$,d cambios)</item>
     </plurals>
     <string name="home_sync_all_title">¿Sincronizar todos los álbumes?</string>

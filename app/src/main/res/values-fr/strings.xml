@@ -59,6 +59,7 @@
     </plurals>
     <plurals name="home_sync_all_button">
         <item quantity="one">Tout synchroniser (%1$,d modification)</item>
+        <item quantity="many">Tout synchroniser (%1$,d modifications)</item>
         <item quantity="other">Tout synchroniser (%1$,d modifications)</item>
     </plurals>
     <string name="home_sync_all_title">Synchroniser tous les albums ?</string>
