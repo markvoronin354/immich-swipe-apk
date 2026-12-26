@@ -12,12 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.ui.theme.reliefLayer
 
-private const val STAGGER_MILLIS = 60
-private const val RISE_MILLIS = 650
+private const val STAGGER_MILLIS = 50
+private const val RISE_MILLIS = 520
 private val RiseDistance = 28.dp
 
 /** How long a cookie shape takes to turn into place: a little longer than the rows, so it is the last to settle. */
-internal const val COOKIE_TURN_MILLIS = 900
+internal const val COOKIE_TURN_MILLIS = 720
 
 // Takes its time to settle, but doesn't rush the start: the popup itself is still fading in then.
 private val SettleEasing = CubicBezierEasing(0.25f, 0.4f, 0.15f, 1f)
