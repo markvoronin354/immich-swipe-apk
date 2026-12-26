@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,8 +48,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
+import com.markvoronin.immichswipe.ui.theme.asText
 import com.markvoronin.immichswipe.ui.theme.pressedBackground
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,7 @@ fun LogsDialog(
     val logs = rememberLogs(loadLogs)
     val rawLogs = logs?.first
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Box(
@@ -150,7 +151,7 @@ fun rememberLogs(loadLogs: () -> String, key: Any? = Unit): Pair<String, List<St
 @Composable
 fun LogsContent(logs: Pair<String, List<String>>?, modifier: Modifier = Modifier) {
     val errorColor = MaterialTheme.colorScheme.error
-    val warningColor = Color(0xFFFFA500)
+    val warningColor = Color(0xFFFFA500).asText()
 
     BoxWithConstraints(modifier = modifier) {
         val currentLogs = logs

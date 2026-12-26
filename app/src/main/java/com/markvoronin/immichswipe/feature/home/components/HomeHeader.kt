@@ -34,7 +34,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.ConnectionStatus
 import com.markvoronin.immichswipe.domain.model.User
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -67,7 +67,7 @@ fun ProfileButton(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = if (isNeumorphic()) {
+        modifier = if (hasOwnSurfaces()) {
             modifier
                 .padding(horizontal = 4.dp)
                 .size(40.dp)

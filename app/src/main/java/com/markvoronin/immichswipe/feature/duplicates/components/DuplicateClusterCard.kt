@@ -78,7 +78,7 @@ import com.markvoronin.immichswipe.feature.swipe.components.checkedWidthFactor
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -277,7 +277,7 @@ private fun ClusterStatusBadge(isSorted: Boolean) {
     )
     val rotation by animateFloatAsState(
         // A relief keeps its place, for its light to keep coming from the same side.
-        targetValue = if (isSorted && !isNeumorphic()) 90f else 0f,
+        targetValue = if (isSorted && !hasOwnSurfaces()) 90f else 0f,
         animationSpec = motionScheme.slowSpatialSpec(),
         label = "statusRotation"
     )
@@ -308,7 +308,7 @@ private fun ClusterIconTile(
     icon: ImageVector,
     contentDescription: String
 ) {
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         AppIconButton(onClick) { Icon(icon, contentDescription, Modifier.size(IconButtonDefaults.smallIconSize)) }
         return
     }
@@ -355,7 +355,7 @@ private fun RowScope.ClusterDecisionButton(
         )
     }
     val contentPadding = PaddingValues(horizontal = 12.dp)
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         val scheme = MaterialTheme.colorScheme
         val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
         val face by animateColorAsState(if (checked) checkedColor else scheme.background, effects, label = "decisionFace")

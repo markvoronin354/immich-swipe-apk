@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.SyncLock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -69,6 +68,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.auth.AuthScreen
 import com.markvoronin.immichswipe.feature.auth.AuthViewModel
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppTopBar
 import com.markvoronin.immichswipe.feature.common.AppTopBarTitle
@@ -460,7 +460,7 @@ fun HomeScreen(
             }
 
     if (uiState.showBackupWarning) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { viewModel.dismissBackupWarning() },
             icon = {
                 // Same 6-sided cookie and colors as the non-destructive settings dialogs.

@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,11 +83,12 @@ import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.ImmichOpenMode
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.settings.SettingsUiState
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
 import com.markvoronin.immichswipe.feature.swipe.components.ActionButtonSizePreview
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -104,7 +104,7 @@ fun ActionButtonsScreen(
     var showResetDialog by remember { mutableStateOf(false) }
 
     if (showResetDialog) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { showResetDialog = false },
             icon = {
                 Box(
@@ -897,7 +897,7 @@ fun StackToggleButton(
             exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()) + shrinkHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec(), shrinkTowards = Alignment.Start)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                icon(if (isNeumorphic()) LocalContentColor.current else tint)
+                icon(if (hasOwnSurfaces()) LocalContentColor.current else tint)
                 Spacer(Modifier.width(8.dp))
             }
         }

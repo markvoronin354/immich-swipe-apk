@@ -36,7 +36,7 @@ import androidx.compose.ui.zIndex
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -98,7 +98,7 @@ fun SuccessAnimationOverlay() {
         contentAlignment = Alignment.Center
     ) {
         val shape = RoundedCornerShape(32.dp)
-        val elevation = if (isNeumorphic()) 0.dp else 12.dp
+        val elevation = if (hasOwnSurfaces()) 0.dp else 12.dp
         Surface(
             modifier = Modifier
                 .reliefLayer {
@@ -117,7 +117,7 @@ fun SuccessAnimationOverlay() {
                 modifier = Modifier.padding(horizontal = 48.dp, vertical = 40.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (isNeumorphic()) {
+                if (hasOwnSurfaces()) {
                     ReliefCheck { iconScale.value }
                 } else {
                     Box(contentAlignment = Alignment.Center) {

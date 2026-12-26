@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 
 /** A button's normal size, the 48dp minimum touch target: a 28dp icon with 10dp around it. */
 internal val SwipeActionButtonSize = 48.dp
@@ -57,7 +57,7 @@ fun SwipeActionIconButton(
 ) {
     val size = LocalSwipeActionButtonSize.current
     val merged = LocalSwipeActionButtonMerged.current
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         val interactionSource = remember { MutableInteractionSource() }
         val tab = LocalCardTab.current
         Box(

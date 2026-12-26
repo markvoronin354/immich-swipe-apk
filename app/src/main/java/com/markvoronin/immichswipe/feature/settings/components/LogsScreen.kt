@@ -31,7 +31,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressedBackground
 import kotlinx.coroutines.launch
 
@@ -71,7 +71,7 @@ fun LogsScreen(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (isNeumorphic()) 16.dp else 8.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (hasOwnSurfaces()) 16.dp else 8.dp)
         ) {
             AppOutlinedButton(
                 onClick = {

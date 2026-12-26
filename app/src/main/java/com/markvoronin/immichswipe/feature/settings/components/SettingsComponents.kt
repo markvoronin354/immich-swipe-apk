@@ -110,7 +110,8 @@ import com.markvoronin.immichswipe.feature.common.ReliefTrack
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.colorScheme
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.errorFill
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import kotlinx.coroutines.delay
@@ -278,7 +279,7 @@ fun SettingsSection(
 /** Cuts a group into tiles. A neumorphic group stays a single raised card. */
 @Composable
 fun SettingsItemGap(color: Color = MaterialTheme.colorScheme.background) {
-    if (isNeumorphic()) return
+    if (hasOwnSurfaces()) return
     Spacer(
         Modifier
             .fillMaxWidth()
@@ -298,7 +299,7 @@ internal fun SettingsItemIcon(
     iconSize: Dp = 22.dp
 ) {
     val background = when {
-        isDestructive -> MaterialTheme.colorScheme.error
+        isDestructive -> errorFill()
         checked == null -> MaterialTheme.colorScheme.secondaryContainer
         checked -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surfaceVariant
@@ -314,7 +315,7 @@ internal fun SettingsItemIcon(
         checked == null -> MaterialShapes.Cookie6Sided.toShape()
         else -> animatedCookieShape(checked, MaterialTheme.motionScheme.fastSpatialSpec())
     }
-    val neumorphic = isNeumorphic()
+    val neumorphic = hasOwnSurfaces()
     Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
             Modifier
@@ -417,7 +418,7 @@ fun SettingsSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         ReliefSwitch(checked, onCheckedChange, modifier)
         return
     }
@@ -447,7 +448,7 @@ internal fun SettingsSlider(
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         ReliefSlider(value, onValueChange, onValueChangeFinished, modifier)
         return
     }
@@ -602,12 +603,12 @@ internal fun SettingsCard(content: @Composable () -> Unit) {
  */
 @Composable
 internal fun ToggleTrack(content: @Composable (track: Modifier) -> Unit) {
-    if (isNeumorphic()) ReliefTrack(ToggleTrackCorner, content) else content(Modifier)
+    if (hasOwnSurfaces()) ReliefTrack(ToggleTrackCorner, content) else content(Modifier)
 }
 
 /** The space between [SettingsToggleButton]s, which touch when they share a track. */
 @Composable
-internal fun toggleGap(): Dp = if (isNeumorphic()) 0.dp else 3.dp
+internal fun toggleGap(): Dp = if (hasOwnSurfaces()) 0.dp else 3.dp
 
 /** The row holding a group of toggle buttons. */
 @Composable
@@ -652,7 +653,7 @@ fun SettingsToggleButton(
     checkedTileShape: RoundedCornerShape? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         ReliefSegment(selected, onClick, modifier.height(ToggleTrackCorner * 2), content = content)
         return
     }

@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
@@ -47,7 +47,7 @@ fun ScrollToTopButton(
                 .raised(FloatingActionButtonDefaults.shape, face = MaterialTheme.colorScheme.primaryContainer),
             containerColor = reliefContainerColor(MaterialTheme.colorScheme.primaryContainer),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            elevation = if (isNeumorphic()) FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp) else FloatingActionButtonDefaults.elevation()
+            elevation = if (hasOwnSurfaces()) FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp) else FloatingActionButtonDefaults.elevation()
         ) {
             Icon(
                 imageVector = Icons.Default.ArrowUpward,

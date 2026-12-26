@@ -77,7 +77,7 @@ import com.markvoronin.immichswipe.ui.theme.OnUnsyncedBadge
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.UnsyncedBadge
 import com.markvoronin.immichswipe.ui.theme.castShadow
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
@@ -401,7 +401,7 @@ fun AlbumGridItem(
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).castShadow(CircleShape, ReliefDepth.LOW),
                         color = CompletedGreen,
                         shape = CircleShape,
-                        shadowElevation = if (isNeumorphic()) 0.dp else 4.dp
+                        shadowElevation = if (hasOwnSurfaces()) 0.dp else 4.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Check,

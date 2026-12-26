@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +87,7 @@ import coil3.request.crossfade
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.AssetFace
 import com.markvoronin.immichswipe.domain.model.Person
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
@@ -95,7 +95,7 @@ import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.common.DialogPanel
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefBleed
@@ -306,7 +306,7 @@ fun PeopleDialog(
 
     if (showDeleteConfirm) {
         val faceId = state.selectedFaceId
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.people_remove_face)) },
             text = { Text(stringResource(R.string.people_remove_face_confirm)) },
@@ -498,7 +498,7 @@ private fun PeopleBottomPanel(
             else -> LazyRow(
                 modifier = Modifier.reliefBleed(),
                 contentPadding = PaddingValues(horizontal = reliefInset()),
-                horizontalArrangement = Arrangement.spacedBy(if (isNeumorphic()) 14.dp else 8.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (hasOwnSurfaces()) 14.dp else 8.dp)
             ) {
                 items(if (isCurrent) state.faces else emptyList(), key = { it.id }) { face ->
                     FaceChip(face = face, baseUrl = baseUrl, onClick = { onSelectFace(face.id) })
@@ -720,7 +720,7 @@ private fun SelectedFacePanel(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(if (isNeumorphic()) 14.dp else 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(if (hasOwnSurfaces()) 14.dp else 8.dp)) {
             AppButton(onClick = onAssign, enabled = enabled, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Default.Face, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -807,12 +807,12 @@ private fun PersonPickerDialog(
                     )
                 )
 
-                Spacer(Modifier.height(if (isNeumorphic()) 4.dp else 12.dp))
+                Spacer(Modifier.height(if (hasOwnSurfaces()) 4.dp else 12.dp))
 
                 LazyColumn(
                     modifier = Modifier.weight(1f).reliefBleed(),
                     contentPadding = PaddingValues(reliefInset()),
-                    verticalArrangement = Arrangement.spacedBy(if (isNeumorphic()) tileGap() else 4.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (hasOwnSurfaces()) tileGap() else 4.dp)
                 ) {
                     if (isLoading) {
                         item(key = "loading") {

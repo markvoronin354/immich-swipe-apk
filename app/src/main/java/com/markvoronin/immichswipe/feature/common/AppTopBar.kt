@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 
 /**
  * A plain header row each screen draws itself, so it moves with the page during navigation. It has no container
@@ -52,7 +52,7 @@ fun AppTopBar(
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .height(64.dp)
             // Raised buttons line up with the cards below by their edge, plain ones by their icon.
-            .padding(horizontal = if (isNeumorphic()) 12.dp else 4.dp),
+            .padding(horizontal = if (hasOwnSurfaces()) 12.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
@@ -63,9 +63,9 @@ fun AppTopBar(
                     tint = colors.onSurface,
                 )
             }
-            if (isNeumorphic()) Spacer(Modifier.width(8.dp))
+            if (hasOwnSurfaces()) Spacer(Modifier.width(8.dp))
         } else {
-            Spacer(Modifier.width(if (isNeumorphic()) 4.dp else 12.dp))
+            Spacer(Modifier.width(if (hasOwnSurfaces()) 4.dp else 12.dp))
         }
         Box(
             modifier = Modifier

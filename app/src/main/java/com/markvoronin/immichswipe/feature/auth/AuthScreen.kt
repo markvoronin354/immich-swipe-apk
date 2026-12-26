@@ -81,11 +81,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.domain.model.ServerVersion
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
 import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.settings.components.LogsDialog
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pageBackground
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -229,7 +230,7 @@ fun AuthScreen(
                 }
 
                 // A neumorphic field keeps its label inside.
-                val fieldClipShape = if (isNeumorphic()) fieldShape else outlinedClipShape
+                val fieldClipShape = if (hasOwnSurfaces()) fieldShape else outlinedClipShape
 
                 Box(modifier = Modifier.fillMaxWidth()) {
                     AppTextField(
@@ -464,7 +465,7 @@ fun AuthScreen(
                 }
 
                 if (showApiKeyTutorial) {
-                    androidx.compose.material3.AlertDialog(
+                    AppAlertDialog(
                         onDismissRequest = { showApiKeyTutorial = false },
                         title = { Text(stringResource(R.string.login_api_key_tutorial_title)) },
                         text = {
@@ -488,7 +489,7 @@ fun AuthScreen(
                 }
 
                 if (state.showInsecureHttpWarning) {
-                    androidx.compose.material3.AlertDialog(
+                    AppAlertDialog(
                         onDismissRequest = { viewModel.dismissInsecureHttpWarning() },
                         title = { Text(stringResource(R.string.login_insecure_http_title)) },
                         text = { Text(stringResource(R.string.login_insecure_http_message)) },
@@ -506,7 +507,7 @@ fun AuthScreen(
                 }
 
                 if (state.outdatedServerVersion != null || state.missingPermissions.isNotEmpty()) {
-                    androidx.compose.material3.AlertDialog(
+                    AppAlertDialog(
                         onDismissRequest = { viewModel.dismissServerWarnings() },
                         title = { Text(stringResource(R.string.login_server_warnings_title)) },
                         text = {

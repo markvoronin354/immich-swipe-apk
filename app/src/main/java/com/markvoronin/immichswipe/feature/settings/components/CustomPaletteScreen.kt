@@ -75,7 +75,7 @@ import com.markvoronin.immichswipe.ui.theme.MIN_CHROMA
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.Tone
 import com.markvoronin.immichswipe.ui.theme.customColorScheme
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.neumorphic
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
@@ -154,7 +154,7 @@ fun CustomPaletteScreen(
             Column {
                 PreviewPage(scheme, previewDark) {
                     StatsPreview()
-                    Spacer(Modifier.height(if (isNeumorphic()) 24.dp else 12.dp))
+                    Spacer(Modifier.height(if (hasOwnSurfaces()) 24.dp else 12.dp))
                     SortPopupPreview()
                 }
                 SettingsItemGap()
@@ -254,7 +254,7 @@ fun CustomPaletteScreen(
 /** Draws [content] in [scheme]. A neumorphic preview also gets a page of its own, for its reliefs to stand out of. */
 @Composable
 private fun PreviewPage(scheme: ColorScheme, dark: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    if (!isNeumorphic()) {
+    if (!hasOwnSurfaces()) {
         Column(modifier = Modifier.padding(16.dp)) {
             MaterialTheme(colorScheme = scheme) { content() }
         }
@@ -306,7 +306,7 @@ private fun PreviewCard(content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth().raised(shape),
         shape = shape,
         color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
-        shadowElevation = if (isNeumorphic()) 0.dp else 2.dp,
+        shadowElevation = if (hasOwnSurfaces()) 0.dp else 2.dp,
         content = content
     )
 }
@@ -379,7 +379,7 @@ private fun TrackSlider(value: Float, track: Brush, onChange: (Float) -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .pressed(CircleShape, ReliefDepth.LOW)
-                    .padding(if (isNeumorphic()) 3.dp else 0.dp)
+                    .padding(if (hasOwnSurfaces()) 3.dp else 0.dp)
                     .height(20.dp)
                     .clip(CircleShape)
                     .background(track)

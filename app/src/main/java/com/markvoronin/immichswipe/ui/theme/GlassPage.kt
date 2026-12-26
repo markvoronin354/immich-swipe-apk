@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -14,13 +17,20 @@ import androidx.compose.ui.graphics.Color
 /** What everything else in a window lies on: the background color, or the page behind the glass in the glass style. */
 @Composable
 fun AppPage(content: @Composable () -> Unit) {
+    val backdrop = remember { DialogBackdrop() }
     Surface(
-        modifier = Modifier.fillMaxSize().glassPage(),
-        color = if (isGlass()) Color.Transparent else MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        content = content
-    )
+        modifier = Modifier.fillMaxSize().blurredBehindDialogs(backdrop).glassPage(),
+        color = paneContainerColor(MaterialTheme.colorScheme.background),
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
+        CompositionLocalProvider(LocalDialogBackdrop provides backdrop, content = content)
+    }
 }
+
+/** For the container color of a component behind which a pane or the page is drawn in the glass style. */
+@Composable
+@ReadOnlyComposable
+internal fun paneContainerColor(other: Color): Color = if (isGlass()) Color.Transparent else other
 
 /**
  * The background of a page within an [AppPage]. In the glass style it has none: the [AppPage] stays still behind the
@@ -40,10 +50,8 @@ private fun Modifier.glassPage(): Modifier {
     val colors = LocalGlassColors.current ?: return this
     return drawWithCache {
         // Runs at 160 degrees: down, and a little to the right.
-        val direction = Offset(0.342f, 0.94f)
-        val half = direction * ((size.width * direction.x + size.height * direction.y) / 2)
-        val center = Offset(size.width / 2, size.height / 2)
-        val page = Brush.linearGradient(colors.page, start = center - half, end = center + half)
+        val (start, middle, end) = colors.page
+        val page = angledGradient(size, Offset(0.342f, 0.94f), 0f to start, 0.45f to middle, 1f to end)
         val lights = PageLights.zip(colors.lights) { light, color ->
             // Stops along a bell curve, as a plain fade has a visible tip and edge.
             Brush.radialGradient(

@@ -57,15 +57,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.animateSunken
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.solidPane
 
 private const val DisabledAlpha = 0.45f
 
-/** An icon button that, in the neumorphic style, stands out of the page and sinks into it when pressed. */
+/** An icon button that, in the neumorphic style, stands out of the page and sinks into it when pressed. Glass does the same. */
 @Composable
 fun AppIconButton(
     onClick: () -> Unit,
@@ -74,7 +77,7 @@ fun AppIconButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable () -> Unit
 ) {
-    if (!isNeumorphic()) {
+    if (!hasOwnSurfaces()) {
         IconButton(onClick = onClick, modifier = modifier, enabled = enabled, interactionSource = interactionSource, content = content)
         return
     }
@@ -93,7 +96,7 @@ fun AppIconButton(
     }
 }
 
-/** A filled button, raised in the neumorphic style. Its disabled colors default to the usual muted ones. */
+/** A filled button, raised in the neumorphic style and lit in the glass style. Its disabled colors default to the usual muted ones. */
 @Composable
 fun AppButton(
     onClick: () -> Unit,
@@ -107,7 +110,7 @@ fun AppButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         val face = if (enabled) containerColor else disabledContainerColor
         val color = if (enabled) contentColor else disabledContentColor
         ReliefButton(onClick, modifier, enabled, shape, face, color, contentPadding, content)
@@ -124,7 +127,7 @@ fun AppButton(
     }
 }
 
-/** An outlined button. In the neumorphic style its edge is the relief, so it has no [border]. */
+/** An outlined button. In the neumorphic and glass styles its surface has an edge already, so it has no [border]. */
 @Composable
 fun AppOutlinedButton(
     onClick: () -> Unit,
@@ -136,7 +139,7 @@ fun AppOutlinedButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         val color = if (enabled) contentColor else Color.Unspecified
         ReliefButton(onClick, modifier, enabled, shape, Color.Unspecified, color, contentPadding, content)
     } else {
@@ -189,7 +192,7 @@ private fun ReliefButton(
 internal fun ReliefSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val trackColor by animateColorAsState(
-        targetValue = if (checked) scheme.primary else scheme.background,
+        targetValue = if (checked) scheme.primary else LocalGlassColors.current?.well ?: scheme.background,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "switchTrack"
     )
@@ -248,7 +251,7 @@ internal fun ReliefRadioButton(selected: Boolean, modifier: Modifier = Modifier)
     }
 }
 
-/** A dropdown menu, which is a raised panel in the neumorphic style. */
+/** A dropdown menu, which is a raised panel in the neumorphic style and a nearly solid pane in the glass style. */
 @Composable
 internal fun AppDropdownMenu(
     expanded: Boolean,
@@ -261,7 +264,7 @@ internal fun AppDropdownMenu(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         // The menu cuts off what is outside its bounds, so the panel leaves a margin for its relief inside them.
         DropdownMenu(
             expanded = expanded,
@@ -277,7 +280,7 @@ internal fun AppDropdownMenu(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = MenuMargin, vertical = MenuMargin / 2) // The menu adds 8dp above and below.
-                    .raised(shape, ReliefDepth.MEDIUM)
+                    .then(if (isGlass()) Modifier.solidPane(shape, ReliefDepth.MEDIUM) else Modifier.raised(shape, ReliefDepth.MEDIUM))
                     .padding(vertical = 16.dp),
                 content = content
             )
@@ -304,6 +307,7 @@ private val MenuMargin = 16.dp
 @Composable
 internal fun ReliefSlider(value: Float, onValueChange: (Float) -> Unit, onValueChangeFinished: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val isGlass = isGlass() // The track would show through a knob of glass.
     // Same wiring as the value-based Slider overload, which has no slots.
     val state = remember { SliderState(value) }
     state.value = value
@@ -316,9 +320,9 @@ internal fun ReliefSlider(value: Float, onValueChange: (Float) -> Unit, onValueC
             Box(
                 Modifier
                     .size(28.dp)
-                    .raised(CircleShape, ReliefDepth.MEDIUM)
+                    .raised(CircleShape, ReliefDepth.MEDIUM, face = if (isGlass) scheme.primary else Color.Unspecified)
                     .padding(9.dp)
-                    .background(scheme.primary, CircleShape)
+                    .background(if (isGlass) scheme.onPrimary else scheme.primary, CircleShape)
             )
         },
         track = { ReliefProgressBar(value, scheme.primary, Modifier.fillMaxWidth().clearAndSetSemantics {}, height = 12.dp) }
@@ -348,5 +352,5 @@ internal fun ReliefProgressBar(progress: Float, color: Color, modifier: Modifier
 /** A small count in a sunken pill in the neumorphic style, and as is in the standard one. */
 @Composable
 internal fun Modifier.countPill(): Modifier =
-    if (isNeumorphic()) pressed(CircleShape, ReliefDepth.LOW).padding(horizontal = 10.dp, vertical = 3.dp) else this
+    if (hasOwnSurfaces()) pressed(CircleShape, ReliefDepth.LOW).padding(horizontal = 10.dp, vertical = 3.dp) else this
 

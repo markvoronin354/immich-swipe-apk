@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledTonalIconButton
@@ -47,8 +46,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppIconButton
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressedBackground
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import kotlinx.coroutines.delay
@@ -65,7 +65,7 @@ fun CustomReminderDialog(
     var minDays by remember { mutableLongStateOf(initialMinDays.coerceAtLeast(1L)) }
     var maxDays by remember { mutableLongStateOf(initialMaxDays.coerceAtLeast(minDays)) }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Box(
@@ -244,7 +244,7 @@ private fun RepeatingIconButton(
         if (!repeated) currentOnStep()
         repeated = false
     }
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         AppIconButton(onClick, enabled = enabled, interactionSource = interactionSource, content = content)
     } else {
         FilledTonalIconButton(onClick, enabled = enabled, interactionSource = interactionSource, content = content)
