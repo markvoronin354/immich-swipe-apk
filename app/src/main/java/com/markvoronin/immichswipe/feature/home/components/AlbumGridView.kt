@@ -56,6 +56,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +66,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
+import com.markvoronin.immichswipe.ui.theme.CompletedGreen
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.castShadow
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
@@ -153,7 +156,7 @@ fun AlbumGrid(
                                     album = album,
                                     treatedCount = treatedCounts[album.id] ?: 0,
                                     unsyncedCount = unsyncedChanges[album.id] ?: 0,
-                                    nothingToSort = album.id in nothingToSortAlbumIds,
+                                    nothingToSort = album.assetCount == 0 || album.id in nothingToSortAlbumIds,
                                     baseUrl = baseUrl,
                                     onClick = { onAlbumClick(album) },
                                     nameViewport = { gridCoordinates },
@@ -368,7 +371,7 @@ fun AlbumGridItem(
                 if (isCompleted) {
                     Surface(
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).castShadow(CircleShape, ReliefDepth.LOW),
-                        color = Color(0xFF388E3C),
+                        color = CompletedGreen,
                         shape = CircleShape,
                         shadowElevation = if (isNeumorphic()) 0.dp else 4.dp
                     ) {
@@ -410,6 +413,8 @@ fun AlbumGridItem(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.sharedAlbumName(album.id, nameViewport)
                     )
+                    // The tile is too narrow for the full wording, so only screen readers get it.
+                    val progressText = albumProgressText(effectiveTreatedCount, album.assetCount, nothingToSort)
                     Text(
                         text = if (nothingToSort) {
                             stringResource(R.string.home_album_nothing_to_sort)
@@ -417,7 +422,8 @@ fun AlbumGridItem(
                             "%,d / %,d".format(effectiveTreatedCount, album.assetCount)
                         },
                         color = labelColor.copy(alpha = if (isVirtualCollection) 0.7f else 0.8f),
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.semantics { contentDescription = progressText }
                     )
                 }
 

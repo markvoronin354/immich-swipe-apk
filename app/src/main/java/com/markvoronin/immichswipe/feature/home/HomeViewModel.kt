@@ -428,17 +428,8 @@ class HomeViewModel @Inject constructor(
         }
     }
     
-    fun updateVirtualNames(id: String, name: String, description: String? = null) {
-        _uiState.update { 
-            val newNames = it.virtualNames.toMutableMap()
-            newNames[id] = name
-            val newDescs = it.virtualDescriptions.toMutableMap()
-            if (description != null) {
-                newDescs[id] = description
-            }
-            it.copy(virtualNames = newNames, virtualDescriptions = newDescs)
-        }
-    }
+    fun updateVirtualName(id: String, name: String) =
+        _uiState.update { it.copy(virtualNames = it.virtualNames + (id to name)) }
 
     fun toggleCategory(status: AlbumStatus) {
         _uiState.update { state ->

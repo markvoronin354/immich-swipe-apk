@@ -542,13 +542,12 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `virtual album names keep earlier descriptions when only the name changes`() {
+    fun `a virtual album can be renamed`() {
         val vm = createViewModel()
-        vm.updateVirtualNames("v", "Name", "Description")
-        vm.updateVirtualNames("v", "Renamed")
+        vm.updateVirtualName("v", "Name")
+        vm.updateVirtualName("v", "Renamed")
 
         assertEquals("Renamed", vm.uiState.value.virtualNames["v"])
-        assertEquals("Description", vm.uiState.value.virtualDescriptions["v"])
     }
 
     @Test

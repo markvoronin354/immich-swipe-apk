@@ -152,11 +152,8 @@ fun HomeScreen(
 
     val virtualAllName = stringResource(R.string.home_virtual_all_assets)
     val albumFallbackName = stringResource(R.string.home_album_fallback)
-    val virtualAllDesc = stringResource(R.string.home_virtual_all_assets_desc)
     val virtualOrphansName = stringResource(R.string.home_virtual_orphans)
-    val virtualOrphansDesc = stringResource(R.string.home_virtual_orphans_desc)
     val virtualDuplicatesName = stringResource(R.string.home_virtual_duplicates)
-    val virtualDuplicatesDesc = stringResource(R.string.home_virtual_duplicates_desc)
 
     val currentTopKey = backStack.lastOrNull() ?: NavKey.Home
     val isHome = currentTopKey is NavKey.Home
@@ -167,10 +164,10 @@ fun HomeScreen(
         if (isHome) viewModel.refreshAlbumsIfEmpty()
     }
 
-    LaunchedEffect(virtualAllName, virtualAllDesc, virtualOrphansName, virtualOrphansDesc, virtualDuplicatesName, virtualDuplicatesDesc) {
-        viewModel.updateVirtualNames(Album.VIRTUAL_ALL_ID, virtualAllName, virtualAllDesc)
-        viewModel.updateVirtualNames(Album.VIRTUAL_ORPHANS_ID, virtualOrphansName, virtualOrphansDesc)
-        viewModel.updateVirtualNames(Album.VIRTUAL_DUPLICATES_ID, virtualDuplicatesName, virtualDuplicatesDesc)
+    LaunchedEffect(virtualAllName, virtualOrphansName, virtualDuplicatesName) {
+        viewModel.updateVirtualName(Album.VIRTUAL_ALL_ID, virtualAllName)
+        viewModel.updateVirtualName(Album.VIRTUAL_ORPHANS_ID, virtualOrphansName)
+        viewModel.updateVirtualName(Album.VIRTUAL_DUPLICATES_ID, virtualDuplicatesName)
     }
 
     BackHandler(enabled = backStack.size > 1) {
@@ -382,7 +379,6 @@ fun HomeScreen(
                                 ?: Album(
                                     id = key.albumId,
                                     albumName = if (key.albumId == Album.VIRTUAL_ALL_ID) virtualAllName else (uiState.virtualNames[key.albumId] ?: albumFallbackName),
-                                    description = uiState.virtualDescriptions[key.albumId],
                                     assetCount = 0,
                                     albumThumbnailAssetId = null
                                 )

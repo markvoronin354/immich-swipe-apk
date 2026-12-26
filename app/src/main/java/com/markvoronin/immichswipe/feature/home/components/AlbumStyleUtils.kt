@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -168,6 +169,14 @@ fun getVirtualCollectionStyle(albumId: String): Triple<ImageVector, Brush, Color
             Color.White
         )
     }
+}
+
+/** How far along an album is, in words: "3 of 10 sorted", or "Completed · 10 sorted" once all of it is. */
+@Composable
+fun albumProgressText(treatedCount: Int, assetCount: Int, nothingToSort: Boolean): String = when {
+    nothingToSort -> stringResource(R.string.home_album_nothing_to_sort)
+    treatedCount >= assetCount -> pluralStringResource(R.plurals.home_album_completed, treatedCount, treatedCount)
+    else -> pluralStringResource(R.plurals.home_album_progress, treatedCount, treatedCount, assetCount)
 }
 
 /** Expressive shape for a special collection's icon, shared by list and grid views. */

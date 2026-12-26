@@ -37,7 +37,7 @@
     <!-- Navigation -->
 
     <!-- Home Screen -->
-    <string name="home_search_placeholder">Search an album…</string>
+    <string name="home_search_placeholder">Search albums</string>
     <string name="home_scroll_to_top">Scroll to top</string>
     <string name="home_no_results">No albums match your search</string>
     <string name="home_error_title">Oops! An error occurred</string>
@@ -46,8 +46,15 @@
     <string name="home_status_in_progress">In progress</string>
     <string name="home_status_not_started">Not started</string>
     <string name="home_status_completed">Completed</string>
-    <string name="home_status_virtual">Special collections</string>
-    <string name="home_album_completed">Completed</string>
+    <string name="home_status_virtual">Smart collections</string>
+    <plurals name="home_album_completed">
+        <item quantity="one">Completed · %1$,d sorted</item>
+        <item quantity="other">Completed · %1$,d sorted</item>
+    </plurals>
+    <plurals name="home_album_progress">
+        <item quantity="one">%1$,d of %2$,d sorted</item>
+        <item quantity="other">%1$,d of %2$,d sorted</item>
+    </plurals>
     <string name="home_album_nothing_to_sort">Nothing to sort</string>
     <plurals name="home_unsynced_changes">
         <item quantity="one">%1$,d unsynced change</item>
@@ -61,12 +68,9 @@
     <string name="home_sync_all_line">%1$s: %2$,d</string>
     <string name="home_sync_all_delete_warning">Deleted photos move to the Immich trash.</string>
     <string name="home_unsynced_badge">NOT SYNCED</string>
-    <string name="home_virtual_all_assets">All Assets</string>
-    <string name="home_virtual_all_assets_desc">Collection of all assets in your library (depending on your access rights)</string>
-    <string name="home_virtual_orphans">Orphans</string>
-    <string name="home_virtual_orphans_desc">Collection of assets that are not in any album</string>
+    <string name="home_virtual_all_assets">All photos &amp; videos</string>
+    <string name="home_virtual_orphans">Not in an album</string>
     <string name="home_virtual_duplicates">Duplicates</string>
-    <string name="home_virtual_duplicates_desc">Exact and near-exact duplicate photos found by Immich server</string>
     <string name="home_user_fallback">User</string>
 
     <!-- Profile Popup & Diag -->
@@ -249,7 +253,7 @@
     <string name="rating_permission_error">Couldn\'t set the rating. Your API key is missing the %1$s permission.</string>
     <string name="swipe_label_sort">Sort</string>
     <string name="add_to_album_title">Add to album</string>
-    <string name="add_to_album_search_placeholder">Search an album…</string>
+    <string name="add_to_album_search_placeholder">Search albums</string>
     <string name="add_to_album_no_albums">No albums found</string>
     <string name="add_to_album_success">Added to %1$s</string>
     <string name="add_to_album_error">Error adding to album: %1$s</string>
@@ -509,6 +513,7 @@
 
     <!-- Accessibility (content descriptions) -->
     <string name="cd_remove">Remove</string>
+    <string name="cd_clear_search">Clear search</string>
     <string name="cd_toggle_key_visibility">Toggle key visibility</string>
     <string name="cd_decrease">Decrease</string>
     <string name="cd_increase">Increase</string>

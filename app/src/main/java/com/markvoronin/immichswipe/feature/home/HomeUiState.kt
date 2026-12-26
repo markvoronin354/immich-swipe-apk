@@ -42,7 +42,6 @@ data class HomeUiState(
     val includeArchived: Boolean = false,
     val sortOrder: SortOrder = SortOrder.CHRONOLOGICAL_DESC,
     val virtualNames: Map<String, String> = emptyMap(),
-    val virtualDescriptions: Map<String, String> = emptyMap(),
     val showStatsPopup: Boolean = false,
     val stats: StatsUiData = StatsUiData(),
     val collapsedCategories: Set<AlbumStatus> = setOf(
@@ -64,7 +63,6 @@ data class HomeUiState(
                 virtuals.add(Album(
                     id = Album.VIRTUAL_ALL_ID,
                     albumName = virtualNames[Album.VIRTUAL_ALL_ID].orEmpty(),
-                    description = virtualDescriptions[Album.VIRTUAL_ALL_ID],
                     assetCount = allAssetsCount,
                     albumThumbnailAssetId = null
                 ))
@@ -75,7 +73,6 @@ data class HomeUiState(
                 virtuals.add(Album(
                     id = Album.VIRTUAL_ORPHANS_ID,
                     albumName = virtualNames[Album.VIRTUAL_ORPHANS_ID].orEmpty(),
-                    description = virtualDescriptions[Album.VIRTUAL_ORPHANS_ID],
                     assetCount = orphansCount,
                     albumThumbnailAssetId = null
                 ))
@@ -86,7 +83,6 @@ data class HomeUiState(
                 virtuals.add(Album(
                     id = Album.VIRTUAL_DUPLICATES_ID,
                     albumName = virtualNames[Album.VIRTUAL_DUPLICATES_ID].orEmpty(),
-                    description = virtualDescriptions[Album.VIRTUAL_DUPLICATES_ID],
                     assetCount = duplicatesCount,
                     albumThumbnailAssetId = null
                 ))
@@ -99,7 +95,7 @@ data class HomeUiState(
             } else {
                 baseList.filter { album ->
                     val nameToMatch = virtualNames[album.id] ?: album.albumName
-                    val descToMatch = virtualDescriptions[album.id] ?: album.description ?: ""
+                    val descToMatch = album.description.orEmpty()
                     nameToMatch.contains(searchQuery, ignoreCase = true) || 
                             descToMatch.contains(searchQuery, ignoreCase = true)
                 }
@@ -116,7 +112,7 @@ data class HomeUiState(
     fun statusOf(album: Album): AlbumStatus {
         if (album.isVirtual) return AlbumStatus.VIRTUAL
         // Nothing here for you to do, so it shouldn't sit under "Not started".
-        if (album.id in nothingToSortAlbumIds) return AlbumStatus.COMPLETED
+        if (album.assetCount == 0 || album.id in nothingToSortAlbumIds) return AlbumStatus.COMPLETED
 
         val treated = albumTreatedCounts[album.id] ?: 0
         return when {

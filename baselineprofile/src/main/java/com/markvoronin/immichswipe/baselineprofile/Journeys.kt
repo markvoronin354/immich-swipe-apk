@@ -36,7 +36,7 @@ val targetAppId: String
 
 fun MacrobenchmarkScope.waitForHome() {
     // The virtual albums' group exists on every account, once the album list has loaded.
-    check(device.wait(Until.hasObject(By.text("Special collections")), HOME_WAIT_MILLIS)) {
+    check(device.wait(Until.hasObject(By.text("Smart collections")), HOME_WAIT_MILLIS)) {
         "Album list not found. Sign in once in the benchmark build ($packageName) before running."
     }
 }
@@ -51,7 +51,7 @@ fun MacrobenchmarkScope.fullJourney() {
 
 private fun MacrobenchmarkScope.toggleHomeSectionsAndLayout() {
     // "Not started" only exists while some album is untouched.
-    listOf("Not started", "Special collections").filter { device.hasObject(By.text(it)) }.forEach { header ->
+    listOf("Not started", "Smart collections").filter { device.hasObject(By.text(it)) }.forEach { header ->
         repeat(2) {
             tap(By.text(header))
             SystemClock.sleep(SHORT_SETTLE_MILLIS)
@@ -64,7 +64,7 @@ private fun MacrobenchmarkScope.toggleHomeSectionsAndLayout() {
 }
 
 private fun MacrobenchmarkScope.sortAlbumAndBack() {
-    tap(By.text("All Assets"))
+    tap(By.text("All photos & videos"))
     // The card's overlay buttons appear once the first asset has loaded.
     check(device.wait(Until.hasObject(By.desc("Fullscreen")), WAIT_MILLIS)) { "The first card never loaded." }
 

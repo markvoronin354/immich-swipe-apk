@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -33,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -68,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,7 +78,9 @@ import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
 import com.markvoronin.immichswipe.feature.common.countPill
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
+import com.markvoronin.immichswipe.ui.theme.CompletedGreen
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.completedGreen
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
@@ -169,7 +170,7 @@ fun AlbumList(
                                     album = album,
                                     treatedCount = treatedCounts[album.id] ?: 0,
                                     unsyncedCount = unsyncedChanges[album.id] ?: 0,
-                                    nothingToSort = album.id in nothingToSortAlbumIds,
+                                    nothingToSort = album.assetCount == 0 || album.id in nothingToSortAlbumIds,
                                     baseUrl = baseUrl,
                                     onClick = { onAlbumClick(album) },
                                     shapes = albumRowShapes(index = index + 1, count = albumsInStatus.size + 1),
@@ -268,7 +269,6 @@ fun AlbumItem(
     val effectiveTreatedCount = if (album.assetCount > 0) treatedCount.coerceAtMost(album.assetCount) else treatedCount
     val progress = if (album.assetCount > 0) effectiveTreatedCount.toFloat() / album.assetCount else 0f
     val isCompleted = album.assetCount in 1..effectiveTreatedCount
-    val isNotStarted = effectiveTreatedCount == 0 && !nothingToSort
     val hasUnsyncedChanges = unsyncedCount > 0
 
 
@@ -365,25 +365,14 @@ fun AlbumItem(
                 if (isCompleted) {
                     Surface(
                         modifier = badgePosition(badgeSize = 16.dp, cornerOffset = 6.dp).sharedCoverBadge(coverOrder),
-                        color = Color(0xFF388E3C),
+                        color = CompletedGreen,
                         shape = CircleShape,
                         border = BorderStroke(2.dp, MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(16.dp).padding(2.dp))
                     }
-                } else if (isNotStarted) {
-                    Box(
-                        modifier = badgePosition(badgeSize = 14.dp, cornerOffset = 4.dp)
-                            .sharedCoverBadge(coverOrder)
-                            .size(14.dp)
-                            .background(MaterialTheme.colorScheme.tertiary, CircleShape)
-                            .border(2.dp, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
-                    )
                 }
             }
-        },
-        trailingContent = {
-            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outlineVariant)
         },
         supportingContent = {
             Column {
@@ -400,16 +389,12 @@ fun AlbumItem(
                     Text(text = displayDescription, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline, maxLines = 3)
                 }
                 Text(
-                    text = if (nothingToSort) {
-                        stringResource(R.string.home_album_nothing_to_sort)
-                    } else {
-                        "%,d / %,d".format(effectiveTreatedCount, album.assetCount)
-                    },
+                    text = albumProgressText(effectiveTreatedCount, album.assetCount, nothingToSort),
                     style = MaterialTheme.typography.labelMedium,
                     color = when {
-                        isCompleted -> Color(0xFF388E3C)
                         nothingToSort -> MaterialTheme.colorScheme.outline
-                        else -> MaterialTheme.colorScheme.primary
+                        isCompleted -> completedGreen()
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
                 if (progress > 0 && !isCompleted && isNeumorphic()) {
@@ -432,20 +417,13 @@ fun AlbumItem(
             }
         }
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = album.albumName,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .sharedAlbumName(album.id, nameViewport)
-            )
-            if (isCompleted) {
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.home_album_completed), style = MaterialTheme.typography.labelSmall, color = Color(0xFF388E3C), fontWeight = FontWeight.Bold)
-            }
-        }
+        Text(
+            text = album.albumName,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.sharedAlbumName(album.id, nameViewport)
+        )
     }
 }
 

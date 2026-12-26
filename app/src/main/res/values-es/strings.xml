@@ -37,7 +37,7 @@
     <!-- Navegación -->
 
     <!-- Pantalla de inicio -->
-    <string name="home_search_placeholder">Buscar un álbum…</string>
+    <string name="home_search_placeholder">Buscar álbumes</string>
     <string name="home_scroll_to_top">Ir al principio</string>
     <string name="home_no_results">Ningún álbum coincide con tu búsqueda</string>
     <string name="home_error_title">¡Vaya! Se ha producido un error</string>
@@ -45,9 +45,18 @@
     <string name="home_retry_button">Reintentar</string>
     <string name="home_status_in_progress">En curso</string>
     <string name="home_status_not_started">Sin empezar</string>
-    <string name="home_status_completed">Completado</string>
-    <string name="home_status_virtual">Colecciones especiales</string>
-    <string name="home_album_completed">Completado</string>
+    <string name="home_status_completed">Completados</string>
+    <string name="home_status_virtual">Colecciones inteligentes</string>
+    <plurals name="home_album_completed">
+        <item quantity="one">Completado · %1$,d ordenado</item>
+        <item quantity="many">Completado · %1$,d ordenados</item>
+        <item quantity="other">Completado · %1$,d ordenados</item>
+    </plurals>
+    <plurals name="home_album_progress">
+        <item quantity="one">%1$,d de %2$,d ordenado</item>
+        <item quantity="many">%1$,d de %2$,d ordenados</item>
+        <item quantity="other">%1$,d de %2$,d ordenados</item>
+    </plurals>
     <string name="home_album_nothing_to_sort">Nada que ordenar</string>
     <plurals name="home_unsynced_changes">
         <item quantity="one">%1$,d cambio sin sincronizar</item>
@@ -63,12 +72,9 @@
     <string name="home_sync_all_line">%1$s: %2$,d</string>
     <string name="home_sync_all_delete_warning">Las fotos eliminadas se mueven a la papelera de Immich.</string>
     <string name="home_unsynced_badge">SIN SINCRONIZAR</string>
-    <string name="home_virtual_all_assets">Todos los archivos</string>
-    <string name="home_virtual_all_assets_desc">Colección de toda su biblioteca (según sus derechos de acceso)</string>
-    <string name="home_virtual_orphans">Huérfanos</string>
-    <string name="home_virtual_orphans_desc">Colección de medios que no están en ningún álbum</string>
+    <string name="home_virtual_all_assets">Fotos y vídeos</string>
+    <string name="home_virtual_orphans">Sin álbum</string>
     <string name="home_virtual_duplicates">Duplicados</string>
-    <string name="home_virtual_duplicates_desc">Fotos exactamente o casi idénticas encontradas por el servidor Immich</string>
     <string name="home_user_fallback">Usuario</string>
 
     <!-- Ventana de perfil y diagnóstico -->
@@ -238,7 +244,7 @@
     <string name="swipe_favorite">Favoritos</string>
     <string name="swipe_archive">Archivar</string>
     <string name="add_to_album_title">Añadir a un álbum</string>
-    <string name="add_to_album_search_placeholder">Buscar un álbum…</string>
+    <string name="add_to_album_search_placeholder">Buscar álbumes</string>
     <string name="add_to_album_no_albums">No se encontraron álbumes</string>
     <string name="add_to_album_success">Añadido a %1$s</string>
     <string name="add_to_album_error">Error al añadir al álbum: %1$s</string>
@@ -520,6 +526,7 @@
 
     <!-- Accessibility (content descriptions) -->
     <string name="cd_remove">Quitar</string>
+    <string name="cd_clear_search">Borrar búsqueda</string>
     <string name="cd_toggle_key_visibility">Mostrar u ocultar la clave</string>
     <string name="cd_decrease">Disminuir</string>
     <string name="cd_increase">Aumentar</string>

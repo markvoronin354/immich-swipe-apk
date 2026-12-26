@@ -28,15 +28,12 @@ class HomeUiStateTest {
     }
 
     @Test
-    fun `virtual albums take their display names and descriptions from the state`() {
+    fun `virtual albums take their display names from the state`() {
         val state = HomeUiState(
             allAssetsCount = 1,
-            virtualNames = mapOf(Album.VIRTUAL_ALL_ID to "Everything"),
-            virtualDescriptions = mapOf(Album.VIRTUAL_ALL_ID to "All of it")
+            virtualNames = mapOf(Album.VIRTUAL_ALL_ID to "Everything")
         )
-        val all = state.filteredAlbums.single()
-        assertEquals("Everything", all.albumName)
-        assertEquals("All of it", all.description)
+        assertEquals("Everything", state.filteredAlbums.single().albumName)
     }
 
     @Test
@@ -97,6 +94,12 @@ class HomeUiStateTest {
 
         assertEquals(listOf("mine"), ids(groups.getValue(AlbumStatus.NOT_STARTED)))
         assertEquals(listOf("theirs"), ids(groups.getValue(AlbumStatus.COMPLETED)))
+    }
+
+    @Test
+    fun `an empty album is listed as completed not as not started`() {
+        val state = HomeUiState(albums = listOf(album("empty", count = 0)))
+        assertEquals(mapOf(AlbumStatus.COMPLETED to listOf("empty")), state.groupedAlbums.mapValues { ids(it.value) })
     }
 
     @Test
