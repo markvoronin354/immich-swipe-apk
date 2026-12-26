@@ -3,6 +3,7 @@ package com.markvoronin.immichswipe.ui.theme
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
@@ -12,17 +13,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 
 /**
- * The surfaces [floating] over a photo and the page behind it. Their relief is painted on that page, so the photo covers
- * it and it only shows beside the photo. It fades with the surfaces, by [alpha].
+ * The surfaces [floating] over a photo and the page behind it. The light they catch is painted on that page, so the photo
+ * covers it and it only shows beside the photo. It fades with the surfaces, by [alpha].
  */
 @Stable
 internal class FloatingSurfaces(val alpha: State<Float>) {
@@ -34,9 +43,10 @@ internal class FloatingSurfaces(val alpha: State<Float>) {
     /** For the page, which the surfaces are positioned in. */
     val pageModifier = Modifier.onPlaced { page = it }
 
-    fun place(key: Any, shape: Shape, coordinates: LayoutCoordinates) {
+    fun place(key: Any, shape: Shape, fade: EdgeFade, coordinates: LayoutCoordinates) {
         val page = page?.takeIf { it.isAttached } ?: return
-        placed[key] = FloatingSurface(shape, Rect(page.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize()))
+        val bounds = Rect(page.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize())
+        placed[key] = FloatingSurface(shape, bounds, fade)
     }
 
     fun remove(key: Any) {
@@ -44,44 +54,96 @@ internal class FloatingSurfaces(val alpha: State<Float>) {
     }
 }
 
-internal data class FloatingSurface(val shape: Shape, val bounds: Rect)
+internal data class FloatingSurface(val shape: Shape, val bounds: Rect, val fade: EdgeFade)
+
+/** How far in from each of its sides a surface's relief has faded out. It is whole along a side of zero. */
+@Immutable
+internal data class EdgeFade(val start: Dp = 0.dp, val top: Dp = 0.dp, val end: Dp = 0.dp, val bottom: Dp = 0.dp) {
+    companion object {
+        val None = EdgeFade()
+    }
+}
 
 internal val LocalFloatingSurfaces = compositionLocalOf<FloatingSurfaces?> { null }
 
-/** Paints the light and shadow of the [surfaces] floating above, on their page or on anything that covers all of it. */
+// Lets a little of the photo through, and still sets the content apart from the brightest and darkest ones.
+private const val GlassAlpha = 0.85f
+
+// The distance over which an [EdgeFade] takes the relief from whole to gone.
+private val FadeLength = 12.dp
+
+/** Paints the light around the [surfaces] floating above, on their page or on anything that covers all of it. */
 @Composable
 internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
     val colors = LocalReliefColors.current
     if (colors == null || surfaces == null) return this
     val palette = remember(colors) { ReliefPalette(colors) }
     return drawWithCache {
-        val reliefs = surfaces.all.map { (shape, bounds) ->
-            bounds.topLeft to Relief(shape, bounds.size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
-        }
+        val reliefs = surfaces.all.map { it to Relief(it.shape, it.bounds.size, layoutDirection, this, ReliefDepth.MEDIUM, palette) }
         onDrawBehind {
-            reliefs.forEach { (position, relief) ->
-                translate(position.x, position.y) { with(relief) { drawSurroundings(surfaces.alpha.value.coerceIn(0f, 1f)) } }
+            val alpha = surfaces.alpha.value.coerceIn(0f, 1f)
+            reliefs.forEach { (surface, relief) ->
+                translate(surface.bounds.left, surface.bounds.top) {
+                    faded(surface.fade, relief) { with(relief) { drawHighlightAround(alpha) } }
+                }
             }
         }
     }
 }
 
 /**
- * A neumorphic surface over a photo, on which it only throws a shadow. Beside the photo it also stands out of the page,
- * with the relief that [reliefOf] paints there.
+ * A neumorphic surface over a photo, and slightly see-through. It throws the same shadow on the photo as on the page beside
+ * it, but only the page catches light, which [reliefOf] paints there. The relief gives way at the sides in [fade].
  */
 @Composable
-internal fun Modifier.floating(shape: Shape): Modifier {
+internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Modifier {
     val colors = LocalReliefColors.current ?: return this
-    return trackedBy(LocalFloatingSurfaces.current, shape)
-        .castShadow(shape)
-        .background(Brush.linearGradient(listOf(colors.faceStart, colors.faceEnd)), shape)
+    val palette = remember(colors) { ReliefPalette(colors) }
+    val face = listOf(colors.faceStart, colors.faceEnd).map { it.copy(alpha = GlassAlpha) }
+    return trackedBy(LocalFloatingSurfaces.current, shape, fade)
+        .background(Brush.linearGradient(face), shape)
+        .drawWithCache {
+            val relief = Relief(shape, size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
+            onDrawBehind {
+                faded(fade, relief) {
+                    with(relief) {
+                        drawShadowAround()
+                        drawRim(GlassRim, 1.dp)
+                    }
+                }
+            }
+        }
 }
 
+/** Draws [content], a part of [relief], through a mask that takes it out towards the sides in [fade]. */
+private fun DrawScope.faded(fade: EdgeFade, relief: Relief, content: DrawScope.() -> Unit) {
+    if (fade == EdgeFade.None) return content()
+    val area = relief.area
+    val length = FadeLength.toPx()
+    val isLtr = layoutDirection == LayoutDirection.Ltr
+    val left = (if (isLtr) fade.start else fade.end).toPx()
+    val right = (if (isLtr) fade.end else fade.start).toPx()
+    val top = fade.top.toPx()
+    val bottom = fade.bottom.toPx()
+    val mask = listOf(Color.Transparent, Color.Black)
+    fun cut(brush: Brush) = drawRect(brush, area.topLeft, area.size, blendMode = BlendMode.DstIn)
+
+    drawIntoCanvas { it.saveLayer(area, Paint()) }
+    content()
+    if (left > 0f) cut(Brush.horizontalGradient(mask, startX = left, endX = left + length))
+    if (top > 0f) cut(Brush.verticalGradient(mask, startY = top, endY = top + length))
+    if (right > 0f) cut(Brush.horizontalGradient(mask, startX = relief.size.width - right, endX = relief.size.width - right - length))
+    if (bottom > 0f) cut(Brush.verticalGradient(mask, startY = relief.size.height - bottom, endY = relief.size.height - bottom - length))
+    drawIntoCanvas { it.restore() }
+}
+
+// Only at the top left, where the light comes from, and faint: an outline all around would flatten the relief.
+private val GlassRim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.1f), Color.Transparent))
+
 @Composable
-private fun Modifier.trackedBy(surfaces: FloatingSurfaces?, shape: Shape): Modifier {
+private fun Modifier.trackedBy(surfaces: FloatingSurfaces?, shape: Shape, fade: EdgeFade): Modifier {
     if (surfaces == null) return this
     val key = remember { Any() }
     DisposableEffect(surfaces) { onDispose { surfaces.remove(key) } }
-    return onGloballyPositioned { surfaces.place(key, shape, it) }
+    return onGloballyPositioned { surfaces.place(key, shape, fade, it) }
 }

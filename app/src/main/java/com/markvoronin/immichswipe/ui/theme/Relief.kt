@@ -23,14 +23,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSimple
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -171,6 +175,7 @@ internal fun Modifier.reliefLayer(block: GraphicsLayerScope.() -> Unit): Modifie
 private val LayerInset = 24.dp
 
 private const val CastShadowAlpha = 0.4f
+private const val GlassShadowAlpha = 0.22f
 
 /** The room the shadows of raised items need at the edges of a scrolling container. */
 @Composable
@@ -241,8 +246,12 @@ internal class Relief(
     private val palette: ReliefPalette
 ) {
     private val outline = shape.createOutline(size, layoutDirection, density)
+    private val outlinePath by lazy(LazyThreadSafetyMode.NONE) { Path().apply { addOutline(outline) } }
     private val offset = with(density) { depth.offset.toPx() }
     private val blur = with(density) { depth.blur.toPx() }
+
+    /** The surface with everything it throws around itself. */
+    val area = size.toRect().inflate(offset + blur * 2)
 
     private val outer by lazy(LazyThreadSafetyMode.NONE) {
         val radius = outline.cornerRadius()
@@ -290,6 +299,21 @@ internal class Relief(
 
     /** A shadow on whatever is behind the surface, rather than on the page. */
     fun DrawScope.drawCastShadow() = drawTile(outer, offset, palette.castShadow, CastShadowAlpha)
+
+    /** The highlight of [drawSurroundings], left out behind the surface itself. */
+    fun DrawScope.drawHighlightAround(alpha: Float) = clipPath(outlinePath, ClipOp.Difference) {
+        drawTile(outer, -offset, palette.outerHighlight, alpha)
+    }
+
+    /** A lighter cast shadow, as dark as the one on the page, left out behind the surface itself as it may be see-through. */
+    fun DrawScope.drawShadowAround() = clipPath(outlinePath, ClipOp.Difference) {
+        drawTile(outer, offset, palette.castShadow, GlassShadowAlpha)
+    }
+
+    /** A line of [width] along the inside of the surface's edge. */
+    fun DrawScope.drawRim(brush: Brush, width: Dp) = clipPath(outlinePath) {
+        drawOutline(outline, brush, style = Stroke(width.toPx() * 2))
+    }
 
     private fun DrawScope.drawTile(tile: ReliefTile, offset: Float, paint: Paint, alpha: Float) {
         paint.alpha = (alpha * 255).toInt()

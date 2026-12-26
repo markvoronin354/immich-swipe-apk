@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.markvoronin.immichswipe.core.IconPosition
 
 /** The top of a pretend photo with two of its buttons, at [percent] of their normal size. */
 @Composable
@@ -45,11 +46,13 @@ internal fun ActionButtonSizePreview(percent: Int, modifier: Modifier = Modifier
     ) {
         CompositionLocalProvider(LocalSwipeActionButtonSize provides actionButtonSize(percent)) {
             listOf(
-                Icons.AutoMirrored.Filled.RotateRight to Alignment.TopStart,
-                Icons.Default.Fullscreen to Alignment.TopEnd
-            ).forEach { (icon, corner) ->
-                SwipeActionIconButton(backdrop, Modifier.align(corner), enabled = false, onClick = {}) {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                Triple(Icons.AutoMirrored.Filled.RotateRight, Alignment.TopStart, IconPosition.TOP_LEFT),
+                Triple(Icons.Default.Fullscreen, Alignment.TopEnd, IconPosition.TOP_RIGHT)
+            ).forEach { (icon, alignment, corner) ->
+                CompositionLocalProvider(LocalCardTab provides cardTab(corner)) {
+                    SwipeActionIconButton(backdrop, Modifier.align(alignment), enabled = false, onClick = {}) {
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                    }
                 }
             }
         }

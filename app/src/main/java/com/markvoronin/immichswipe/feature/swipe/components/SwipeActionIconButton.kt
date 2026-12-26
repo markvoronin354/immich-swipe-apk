@@ -5,7 +5,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
-import com.markvoronin.immichswipe.ui.theme.floating
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 
 /** A button's normal size, the 48dp minimum touch target: a 28dp icon with 10dp around it. */
@@ -61,15 +59,15 @@ fun SwipeActionIconButton(
     val merged = LocalSwipeActionButtonMerged.current
     if (isNeumorphic()) {
         val interactionSource = remember { MutableInteractionSource() }
+        val tab = LocalCardTab.current
         Box(
             contentAlignment = Alignment.Center,
             modifier = modifier
                 .size(size)
                 .combinedClickable(interactionSource, indication = null, enabled = enabled, onLongClick = onLongClick, onClick = onClick)
-                .padding(SolidButtonInset)
-                .then(if (merged) Modifier else Modifier.floating(CircleShape))
-                .clip(CircleShape)
+                .then(if (merged) Modifier.centeredIn(tab).clip(CircleShape) else Modifier.cardTabSurface(tab))
                 .indication(interactionSource, LocalIndication.current)
+                .then(if (merged) Modifier else Modifier.insideCard(tab))
         ) {
             CompositionLocalProvider(LocalContentColor provides badgeContentColor(isOnCard = true)) {
                 ScaledIcon(size, SolidIconScale, content)

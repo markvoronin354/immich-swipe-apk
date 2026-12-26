@@ -43,13 +43,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import com.kyant.backdrop.Backdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
@@ -268,9 +266,7 @@ fun ActionButtonsOverlay(
                             LocalSwipeActionButtonMerged provides merged
                         ) {
                             // Several buttons in a corner touch edge to edge inside one pill.
-                            val pill = if (merged && isNeumorphic) {
-                                Modifier.solidPill(buttons.size, buttonSize, horizontal)
-                            } else if (merged) {
+                            val pill = if (merged && !isNeumorphic) {
                                 Modifier.glassCircle(backdrop).clip(CircleShape).drawBehind {
                                     // A hairline at each seam, inset from the pill's edges; it takes no layout room.
                                     val inset = buttonSize.toPx() / 4
@@ -287,14 +283,19 @@ fun ActionButtonsOverlay(
                             } else {
                                 Modifier
                             }
+                            if (merged && isNeumorphic) {
+                                MergedTab(cardTab(pos), buttons.size, buttonSize, horizontal, Modifier.matchParentSize())
+                            }
+                            val stack = @Composable {
+                                buttons.forEachIndexed { index, button ->
+                                    val tab = cardTab(pos, index, buttons.size, horizontal, gap = if (merged) 0.dp else TabGap)
+                                    CompositionLocalProvider(LocalCardTab provides tab, content = button)
+                                }
+                            }
                             if (horizontal) {
-                                Row(modifier = pill, horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                    buttons.forEach { button -> button() }
-                                }
+                                Row(modifier = pill, horizontalArrangement = Arrangement.spacedBy(gap)) { stack() }
                             } else {
-                                Column(modifier = pill, verticalArrangement = Arrangement.spacedBy(gap)) {
-                                    buttons.forEach { button -> button() }
-                                }
+                                Column(modifier = pill, verticalArrangement = Arrangement.spacedBy(gap)) { stack() }
                             }
                         }
                     }
@@ -304,42 +305,38 @@ fun ActionButtonsOverlay(
     }
 }
 
-/** One neumorphic pill behind [count] buttons, with a groove at each seam. */
+/** One neumorphic [tab] behind [count] buttons, with a groove at each seam. */
 @Composable
-private fun Modifier.solidPill(count: Int, buttonSize: Dp, horizontal: Boolean): Modifier {
-    val colors = LocalReliefColors.current ?: return this
-    return drawWithContent {
-        // The grooves lie on the pill, which the modifiers below draw.
-        drawContent()
-        val line = 1.dp.toPx()
-        val inset = buttonSize.toPx() / 3
-        for (i in 1 until count) {
-            listOf(colors.shadow to -line / 2, colors.highlight to line / 2).forEach { (color, shift) ->
-                val at = buttonSize.toPx() * i + shift
-                drawLine(
-                    color = color,
-                    start = if (horizontal) Offset(at, inset) else Offset(inset, at),
-                    end = if (horizontal) Offset(at, size.height - inset) else Offset(size.width - inset, at),
-                    strokeWidth = line
-                )
+private fun MergedTab(tab: CardTab, count: Int, buttonSize: Dp, horizontal: Boolean, modifier: Modifier) {
+    val colors = LocalReliefColors.current ?: return
+    Box(
+        modifier = modifier.cardTabSurface(tab).insideCard(tab).drawBehind {
+            val line = 1.dp.toPx()
+            val inset = buttonSize.toPx() / 3
+            // The seams lie between the touch targets, which start before the tab does.
+            val before = (if (horizontal) tab.start else tab.top).toPx().coerceAtLeast(0f)
+            for (i in 1 until count) {
+                listOf(colors.shadow to -line / 2, colors.highlight to line / 2).forEach { (color, shift) ->
+                    val at = buttonSize.toPx() * i - before + shift
+                    drawLine(
+                        color = color,
+                        start = if (horizontal) Offset(at, inset) else Offset(inset, at),
+                        end = if (horizontal) Offset(at, size.height - inset) else Offset(size.width - inset, at),
+                        strokeWidth = line
+                    )
+                }
             }
         }
-    }.padding(SolidButtonInset).floating(CircleShape).outset(SolidButtonInset)
+    )
 }
 
-/** Lets the content reach out of its bounds by [amount] on each side. */
-private fun Modifier.outset(amount: Dp): Modifier = layout { measurable, constraints ->
-    val reach = amount.roundToPx()
-    val placeable = measurable.measure(constraints.offset(horizontal = reach * 2, vertical = reach * 2))
-    layout(placeable.width - reach * 2, placeable.height - reach * 2) { placeable.place(-reach, -reach) }
-}
-
-/** The space between a corner's touch targets and the card's edges, which leaves 8dp around the visible buttons. */
+/** The space between a corner's touch targets and the card's edges. Neumorphic buttons grow out of the edges. */
 @Composable
 @ReadOnlyComposable
-internal fun cornerInset(): Dp = if (isNeumorphic()) CornerInset - SolidButtonInset else CornerInset
+internal fun cornerInset(): Dp = if (isNeumorphic()) 0.dp else CornerInset
 
 private val ButtonGap = 8.dp
+private val TabGap = 6.dp
 private val CornerInset = 8.dp
 private val MinButtonSize = 40.dp
 
