@@ -2,6 +2,7 @@ package com.markvoronin.immichswipe.feature.duplicates
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
@@ -303,11 +304,9 @@ class BestShotAnalyzer @Inject constructor(
         // The normal-size pass still catches the large faces, which a tile would cut in half.
         val shrink = ANALYSIS_SIDE.toFloat() / maxOf(original.width, original.height)
         val overview = if (shrink < 1f) {
-            Bitmap.createScaledBitmap(
-                original,
+            original.scale(
                 (original.width * shrink).roundToInt().coerceAtLeast(1),
-                (original.height * shrink).roundToInt().coerceAtLeast(1),
-                true
+                (original.height * shrink).roundToInt().coerceAtLeast(1)
             )
         } else {
             original

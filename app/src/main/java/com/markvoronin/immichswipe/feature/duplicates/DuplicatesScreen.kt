@@ -872,7 +872,7 @@ private fun DuplicatesHeader(
                 gapSize = 0.dp
             )
             RemainingInfo(
-                remainingText = stringResource(R.string.swipe_remaining_left, remainingCount),
+                remainingText = pluralStringResource(R.plurals.swipe_remaining_left, remainingCount, remainingCount),
                 color = MaterialTheme.colorScheme.onSurface
             )
         }

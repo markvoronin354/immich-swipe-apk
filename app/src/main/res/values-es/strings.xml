@@ -35,8 +35,6 @@
     <string name="cd_remove_header">Quitar cabecera</string>
 
     <!-- Navegación -->
-    <string name="nav_home">Inicio</string>
-    <string name="nav_swipe">Swipe</string>
 
     <!-- Pantalla de inicio -->
     <string name="home_search_placeholder">Buscar un álbum…</string>
@@ -93,7 +91,6 @@
     <string name="diag_online">Servidor en línea</string>
     <string name="diag_issues">Problemas detectados</string>
     <string name="diag_offline">Servidor inaccesible</string>
-    <string name="diag_unknown">Estado desconocido</string>
 
     <!-- Ajustes -->
     <string name="settings_title">Ajustes</string>
@@ -233,7 +230,11 @@
     <string name="swipe_favorite_upper">FAVORITO</string>
     <string name="swipe_album_upper">ÁLBUM</string>
     <string name="swipe_album_more">Más</string>
-    <string name="swipe_remaining_left">%1$,d restantes</string>
+    <plurals name="swipe_remaining_left">
+        <item quantity="one">%1$,d restante</item>
+        <item quantity="many">%1$,d restantes</item>
+        <item quantity="other">%1$,d restantes</item>
+    </plurals>
     <string name="swipe_favorite">Favoritos</string>
     <string name="swipe_archive">Archivar</string>
     <string name="add_to_album_title">Añadir a un álbum</string>
@@ -462,7 +463,11 @@
 
     <string name="duplicates_keep_all">Conservar todo</string>
     <string name="duplicates_delete_all">Eliminar todo</string>
-    <string name="duplicates_cluster_progress">%1$d de %2$d ordenadas</string>
+    <plurals name="duplicates_cluster_progress">
+        <item quantity="one">%1$d de %2$d ordenada</item>
+        <item quantity="many">%1$d de %2$d ordenadas</item>
+        <item quantity="other">%1$d de %2$d ordenadas</item>
+    </plurals>
     <string name="duplicates_undecided_only">Solo grupos sin ordenar</string>
     <string name="duplicates_label_undecided">Sin ordenar</string>
     <string name="duplicates_autoselect_title">¿Aplicar a qué grupos?</string>
@@ -567,7 +572,6 @@
     <string name="swipe_metadata_unavailable">N/D</string>
     <string name="duplicates_none_found">¡No se encontraron duplicados!</string>
     <string name="duplicates_unknown_size">Tamaño desconocido</string>
-    <string name="duplicates_unknown">Desconocido</string>
     <string name="duplicates_photo_fallback">Foto</string>
 
     <!-- People -->

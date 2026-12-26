@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -128,7 +129,7 @@ internal fun SwipeHeader(
                         gapSize = 0.dp
                     )
                     RemainingInfo(
-                        remainingText = stringResource(R.string.swipe_remaining_left, uiState.remainingCount),
+                        remainingText = pluralStringResource(R.plurals.swipe_remaining_left, uiState.remainingCount, uiState.remainingCount),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = infoFontSize
                     )

@@ -13,7 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import kotlin.math.roundToInt
 
@@ -69,8 +71,8 @@ internal fun rememberSectionExpansions(collapsedCategories: Set<AlbumStatus>): M
  */
 @Composable
 internal fun rememberAnimatedRowLimit(itemsPerRow: Int = 1): Int {
-    val screenHeightDp = LocalConfiguration.current.screenHeightDp
-    return remember(screenHeightDp, itemsPerRow) { (screenHeightDp / 56 + 2) * itemsPerRow }
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    return remember(windowHeight, itemsPerRow) { ((windowHeight / 56.dp).toInt() + 2) * itemsPerRow }
 }
 
 /** Scales this item's height and opacity by [fraction], clipping the content as it shrinks. */

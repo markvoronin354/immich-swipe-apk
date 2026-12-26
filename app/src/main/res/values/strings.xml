@@ -35,8 +35,6 @@
     <string name="cd_remove_header">Remove header</string>
 
     <!-- Navigation -->
-    <string name="nav_home">Home</string>
-    <string name="nav_swipe">Swipe</string>
 
     <!-- Home Screen -->
     <string name="home_search_placeholder">Search an album…</string>
@@ -91,7 +89,6 @@
     <string name="diag_online">Server online</string>
     <string name="diag_issues">Issues detected</string>
     <string name="diag_offline">Server unreachable</string>
-    <string name="diag_unknown">Unknown status</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -231,7 +228,10 @@
     <string name="swipe_favorite_upper">FAVORITE</string>
     <string name="swipe_album_upper">ALBUM</string>
     <string name="swipe_album_more">More</string>
-    <string name="swipe_remaining_left">%1$,d left</string>
+    <plurals name="swipe_remaining_left">
+        <item quantity="one">%1$,d left</item>
+        <item quantity="other">%1$,d left</item>
+    </plurals>
     <string name="swipe_favorite">Favorites</string>
     <string name="swipe_archive">Archive</string>
     <string name="swipe_locked">Lock</string>
@@ -458,7 +458,10 @@
 
     <string name="duplicates_keep_all">Keep all</string>
     <string name="duplicates_delete_all">Delete all</string>
-    <string name="duplicates_cluster_progress">%1$d of %2$d sorted</string>
+    <plurals name="duplicates_cluster_progress">
+        <item quantity="one">%1$d of %2$d sorted</item>
+        <item quantity="other">%1$d of %2$d sorted</item>
+    </plurals>
     <string name="duplicates_undecided_only">Only unsorted groups</string>
     <string name="duplicates_label_undecided">Unsorted</string>
     <string name="duplicates_autoselect_title">Apply to which groups?</string>
@@ -556,7 +559,6 @@
     <string name="swipe_metadata_unavailable">N/A</string>
     <string name="duplicates_none_found">No duplicates found!</string>
     <string name="duplicates_unknown_size">Unknown size</string>
-    <string name="duplicates_unknown">Unknown</string>
     <string name="duplicates_photo_fallback">Photo</string>
 
     <!-- People -->
