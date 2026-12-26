@@ -205,7 +205,7 @@ class HomeViewModelTest {
         coEvery { albumRepository.getAlbumsRaw() } coAnswers { slow.await() }
         val vm = createViewModel()
 
-        vm.refreshAlbumsIfEmpty()
+        vm.refreshAlbumsOnReturn()
         slow.complete(rawAlbums)
         dispatcher.scheduler.advanceUntilIdle()
 
@@ -705,5 +705,48 @@ class HomeViewModelTest {
 
         coVerify(exactly = 0) { sessionRepository.saveSession(any(), any(), any()) }
         coVerify(exactly = 0) { accountRepository.updateLastActive(any()) }
+    }
+
+    @Test
+    fun `coming back after photos were changed updates the counts without showing a refresh`() {
+        val vm = createViewModel()
+        coEvery { assetRepository.getTotalAssetCount(any()) } returns Result.success(98)
+        every { assetRepository.changeCount } returns 1
+
+        vm.refreshAlbumsOnReturn()
+
+        assertFalse(vm.uiState.value.isRefreshing)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(98, vm.uiState.value.allAssetsCount)
+    }
+
+    @Test
+    fun `coming back loads the counts once per change`() {
+        val vm = createViewModel()
+        every { albumRepository.changeCount } returns 1
+
+        repeat(3) {
+            vm.refreshAlbumsOnReturn()
+            dispatcher.scheduler.advanceUntilIdle()
+        }
+
+        coVerify(exactly = 2) { albumRepository.getAlbumsRaw() }
+    }
+
+    @Test
+    fun `a failed update of the counts is tried again on the next return`() {
+        val vm = createViewModel()
+        every { assetRepository.changeCount } returns 1
+        coEvery { albumRepository.getAlbumsRaw() } throws IOException("offline")
+        vm.refreshAlbumsOnReturn()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertNull(vm.uiState.value.error)
+
+        coEvery { albumRepository.getAlbumsRaw() } returns rawAlbums
+        coEvery { assetRepository.getTotalAssetCount(any()) } returns Result.success(98)
+        vm.refreshAlbumsOnReturn()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(98, vm.uiState.value.allAssetsCount)
     }
 }

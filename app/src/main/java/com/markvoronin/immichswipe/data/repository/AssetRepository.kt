@@ -30,6 +30,7 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.atomic.AtomicInteger
 
 data class AssetBatch(
     val assets: List<Asset>,
@@ -51,6 +52,11 @@ class AssetRepository(
 ) {
     private val api: ImmichApi
         get() = customApi ?: sessionManager.api ?: error("No active API session")
+
+    private val changes = AtomicInteger()
+
+    /** Goes up with every change that can move the counts on the home screen, so it knows when to reload. */
+    val changeCount: Int get() = changes.get()
 
     // One set per running album sync, collecting the ids removed locally (deleted or locked) while it runs.
     // Its cache snapshot and in-flight pages predate the removal, so it filters them out of later batches.
@@ -594,6 +600,9 @@ class AssetRepository(
                 e.rethrowIfCancelled()
                 AppLogger.e("AssetRepo", "Failed to delete ${assetIds.size} assets from Immich server: ${e.message}", e)
                 throw e
+            } finally {
+                // Also after an error: the server may have deleted them and only the answer got lost.
+                changes.incrementAndGet()
             }
         }
     }
@@ -622,6 +631,8 @@ class AssetRepository(
                 e.rethrowIfCancelled()
                 AppLogger.e("AssetRepo", "Failed to update ${assetIds.size} assets on Immich server: ${e.message}", e)
                 throw e
+            } finally {
+                if (visibility != null) changes.incrementAndGet()
             }
         }
     }
