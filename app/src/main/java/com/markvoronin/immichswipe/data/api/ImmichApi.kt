@@ -63,6 +63,17 @@ interface ImmichApi {
     @POST("api/search/statistics")
     suspend fun getSearchStatistics(@Body request: SearchAssetsRequest): SearchStatisticsResponse
 
+    /**
+     * How many photos [userId] owns in an album, split by month. Without an album, it covers the signed-in user's own
+     * library. Without [visibility], archived photos count too.
+     */
+    @GET("api/timeline/buckets")
+    suspend fun getTimeBuckets(
+        @Query("albumId") albumId: String? = null,
+        @Query("userId") userId: String? = null,
+        @Query("visibility") visibility: String? = null
+    ): List<TimeBucket>
+
     @GET("api/assets/{id}")
     suspend fun getAssetDetail(@Path("id") assetId: String): Asset
 
@@ -190,6 +201,10 @@ data class SearchAssetsRequest(
 
 data class SearchResponse(
     val assets: SearchAssetResult
+)
+
+data class TimeBucket(
+    val count: Int
 )
 
 data class SearchStatisticsResponse(

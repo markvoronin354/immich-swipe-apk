@@ -15,6 +15,14 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import retrofit2.HttpException
 
+/**
+ * Albums counting only the user's own photos. [nothingToSort] tells per album id whether every photo in it is someone
+ * else's; albums the server gave no answer for are left out.
+ */
+data class RefinedAlbums(
+    val albums: List<Album>,
+    val nothingToSort: Map<String, Boolean> = emptyMap()
+)
 
 // Provided by RepositoryModule (the constructor has optional parameters Dagger cannot satisfy).
 class AlbumRepository(
@@ -44,22 +52,41 @@ class AlbumRepository(
         }
     }
 
-    suspend fun refineAlbumCounts(albums: List<Album>): List<Album> {
+    /**
+     * Replaces the server's album counts, which include other users' photos in shared albums, with how many
+     * photos [userId] can sort. Archived ones only count with [includeArchived].
+     */
+    suspend fun refineAlbumCounts(albums: List<Album>, userId: String, includeArchived: Boolean): RefinedAlbums {
         val semaphore = Semaphore(15)
-        return coroutineScope {
+        val refined = coroutineScope {
             albums.map { album ->
-                async {
-                    semaphore.withPermit {
-                        val archiveCount = getAlbumArchiveCount(album.id)
-                        album.copy(assetCount = (album.assetCount - archiveCount).coerceAtLeast(0))
-                    }
-                }
+                async { semaphore.withPermit { refineAlbumCount(album, userId, includeArchived) } }
             }.awaitAll()
+        }
+        return RefinedAlbums(
+            albums = refined.map { it.first },
+            nothingToSort = refined.mapNotNull { (album, nothingToSort) -> nothingToSort?.let { album.id to it } }.toMap()
+        )
+    }
+
+    /** The album with its own count, and whether all its photos are someone else's (null if unknown). */
+    private suspend fun refineAlbumCount(album: Album, userId: String, includeArchived: Boolean): Pair<Album, Boolean?> {
+        if (album.assetCount == 0) return album to null
+        return try {
+            val count = getOwnedCount(album.id, userId, visibility = if (includeArchived) null else "timeline")
+            // With archived photos left out, 0 can also mean that all of the user's photos are archived.
+            val nothingToSort = count == 0 && (includeArchived || getOwnedCount(album.id, userId, visibility = null) == 0)
+            album.copy(assetCount = count) to nothingToSort
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
+            AppLogger.w("AlbumRepository", "Could not count the user's own photos in album ${album.id}: ${e.message}")
+            val archiveCount = if (includeArchived) 0 else getAlbumArchiveCount(album.id)
+            album.copy(assetCount = (album.assetCount - archiveCount).coerceAtLeast(0)) to null
         }
     }
 
-
-
+    private suspend fun getOwnedCount(albumId: String, userId: String, visibility: String?): Int =
+        api.getTimeBuckets(albumId, userId, visibility).sumOf { it.count }
 
     /** Creates an album. A failure is reported to the caller instead of being hidden as null. */
     suspend fun createAlbum(albumName: String, assetIds: List<String>? = null): Result<Album> =

@@ -110,24 +110,21 @@ data class HomeUiState(
     val groupedAlbums: Map<AlbumStatus, List<Album>>
         get() {
             val filtered = filteredAlbums
-            return filtered.groupBy { album ->
-                if (album.isVirtual) {
-                    return@groupBy AlbumStatus.VIRTUAL
-                }
-                // Nothing here for you to do, so it shouldn't sit under "Not started".
-                if (album.id in nothingToSortAlbumIds) {
-                    return@groupBy AlbumStatus.COMPLETED
-                }
-                
-                val treated = albumTreatedCounts[album.id] ?: 0
-                val effectiveTreated = if (album.assetCount > 0) treated.coerceAtMost(album.assetCount) else treated
-                when {
-                    effectiveTreated == 0 -> AlbumStatus.NOT_STARTED
-                    effectiveTreated >= album.assetCount -> AlbumStatus.COMPLETED
-                    else -> AlbumStatus.IN_PROGRESS
-                }
-            }
+            return filtered.groupBy { statusOf(it) }
         }
+
+    fun statusOf(album: Album): AlbumStatus {
+        if (album.isVirtual) return AlbumStatus.VIRTUAL
+        // Nothing here for you to do, so it shouldn't sit under "Not started".
+        if (album.id in nothingToSortAlbumIds) return AlbumStatus.COMPLETED
+
+        val treated = albumTreatedCounts[album.id] ?: 0
+        return when {
+            treated == 0 -> AlbumStatus.NOT_STARTED
+            treated >= album.assetCount -> AlbumStatus.COMPLETED
+            else -> AlbumStatus.IN_PROGRESS
+        }
+    }
 }
 
 

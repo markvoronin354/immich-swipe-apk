@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.core.util.rethrowIfCancelled
+import com.markvoronin.immichswipe.core.util.runCatchingCancellable
 import com.markvoronin.immichswipe.data.local.dao.DecisionCounts
 import com.markvoronin.immichswipe.data.repository.AccountRepository
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
@@ -171,8 +172,6 @@ class HomeViewModel @Inject constructor(
                         Pair(history, decisionCounts)
                     }
                 }.collect { (history, decisionCounts) ->
-                    val albums = _uiState.value.albums
-                    val treatedCounts = _uiState.value.albumTreatedCounts
                     val now = System.currentTimeMillis()
                     val oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000L)
                     
@@ -190,24 +189,35 @@ class HomeViewModel @Inject constructor(
                     val weeklyDeleted = weeklyHistory.sumOf { it.deletedCount }
                     val weeklyBytes = weeklyHistory.sumOf { it.bytesSaved }
 
-                    val completedCount = albums.count { album ->
-                        val treated = treatedCounts[album.id] ?: 0
-                        val effectiveTreated = if (album.assetCount > 0) treated.coerceAtMost(album.assetCount) else treated
-                        (effectiveTreated >= album.assetCount) && (album.assetCount > 0)
+                    _uiState.update {
+                        it.copy(
+                            stats = it.stats.copy(
+                                totalDeleted = totalDeleted,
+                                totalBytesSaved = totalBytes,
+                                totalKept = totalKept,
+                                totalArchived = totalArchived,
+                                totalLocked = totalLocked,
+                                weeklyDeleted = weeklyDeleted,
+                                weeklyBytesSaved = weeklyBytes
+                            )
+                        )
                     }
+                }
+        }
 
-                    val newStats = StatsUiData(
-                        totalDeleted = totalDeleted,
-                        totalBytesSaved = totalBytes,
-                        totalKept = totalKept,
-                        totalArchived = totalArchived,
-                        totalLocked = totalLocked,
-                        totalAlbums = albums.size,
-                        completedAlbums = completedCount,
-                        weeklyDeleted = weeklyDeleted,
-                        weeklyBytesSaved = weeklyBytes
-                    )
-                    _uiState.update { it.copy(stats = newStats) }
+        viewModelScope.launch {
+            // The albums load long after the history above, so their counts follow the album list itself.
+            _uiState.map { Triple(it.albums, it.albumTreatedCounts, it.nothingToSortAlbumIds) }
+                .distinctUntilChanged()
+                .collect {
+                    _uiState.update { state ->
+                        state.copy(
+                            stats = state.stats.copy(
+                                totalAlbums = state.albums.size,
+                                completedAlbums = state.albums.count { state.statusOf(it) == AlbumStatus.COMPLETED }
+                            )
+                        )
+                    }
                 }
         }
 
@@ -250,7 +260,7 @@ class HomeViewModel @Inject constructor(
             val user = userRepository.getCurrentUser()
             _uiState.update { it.copy(user = user) }
 
-            loadAlbumsAndCounts { it.copy(isLoading = false, error = null, missingPermissions = emptyList()) }
+            loadAlbumsAndCounts(user.id) { it.copy(isLoading = false, error = null, missingPermissions = emptyList()) }
         } catch (e: Exception) {
             e.rethrowIfCancelled()
             AppLogger.e("Home", "Error during initial loading", e)
@@ -281,12 +291,11 @@ class HomeViewModel @Inject constructor(
             val startTime = System.currentTimeMillis()
 
             // A refresh can cancel the first load before it got the user, so fetch it here then.
-            if (_uiState.value.user == null) {
-                val user = userRepository.getCurrentUser()
+            val user = _uiState.value.user ?: userRepository.getCurrentUser().also { user ->
                 _uiState.update { it.copy(user = user) }
             }
 
-            loadAlbumsAndCounts()
+            loadAlbumsAndCounts(user.id)
 
             val duration = System.currentTimeMillis() - startTime
             if (duration < 800) {
@@ -311,7 +320,7 @@ class HomeViewModel @Inject constructor(
      * Loads the albums and the virtual album counts. [onRawLoaded] is applied with the raw albums, before
      * the slower count refinement.
      */
-    private suspend fun loadAlbumsAndCounts(onRawLoaded: (HomeUiState) -> HomeUiState = { it }) {
+    private suspend fun loadAlbumsAndCounts(userId: String, onRawLoaded: (HomeUiState) -> HomeUiState = { it }) {
         // Read the setting itself: the state may not have its first value yet.
         val includeArchived = sessionRepository.includeArchived.first()
 
@@ -327,9 +336,12 @@ class HomeViewModel @Inject constructor(
             val orphansCount = orphansCountDeferred.await()
             val duplicatesCount = duplicatesCountDeferred.await()
             _uiState.update {
+                // Until the new counts are in, the last ones are closer than the raw ones: those would briefly move
+                // a finished shared album back to "In progress".
+                val lastCounts = it.albums.associate { album -> album.id to album.assetCount }
                 onRawLoaded(
                     it.copy(
-                        albums = rawAlbums,
+                        albums = rawAlbums.map { album -> album.copy(assetCount = lastCounts[album.id] ?: album.assetCount) },
                         allAssetsCount = allCount.getOrDefault(it.allAssetsCount),
                         orphansCount = orphansCount.getOrDefault(it.orphansCount),
                         duplicatesCount = duplicatesCount.getOrDefault(it.duplicatesCount)
@@ -337,10 +349,20 @@ class HomeViewModel @Inject constructor(
                 )
             }
 
-            if (!includeArchived) {
-                val refinedAlbums = albumRepository.refineAlbumCounts(rawAlbums)
-                _uiState.update { it.copy(albums = refinedAlbums) }
-            }
+            val refined = albumRepository.refineAlbumCounts(rawAlbums, userId, includeArchived)
+            _uiState.update { it.copy(albums = refined.albums) }
+            recordNothingToSort(refined.nothingToSort, userId)
+        }
+    }
+
+    /** Saves which albums hold none of the user's photos, as opening them would. */
+    private suspend fun recordNothingToSort(nothingToSort: Map<String, Boolean>, userId: String) {
+        if (nothingToSort.isEmpty()) return
+        // Read the saved ids themselves: the state may not have them yet.
+        val recorded = sessionRepository.nothingToSortAlbumIds(userId).first()
+        nothingToSort.filter { (albumId, value) -> value != albumId in recorded }.forEach { (albumId, value) ->
+            runCatchingCancellable { sessionRepository.setNothingToSort(userId, albumId, value) }
+                .onFailure { AppLogger.w("Home", "Could not record whether $albumId has anything to sort: ${it.message}") }
         }
     }
 

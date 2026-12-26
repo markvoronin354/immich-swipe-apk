@@ -1,6 +1,8 @@
 package com.markvoronin.immichswipe.data.repository
 
 import com.markvoronin.immichswipe.data.api.ImmichApi
+import com.markvoronin.immichswipe.data.api.SearchStatisticsResponse
+import com.markvoronin.immichswipe.data.api.TimeBucket
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.testutil.RecordedCall
 import com.markvoronin.immichswipe.testutil.fake
@@ -74,5 +76,55 @@ class AlbumRepositoryTest {
         } catch (e: CancellationException) {
             assertEquals("cancelled", e.message)
         }
+    }
+
+    private val shared = Album(id = "s1", albumName = "Shared", assetCount = 4, albumThumbnailAssetId = null)
+
+    /** A server on which the user owns [timeline] visible and [archived] archived photos in every album. */
+    private fun countingRepo(timeline: Int, archived: Int): Pair<AlbumRepository, MutableList<RecordedCall>> {
+        val calls = mutableListOf<RecordedCall>()
+        val api = fake<ImmichApi>(calls) { _, args ->
+            if (args[2] == "timeline") listOf(TimeBucket(timeline)) else listOf(TimeBucket(timeline), TimeBucket(archived))
+        }
+        return AlbumRepository(testSessionManager(), api) to calls
+    }
+
+    @Test
+    fun `album counts leave out other people's photos`() = runBlocking {
+        val (repo, calls) = countingRepo(timeline = 2, archived = 1)
+
+        val refined = repo.refineAlbumCounts(listOf(shared), "u1", includeArchived = false)
+        assertEquals(2, refined.albums.single().assetCount)
+        assertEquals(mapOf("s1" to false), refined.nothingToSort)
+        assertEquals(listOf("s1", "u1", "timeline"), calls.single().args)
+
+        val withArchived = repo.refineAlbumCounts(listOf(shared), "u1", includeArchived = true)
+        assertEquals(3, withArchived.albums.single().assetCount)
+    }
+
+    @Test
+    fun `only an album without any of the user's photos has nothing to sort`() = runBlocking {
+        val (theirs, _) = countingRepo(timeline = 0, archived = 0)
+        assertEquals(mapOf("s1" to true), theirs.refineAlbumCounts(listOf(shared), "u1", includeArchived = false).nothingToSort)
+
+        val (allArchived, _) = countingRepo(timeline = 0, archived = 2)
+        assertEquals(mapOf("s1" to false), allArchived.refineAlbumCounts(listOf(shared), "u1", includeArchived = false).nothingToSort)
+    }
+
+    @Test
+    fun `an empty album is not counted again`() = runBlocking {
+        val (repo, calls) = countingRepo(timeline = 0, archived = 0)
+        assertEquals(RefinedAlbums(listOf(album)), repo.refineAlbumCounts(listOf(album), "u1", includeArchived = false))
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `without an own count only the archived photos are taken off`() = runBlocking {
+        val (repo, _) = repo { name ->
+            if (name == "getTimeBuckets") throw java.io.IOException("unsupported") else SearchStatisticsResponse(total = 1)
+        }
+        val refined = repo.refineAlbumCounts(listOf(shared), "u1", includeArchived = false)
+        assertEquals(RefinedAlbums(listOf(shared.copy(assetCount = 3))), refined)
+        assertEquals(4, repo.refineAlbumCounts(listOf(shared), "u1", includeArchived = true).albums.single().assetCount)
     }
 }

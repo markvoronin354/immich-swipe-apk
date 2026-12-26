@@ -4,6 +4,7 @@ import com.markvoronin.immichswipe.data.api.DuplicateCluster
 import com.markvoronin.immichswipe.data.api.ImmichApi
 import com.markvoronin.immichswipe.data.api.SearchAssetsRequest
 import com.markvoronin.immichswipe.data.api.SearchStatisticsResponse
+import com.markvoronin.immichswipe.data.api.TimeBucket
 import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.testutil.RecordedCall
 import com.markvoronin.immichswipe.testutil.fake
@@ -34,20 +35,30 @@ class AssetRepositoryCountsTest {
                 "archive" -> SearchStatisticsResponse(3)
                 else -> SearchStatisticsResponse(0)
             }
-            else -> Unit
+            else -> throw java.io.IOException("unsupported")
         }
     }
 
     @Test
-    fun `total count without archived uses the timeline only`() = runBlocking {
+    fun `total count only covers the user's own library`() = runBlocking {
         val calls = mutableListOf<RecordedCall>()
-        assertEquals(10, repo(calls, statistics).getTotalAssetCount(includeArchived = false).getOrThrow())
-        assertEquals(1, calls.count { it.name == "getSearchStatistics" })
+        val own = repo(calls) { _, args ->
+            if (args[2] == "timeline") listOf(TimeBucket(4), TimeBucket(2)) else listOf(TimeBucket(4), TimeBucket(3))
+        }
+        assertEquals(6, own.getTotalAssetCount(includeArchived = false).getOrThrow())
+        assertEquals(7, own.getTotalAssetCount(includeArchived = true).getOrThrow())
+        assertTrue(calls.all { it.name == "getTimeBuckets" && it.args[0] == null })
     }
 
     @Test
-    fun `total count with archived adds the archive`() = runBlocking {
+    fun `without an own count the total falls back to the search statistics`() = runBlocking {
+        assertEquals(10, repo(handler = statistics).getTotalAssetCount(includeArchived = false).getOrThrow())
         assertEquals(13, repo(handler = statistics).getTotalAssetCount(includeArchived = true).getOrThrow())
+    }
+
+    @Test
+    fun `orphans count with archived adds the archive`() = runBlocking {
+        assertEquals(10, repo(handler = statistics).getOrphansCount(includeArchived = false).getOrThrow())
         assertEquals(13, repo(handler = statistics).getOrphansCount(includeArchived = true).getOrThrow())
     }
 

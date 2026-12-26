@@ -13,6 +13,7 @@ import com.markvoronin.immichswipe.data.local.entity.UserAccountEntity
 import com.markvoronin.immichswipe.data.repository.AccountRepository
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
 import com.markvoronin.immichswipe.data.repository.AssetRepository
+import com.markvoronin.immichswipe.data.repository.RefinedAlbums
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.data.repository.UserRepository
@@ -76,7 +77,8 @@ class HomeViewModelTest {
     }
     private val albumRepository = mockk<AlbumRepository>(relaxed = true) {
         coEvery { getAlbumsRaw() } returns rawAlbums
-        coEvery { refineAlbumCounts(any()) } returns refinedAlbums
+        coEvery { refineAlbumCounts(rawAlbums, "u1", false) } returns RefinedAlbums(refinedAlbums)
+        coEvery { refineAlbumCounts(rawAlbums, "u1", true) } returns RefinedAlbums(rawAlbums)
     }
     private val swipeDecisionRepository = mockk<SwipeDecisionRepository>(relaxed = true) {
         every { getGlobalUniqueTreatedCount("u1") } returns treatedCount
@@ -188,7 +190,7 @@ class HomeViewModelTest {
 
         val newer = listOf(Album(id = "new", albumName = "New", assetCount = 1, albumThumbnailAssetId = null))
         coEvery { albumRepository.getAlbumsRaw() } returns newer
-        coEvery { albumRepository.refineAlbumCounts(newer) } returns newer
+        coEvery { albumRepository.refineAlbumCounts(newer, any(), any()) } returns RefinedAlbums(newer)
         vm.refreshAlbums()
         slow.complete(rawAlbums)
         dispatcher.scheduler.advanceUntilIdle()
@@ -213,11 +215,54 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `album counts are refined unless archived assets are included`() {
+    fun `album counts are refined with the archived setting`() {
         assertEquals(refinedAlbums, createViewModel().uiState.value.albums)
 
         includeArchived.value = true
         assertEquals(rawAlbums, createViewModel().uiState.value.albums)
+    }
+
+    @Test
+    fun `a refresh keeps the refined counts until the new ones are in`() {
+        val vm = createViewModel()
+        val slow = kotlinx.coroutines.CompletableDeferred<RefinedAlbums>()
+        coEvery { albumRepository.refineAlbumCounts(any(), any(), any()) } coAnswers { slow.await() }
+
+        vm.refreshAlbums()
+        assertEquals(refinedAlbums, vm.uiState.value.albums)
+
+        slow.complete(RefinedAlbums(rawAlbums))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(rawAlbums, vm.uiState.value.albums)
+    }
+
+    @Test
+    fun `albums with only other people's photos are recorded when that changed`() {
+        every { sessionRepository.nothingToSortAlbumIds("u1") } returns flowOf(setOf("a2", "a3"))
+        coEvery { albumRepository.refineAlbumCounts(any(), any(), any()) } returns
+            RefinedAlbums(refinedAlbums, nothingToSort = mapOf("a1" to true, "a2" to false, "a3" to true))
+
+        createViewModel()
+
+        coVerify(exactly = 1) { sessionRepository.setNothingToSort("u1", "a1", true) }
+        coVerify(exactly = 1) { sessionRepository.setNothingToSort("u1", "a2", false) }
+        coVerify(exactly = 0) { sessionRepository.setNothingToSort("u1", "a3", any()) }
+    }
+
+    @Test
+    fun `finished albums are counted once the albums have loaded`() {
+        val slow = kotlinx.coroutines.CompletableDeferred<List<Album>>()
+        coEvery { albumRepository.getAlbumsRaw() } coAnswers { slow.await() }
+        albumCounts.value = listOf(AlbumDecisionCount("a2", totalCount = 3, unsyncedCount = 0))
+        val vm = createViewModel()
+        assertEquals(0, vm.uiState.value.stats.totalAlbums)
+
+        slow.complete(rawAlbums)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        // Three of the four photos in a2 are the user's own, and all three are sorted.
+        assertEquals(2, vm.uiState.value.stats.totalAlbums)
+        assertEquals(1, vm.uiState.value.stats.completedAlbums)
     }
 
     @Test
@@ -347,7 +392,7 @@ class HomeViewModelTest {
         assertTrue(loading.albums.isEmpty())
         assertTrue(loading.isLoading)
 
-        coEvery { albumRepository.refineAlbumCounts(albums2) } returns albums2
+        coEvery { albumRepository.refineAlbumCounts(albums2, any(), any()) } returns RefinedAlbums(albums2)
         slow.complete(albums2)
         dispatcher.scheduler.advanceUntilIdle()
 
@@ -364,7 +409,7 @@ class HomeViewModelTest {
 
         stubSecondAccount()
         coEvery { albumRepository.getAlbumsRaw() } returns albums2
-        coEvery { albumRepository.refineAlbumCounts(albums2) } returns albums2
+        coEvery { albumRepository.refineAlbumCounts(albums2, any(), any()) } returns RefinedAlbums(albums2)
         sessionConfig.value = config2
         dispatcher.scheduler.advanceUntilIdle()
         oldAnswer.complete(rawAlbums)

@@ -507,18 +507,25 @@ class AssetRepository(
         }
     }
 
-    /** Total number of assets, or the failure. A failure must not be mistaken for an empty library. */
+    /** Total number of the user's own assets, or the failure. A failure must not be mistaken for an empty library. */
     suspend fun getTotalAssetCount(includeArchived: Boolean = false): Result<Int> = runCatchingCancellable {
-        if (includeArchived) {
-            coroutineScope {
-                val timeline = async { api.getSearchStatistics(SearchAssetsRequest(visibility = "timeline")).total }
-                val archive = async { api.getSearchStatistics(SearchAssetsRequest(visibility = "archive")).total }
-                timeline.await() + archive.await()
-            }
-        } else {
-            api.getSearchStatistics(SearchAssetsRequest(visibility = "timeline")).total
+        try {
+            api.getTimeBuckets(visibility = if (includeArchived) null else "timeline").sumOf { it.count }
+        } catch (e: Exception) {
+            e.rethrowIfCancelled()
+            AppLogger.w("AssetRepo", "Could not count the user's own assets: ${e.message}")
+            getSearchableAssetCount(includeArchived)
         }
     }.onFailure { AppLogger.w("AssetRepo", "Could not load the total asset count: ${it.message}") }
+
+    /** Also counts the photos of partners who share their library into the user's timeline. */
+    private suspend fun getSearchableAssetCount(includeArchived: Boolean): Int = coroutineScope {
+        val timeline = async { api.getSearchStatistics(SearchAssetsRequest(visibility = "timeline")).total }
+        val archive = async {
+            if (includeArchived) api.getSearchStatistics(SearchAssetsRequest(visibility = "archive")).total else 0
+        }
+        timeline.await() + archive.await()
+    }
 
     suspend fun getOrphansCount(includeArchived: Boolean = false): Result<Int> = runCatchingCancellable {
         if (includeArchived) {
