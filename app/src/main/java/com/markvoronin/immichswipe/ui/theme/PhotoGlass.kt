@@ -67,7 +67,7 @@ internal fun FrostEffect(surfaces: FloatingSurfaces, photo: Bitmap?, cardColor: 
 internal fun Modifier.photoPane(shape: Shape, alpha: () -> Float): Modifier {
     val colors = LocalGlassColors.current ?: return this
     val palette = remember(colors) { GlassPalette(colors) }
-    return drawWithCache {
+    return frostSpot().drawWithCache {
         val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.HIGH, palette)
         onDrawBehind {
             drawOutline(shape.createOutline(size, layoutDirection, this), colors.page[1])

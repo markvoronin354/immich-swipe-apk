@@ -28,7 +28,7 @@ fun hasOwnSurfaces(): Boolean = isNeumorphic() || isGlass()
 
 /** A surface of one size in a style that draws its own: a [Relief] or a [GlassPane]. */
 internal abstract class StyledSurface(shape: Shape, val size: Size, layoutDirection: LayoutDirection, density: Density) {
-    protected val outline = shape.createOutline(size, layoutDirection, density)
+    val outline = shape.createOutline(size, layoutDirection, density)
     protected val outlinePath by lazy(LazyThreadSafetyMode.NONE) { Path().apply { addOutline(outline) } }
 
     /** Draws it raised, [sunken], or anything between. */
@@ -77,12 +77,15 @@ internal fun interface SurfaceFactory {
     fun create(shape: Shape, size: Size, layoutDirection: LayoutDirection, density: Density, depth: ReliefDepth): StyledSurface
 }
 
-/** For surfaces colored with [face], if given. Null in the standard style, where Material's components draw them. */
+/**
+ * For surfaces colored with [face], if given. In the glass style, one that [isTinted] is tinted glass instead. Null in the
+ * standard style, where Material's components draw them.
+ */
 @Composable
-internal fun rememberSurfaceFactory(face: Color = Color.Unspecified): SurfaceFactory? {
+internal fun rememberSurfaceFactory(face: Color = Color.Unspecified, isTinted: Boolean = false): SurfaceFactory? {
     val relief = LocalReliefColors.current
     val glass = LocalGlassColors.current
-    return remember(relief, glass, face) {
+    return remember(relief, glass, face, isTinted) {
         when {
             relief != null -> {
                 val palette = ReliefPalette(relief, face)
@@ -90,7 +93,7 @@ internal fun rememberSurfaceFactory(face: Color = Color.Unspecified): SurfaceFac
             }
 
             glass != null -> {
-                val palette = GlassPalette(glass, face)
+                val palette = if (isTinted) GlassPalette(glass, isTinted = true) else GlassPalette(glass, face)
                 SurfaceFactory { shape, size, direction, density, depth -> GlassPane(shape, size, direction, density, depth, palette) }
             }
 
