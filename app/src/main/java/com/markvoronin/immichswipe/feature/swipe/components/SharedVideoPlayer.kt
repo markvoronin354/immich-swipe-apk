@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -60,6 +61,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -105,7 +107,7 @@ internal fun Modifier.glassSurface(shape: Shape): Modifier = this
 @Suppress("UNUSED_PARAMETER")
 internal fun Modifier.glassSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp): Modifier = glassSurface(shape)
 
-/** The surface of a pill or badge over a photo: glass, or on a neumorphic card a solid one like the rim around it. */
+/** The surface of a pill or badge over a photo: glass, or on a neumorphic card one like the rim around it. */
 @Composable
 internal fun Modifier.badgeSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp, isOnCard: Boolean): Modifier =
     if (isOnCard && isNeumorphic()) floating(shape) else glassSurface(backdrop, shape, lensHeight)
@@ -237,11 +239,13 @@ fun SharedVideoPlayer(
                                 .precision(Precision.INEXACT)
                                 .build()
                         }
+                        var thumbnailSize by remember(assetId) { mutableStateOf(Size.Unspecified) }
                         SubcomposeAsyncImage(
                             model = thumbnailRequest,
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().then(if (isFullscreen) Modifier else Modifier.photoCorners(thumbnailSize)),
+                            onSuccess = { thumbnailSize = it.painter.intrinsicSize },
                             error = {
                                 AssetErrorView(
                                     isOnCard = !isFullscreen,
@@ -260,6 +264,7 @@ fun SharedVideoPlayer(
                         )
                     }
 
+                    val cornerRadius = if (isFullscreen) 0f else with(LocalDensity.current) { photoCorner().toPx() }
                     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
                     
                     LaunchedEffect(toggleControllerTrigger) {
@@ -304,6 +309,7 @@ fun SharedVideoPlayer(
                                 view.useController = false
                                 player.volume = if (isMuted) 0f else 1f
                                 view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                view.roundVideo(cornerRadius)
 
                                 if (toggleControllerTrigger > 0 && isFullscreen) {
                                     if (view.isControllerFullyVisible) view.hideController() else view.showController()

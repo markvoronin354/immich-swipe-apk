@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -138,7 +139,10 @@ internal fun cardFrameWidth(): Dp = if (isNeumorphic()) 4.dp else 0.dp
 @ReadOnlyComposable
 internal fun cardPhotoCorner(): Dp = CardCorner - cardFrameWidth()
 
-/** The inside of the card's rim, which the photo covers as far as it reaches. The controls' relief is painted on it. */
+/**
+ * The inside of the card's rim, which the photo covers as far as it reaches. The controls' relief is painted on it, and
+ * fades out short of the rim, which leaves the card's own edge unbroken.
+ */
 @Composable
 private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.() -> Unit) {
     val reliefAlpha = animateFloatAsState(
@@ -737,6 +741,8 @@ fun SwipeCard(
         ) {
             val animatedRotation by animateFloatAsState(targetValue = rememberContinuousRotation(config.rotationAngle), animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), label = "rotationZ")
             val photoAspectRatio = asset.exifInfo?.displayAspectRatio?.let { if (config.rotationAngle % 180 != 0) 1f / it else it }
+            // As loaded: the metadata can be missing, or from before an edit.
+            var photoSize by remember(asset.id) { mutableStateOf(Size.Unspecified) }
             PhotoWindow(controlsHidden) {
                 // Everything inside is recorded live so the metadata panel can refract it.
                 Box(
@@ -766,7 +772,9 @@ fun SwipeCard(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { rotationZ = animatedRotation }
-                                .rotateLayout(config.rotationAngle),
+                                .rotateLayout(config.rotationAngle)
+                                .photoCorners(photoSize),
+                            onSuccess = { photoSize = it.painter.intrinsicSize },
                             error = {
                                 AssetErrorView(
                                     isOnCard = true,
@@ -855,8 +863,12 @@ fun SwipeCard(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { rotationZ = animatedRotation }
-                                .rotateLayout(config.rotationAngle),
-                            onSuccess = { isFullSizeLoaded = true },
+                                .rotateLayout(config.rotationAngle)
+                                .photoCorners(photoSize),
+                            onSuccess = {
+                                isFullSizeLoaded = true
+                                photoSize = it.painter.intrinsicSize
+                            },
                             // Fall back to the preview rather than an error view when the original fails.
                             onError = { if (config.isFullSize) actions.onToggleFullSize() },
                             error = {
@@ -875,6 +887,7 @@ fun SwipeCard(
                                     baseUrl = baseUrl,
                                     isMuted = isMuted,
                                     onFinished = { isLivePhotoPlaying = false },
+                                    corner = photoCorner(),
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .graphicsLayer { rotationZ = animatedRotation }

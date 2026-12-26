@@ -25,9 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
@@ -55,7 +57,8 @@ fun LivePhotoSurface(
     baseUrl: String,
     isMuted: Boolean,
     onFinished: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    corner: Dp = 0.dp
 ) {
     val context = LocalContext.current
     val currentOnFinished by rememberUpdatedState(onFinished)
@@ -106,6 +109,7 @@ fun LivePhotoSurface(
         label = "LivePhotoAlpha"
     )
 
+    val cornerRadius = with(LocalDensity.current) { corner.toPx() }
     AndroidView(
         factory = { ctx ->
             (LayoutInflater.from(ctx).inflate(R.layout.view_player_texture, null) as PlayerView).apply {
@@ -113,7 +117,10 @@ fun LivePhotoSurface(
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             }
         },
-        update = { view -> if (view.player !== player) view.player = player },
+        update = { view ->
+            if (view.player !== player) view.player = player
+            view.roundVideo(cornerRadius)
+        },
         onRelease = { view -> view.player = null },
         modifier = modifier.graphicsLayer { this.alpha = alpha }
     )
