@@ -468,7 +468,10 @@ fun AuthScreen(
                         onDismissRequest = { showApiKeyTutorial = false },
                         title = { Text(stringResource(R.string.login_api_key_tutorial_title)) },
                         text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Text(stringResource(R.string.login_api_key_tutorial_step1))
                                 Text(stringResource(R.string.login_api_key_tutorial_step2))
                                 Text(stringResource(R.string.login_api_key_tutorial_step3))
