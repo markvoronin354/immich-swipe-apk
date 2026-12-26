@@ -3,7 +3,9 @@ package com.markvoronin.immichswipe
 import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.AppTheme
+import com.markvoronin.immichswipe.core.GlassBackground
 import com.markvoronin.immichswipe.core.PaletteStyle
+import com.markvoronin.immichswipe.ui.theme.GlassPhoto
 
 
 data class AppUiState(
@@ -14,5 +16,7 @@ data class AppUiState(
     val palette: AppPalette = AppPalette.WALLPAPER,
     val customPaletteSeed: Int = AppPalette.DEFAULT_CUSTOM_SEED,
     val customPaletteStyle: PaletteStyle = PaletteStyle.BALANCED,
-    val appStyle: AppStyle = AppStyle.STANDARD
+    val appStyle: AppStyle = AppStyle.STANDARD,
+    val glassBackground: GlassBackground = GlassBackground.GLOW,
+    val glassPhoto: GlassPhoto? = null
 )

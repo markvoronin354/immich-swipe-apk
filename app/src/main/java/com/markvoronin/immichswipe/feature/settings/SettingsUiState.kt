@@ -8,6 +8,7 @@ import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
 import com.markvoronin.immichswipe.core.DoubleTapAction
+import com.markvoronin.immichswipe.core.GlassBackground
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.ImmichOpenMode
 import com.markvoronin.immichswipe.core.PlaybackBehavior
@@ -36,6 +37,8 @@ data class SettingsUiState(
     val customPaletteSeed: Int = AppPalette.DEFAULT_CUSTOM_SEED,
     val customPaletteStyle: PaletteStyle = PaletteStyle.BALANCED,
     val appStyle: AppStyle = AppStyle.STANDARD,
+    val glassBackground: GlassBackground = GlassBackground.GLOW,
+    val hasBackgroundPhotoFailed: Boolean = false,
     val fullscreenButtonPosition: IconPosition = IconPosition.TOP_RIGHT,
     val immichButtonPosition: IconPosition = IconPosition.BOTTOM_LEFT,
     val immichOpenMode: ImmichOpenMode = ImmichOpenMode.APP,

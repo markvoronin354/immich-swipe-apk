@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.feature.settings
 
 import android.content.Context
+import android.net.Uri
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +11,7 @@ import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
+import com.markvoronin.immichswipe.core.GlassBackground
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.ImmichOpenMode
 import com.markvoronin.immichswipe.core.PlaybackBehavior
@@ -22,6 +24,7 @@ import com.markvoronin.immichswipe.core.reminder.ReminderScheduler
 import com.markvoronin.immichswipe.core.util.rethrowIfCancelled
 import com.markvoronin.immichswipe.data.local.model.DatabaseExport
 import com.markvoronin.immichswipe.data.repository.AccountRepository
+import com.markvoronin.immichswipe.data.repository.BackgroundPhotoRepository
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.data.repository.UserRepository
@@ -45,7 +48,8 @@ class SettingsViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val sessionManager: SessionManager,
     private val accountRepository: AccountRepository,
-    private val reminderScheduler: ReminderScheduler
+    private val reminderScheduler: ReminderScheduler,
+    private val backgroundPhotoRepository: BackgroundPhotoRepository
 ) : ViewModel() {
 
     // Where backup files are read and written. Tests swap in their own dispatcher.
@@ -109,6 +113,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.appStyle.collect { style ->
                 _uiState.value = _uiState.value.copy(appStyle = style)
+            }
+        }
+        viewModelScope.launch {
+            sessionRepository.glassBackground.collect { background ->
+                _uiState.value = _uiState.value.copy(glassBackground = background)
             }
         }
         viewModelScope.launch {
@@ -381,6 +390,25 @@ class SettingsViewModel @Inject constructor(
             sessionRepository.saveAppStyle(style)
         }
     }
+
+    fun setGlassBackground(background: GlassBackground) {
+        viewModelScope.launch {
+            sessionRepository.saveGlassBackground(background)
+        }
+    }
+
+    /** Puts the photo at [uri] behind the glass. */
+    fun setBackgroundPhoto(uri: Uri) {
+        viewModelScope.launch {
+            if (backgroundPhotoRepository.save(uri)) {
+                sessionRepository.saveGlassBackground(GlassBackground.PHOTO)
+            } else {
+                _uiState.update { it.copy(hasBackgroundPhotoFailed = true) }
+            }
+        }
+    }
+
+    fun clearBackgroundPhotoFailure() = _uiState.update { it.copy(hasBackgroundPhotoFailed = false) }
 
     /** Saves the custom seed and style and switches to the custom palette. */
     fun applyCustomPalette(seed: Int, style: PaletteStyle) {

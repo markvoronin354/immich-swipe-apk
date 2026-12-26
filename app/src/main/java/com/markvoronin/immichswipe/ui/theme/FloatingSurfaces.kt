@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -52,11 +51,8 @@ internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
     var pageSize by mutableStateOf(IntSize.Zero)
         private set
 
-    /** A small blurred copy of the page with its photo, which glass surfaces show. Null while there is none. */
+    /** A small blurred copy of the page with its photo, which glass surfaces show. Null until then, and for a video. */
     var frost by mutableStateOf<ImageBitmap?>(null)
-
-    /** Whether the photo itself is missing from [frost], as a moving one is. Some of it then shows through instead. */
-    var isFrostPartial by mutableStateOf(false)
 
     val all: Collection<FloatingSurface> get() = placed.values
 
@@ -97,9 +93,6 @@ internal val LocalFloatingSurfaces = compositionLocalOf<FloatingSurfaces?> { nul
 
 // Lets a little of the photo through, and still sets the content apart from the brightest and darkest ones.
 private const val GlassAlpha = 0.85f
-
-// How much a glass surface dims, or on light glass brightens, the blurred copy of the photo.
-private const val FrostTintAlpha = 0.2f
 
 // How much a glass surface hides of a video, which there is no such copy of.
 private const val VideoCoverAlpha = 0.75f
@@ -170,25 +163,16 @@ private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade):
             val frost = surfaces?.frost
             val origin = surfaces?.pageOrigin(key)
             val hasFrost = frost != null && origin != null
-            val tint = when {
-                !hasFrost -> colors.page[1].copy(alpha = VideoCoverAlpha)
-                surfaces.isFrostPartial -> Color.Transparent
-                colors.page[1].luminance() > 0.5f -> Color.White.copy(alpha = FrostTintAlpha)
-                else -> Color.Black.copy(alpha = FrostTintAlpha)
-            }
+            val cover = colors.page[1].copy(alpha = VideoCoverAlpha)
             onDrawBehind {
                 clipPath(pane.path) {
                     if (hasFrost) {
                         translate(origin.x, origin.y) {
-                            drawImage(
-                                image = frost,
-                                dstSize = surfaces.pageSize,
-                                alpha = if (surfaces.isFrostPartial) VideoCoverAlpha else 1f,
-                                filterQuality = if (surfaces.isFrostPartial) FilterQuality.Low else FilterQuality.High
-                            )
+                            drawImage(frost, dstSize = surfaces.pageSize, filterQuality = FilterQuality.High)
                         }
+                    } else {
+                        drawRect(cover)
                     }
-                    drawRect(tint)
                 }
                 with(pane) { drawFace() }
                 faded(fade, pane.area, size) {

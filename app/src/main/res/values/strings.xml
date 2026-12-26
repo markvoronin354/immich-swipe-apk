@@ -124,6 +124,16 @@
     <string name="settings_style_standard">Standard</string>
     <string name="settings_style_neumorphic">Neumorphic</string>
     <string name="settings_style_glass">Glass</string>
+    <string name="settings_background_label">Background</string>
+    <string name="settings_background_desc">What shows through the glass.</string>
+    <string name="settings_background_glow">Glow</string>
+    <string name="settings_background_aurora">Aurora</string>
+    <string name="settings_background_dunes">Dunes</string>
+    <string name="settings_background_bokeh">Bokeh</string>
+    <string name="settings_background_snow">Snow</string>
+    <string name="settings_background_photo">Photo</string>
+    <string name="settings_background_choose_photo">Choose a photo</string>
+    <string name="settings_background_photo_error">Couldn\'t use this photo.</string>
     <string name="settings_palette_label">Color palette</string>
     <string name="settings_palette_desc">Pick the app\'s accent. Wallpaper follows your system colors.</string>
     <string name="settings_palette_ocean">Ocean</string>

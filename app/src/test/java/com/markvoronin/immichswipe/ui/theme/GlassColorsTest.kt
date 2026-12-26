@@ -11,29 +11,29 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class GlassColorsTest {
-
-    // Wallpaper colors come from the system; the custom seeds stand in for how far those can go.
-    private val seeds = listOf(AppPalette.DEFAULT_CUSTOM_SEED, 0xFFFFEB3B.toInt(), 0xFFFF0000.toInt(), 0xFF00FFFF.toInt()) +
-        (0 until 360 step 15).map { hue -> Tone.at(hue.toDouble(), 0.3, 60.0) }
-    private val palettes: List<Pair<String, (Boolean) -> ColorScheme>> =
-        (AppPalette.entries - AppPalette.WALLPAPER - AppPalette.CUSTOM).map { palette ->
-            palette.name to { dark: Boolean -> palette.colorScheme(dark, 0, PaletteStyle.BALANCED) }
-        } + PaletteStyle.entries.flatMap { style ->
-            seeds.map { seed ->
-                "$style ${Integer.toHexString(seed)}" to { dark: Boolean -> AppPalette.CUSTOM.colorScheme(dark, seed, style) }
-            }
-        }
-
-    private fun forEachPalette(check: (name: String, scheme: ColorScheme, colors: GlassColors, dark: Boolean) -> Unit) {
-        for ((name, palette) in palettes) for (dark in listOf(false, true)) {
-            check("$name dark=$dark", palette(dark).glass(dark), glassColors(palette(dark), dark), dark)
+// Wallpaper colors come from the system; the custom seeds stand in for how far those can go.
+private val seeds = listOf(AppPalette.DEFAULT_CUSTOM_SEED, 0xFFFFEB3B.toInt(), 0xFFFF0000.toInt(), 0xFF00FFFF.toInt()) +
+    (0 until 360 step 15).map { hue -> Tone.at(hue.toDouble(), 0.3, 60.0) }
+internal val glassTestPalettes: List<Pair<String, (Boolean) -> ColorScheme>> =
+    (AppPalette.entries - AppPalette.WALLPAPER - AppPalette.CUSTOM).map { palette ->
+        palette.name to { dark: Boolean -> palette.colorScheme(dark, 0, PaletteStyle.BALANCED) }
+    } + PaletteStyle.entries.flatMap { style ->
+        seeds.map { seed ->
+            "$style ${Integer.toHexString(seed)}" to { dark: Boolean -> AppPalette.CUSTOM.colorScheme(dark, seed, style) }
         }
     }
 
-    private fun contrast(a: Color, b: Color): Float {
-        val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
-        return (light + 0.05f) / (dark + 0.05f)
+internal fun contrast(a: Color, b: Color): Float {
+    val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
+    return (light + 0.05f) / (dark + 0.05f)
+}
+
+class GlassColorsTest {
+
+    private fun forEachPalette(check: (name: String, scheme: ColorScheme, colors: GlassColors, dark: Boolean) -> Unit) {
+        for ((name, palette) in glassTestPalettes) for (dark in listOf(false, true)) {
+            check("$name dark=$dark", palette(dark).glass(dark), glassColors(palette(dark), dark), dark)
+        }
     }
 
     /** The page alone, and with each of its lights at full strength. */

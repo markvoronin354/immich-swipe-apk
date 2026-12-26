@@ -91,7 +91,9 @@ class MainActivity : ComponentActivity() {
                 palette = state.palette,
                 customSeed = state.customPaletteSeed,
                 customStyle = state.customPaletteStyle,
-                appStyle = state.appStyle
+                appStyle = state.appStyle,
+                glassBackground = state.glassBackground,
+                glassPhoto = state.glassPhoto
             ) {
                 AppPage {
                     when {

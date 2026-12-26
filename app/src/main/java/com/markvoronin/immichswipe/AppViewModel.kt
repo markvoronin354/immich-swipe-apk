@@ -3,11 +3,16 @@ package com.markvoronin.immichswipe
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.markvoronin.immichswipe.core.SessionManager
+import com.markvoronin.immichswipe.data.repository.BackgroundPhotoRepository
 import com.markvoronin.immichswipe.data.repository.SessionRepository
+import com.markvoronin.immichswipe.ui.theme.toGlassPhoto
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -15,7 +20,8 @@ import javax.inject.Inject
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val backgroundPhotoRepository: BackgroundPhotoRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AppUiState())
@@ -27,6 +33,7 @@ class AppViewModel @Inject constructor(
         observeSession()
         observeTheme()
         observePalette()
+        observeBackgroundPhoto()
     }
 
     private fun migrateLegacySecrets() {
@@ -73,6 +80,15 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    private fun observeBackgroundPhoto() {
+        viewModelScope.launch { backgroundPhotoRepository.load() }
+        viewModelScope.launch {
+            backgroundPhotoRepository.photo.map { it?.toGlassPhoto() }.flowOn(Dispatchers.Default).collect { photo ->
+                _uiState.value = _uiState.value.copy(glassPhoto = photo)
+            }
+        }
+    }
+
     private fun observePalette() {
         viewModelScope.launch {
             sessionRepository.appPalette.collect { palette ->
@@ -92,6 +108,11 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.appStyle.collect { style ->
                 _uiState.value = _uiState.value.copy(appStyle = style)
+            }
+        }
+        viewModelScope.launch {
+            sessionRepository.glassBackground.collect { background ->
+                _uiState.value = _uiState.value.copy(glassBackground = background)
             }
         }
     }

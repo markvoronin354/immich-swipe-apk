@@ -2,10 +2,12 @@ package com.markvoronin.immichswipe.feature.settings
 
 import android.content.Context
 import android.content.res.Resources
+import android.net.Uri
 import com.google.gson.Gson
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.AppTheme
+import com.markvoronin.immichswipe.core.GlassBackground
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.ReminderInterval
 import com.markvoronin.immichswipe.core.SessionManager
@@ -17,6 +19,7 @@ import com.markvoronin.immichswipe.data.local.entity.SyncHistoryEntity
 import com.markvoronin.immichswipe.data.local.entity.UserAccountEntity
 import com.markvoronin.immichswipe.data.local.model.DatabaseExport
 import com.markvoronin.immichswipe.data.repository.AccountRepository
+import com.markvoronin.immichswipe.data.repository.BackgroundPhotoRepository
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.data.repository.UserRepository
@@ -66,6 +69,7 @@ class SettingsViewModelTest {
         every { reminderCustomMaxDays } returns reminderMax
         every { themeMode } returns MutableStateFlow(AppTheme.DARK)
         every { appStyle } returns MutableStateFlow(AppStyle.NEUMORPHIC)
+        every { glassBackground } returns MutableStateFlow(GlassBackground.DUNES)
         every { actionButtonSize } returns MutableStateFlow(120)
     }
     private val swipeDecisionRepository = mockk<SwipeDecisionRepository>(relaxed = true)
@@ -79,6 +83,7 @@ class SettingsViewModelTest {
         every { allAccounts } returns accounts
     }
     private val reminderScheduler = mockk<ReminderScheduler>(relaxed = true)
+    private val backgroundPhotoRepository = mockk<BackgroundPhotoRepository>()
 
     private val resources = mockk<Resources>()
     private val context = mockk<Context>(relaxed = true) {
@@ -103,7 +108,7 @@ class SettingsViewModelTest {
 
     private fun createViewModel() = SettingsViewModel(
         sessionRepository, swipeDecisionRepository, userRepository,
-        sessionManager, accountRepository, reminderScheduler
+        sessionManager, accountRepository, reminderScheduler, backgroundPhotoRepository
     ).also { it.ioDispatcher = UnconfinedTestDispatcher() }
 
     /** Counts how often work was handed to it, to tell whether something ran on the dispatcher given to it. */
@@ -141,6 +146,7 @@ class SettingsViewModelTest {
         val vm = createViewModel()
         assertEquals(AppTheme.DARK, vm.uiState.value.themeMode)
         assertEquals(AppStyle.NEUMORPHIC, vm.uiState.value.appStyle)
+        assertEquals(GlassBackground.DUNES, vm.uiState.value.glassBackground)
         assertEquals(120, vm.uiState.value.actionButtonSize)
 
         accounts.value = listOf(mockk(), mockk())
@@ -152,6 +158,7 @@ class SettingsViewModelTest {
         val vm = createViewModel()
         vm.setThemeMode(AppTheme.LIGHT)
         vm.setAppStyle(AppStyle.GLASS)
+        vm.setGlassBackground(GlassBackground.AURORA)
         vm.setFullscreenButtonPosition(IconPosition.BOTTOM_LEFT)
         vm.setShowMuteButton(true)
         vm.setActionButtonSize(130)
@@ -159,10 +166,38 @@ class SettingsViewModelTest {
 
         coVerify { sessionRepository.saveThemeMode(AppTheme.LIGHT) }
         coVerify { sessionRepository.saveAppStyle(AppStyle.GLASS) }
+        coVerify { sessionRepository.saveGlassBackground(GlassBackground.AURORA) }
         coVerify { sessionRepository.saveFullscreenButtonPosition(IconPosition.BOTTOM_LEFT) }
         coVerify { sessionRepository.saveShowMuteButton(true) }
         coVerify { sessionRepository.saveActionButtonSize(130) }
         coVerify { sessionRepository.resetTutorials() }
+    }
+
+    @Test
+    fun `a photo becomes the background once it is saved`() {
+        val uri = mockk<Uri>()
+        coEvery { backgroundPhotoRepository.save(uri) } returns true
+        val vm = createViewModel()
+        vm.setBackgroundPhoto(uri)
+
+        coVerifyOrder {
+            backgroundPhotoRepository.save(uri)
+            sessionRepository.saveGlassBackground(GlassBackground.PHOTO)
+        }
+        assertFalse(vm.uiState.value.hasBackgroundPhotoFailed)
+    }
+
+    @Test
+    fun `a photo that can't be used leaves the background as it is and says so`() {
+        val uri = mockk<Uri>()
+        coEvery { backgroundPhotoRepository.save(uri) } returns false
+        val vm = createViewModel()
+        vm.setBackgroundPhoto(uri)
+
+        coVerify(exactly = 0) { sessionRepository.saveGlassBackground(any()) }
+        assertTrue(vm.uiState.value.hasBackgroundPhotoFailed)
+        vm.clearBackgroundPhotoFailure()
+        assertFalse(vm.uiState.value.hasBackgroundPhotoFailed)
     }
 
     @Test
