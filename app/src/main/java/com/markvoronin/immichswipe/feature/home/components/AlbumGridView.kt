@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.kyant.backdrop.backdrops.layerBackdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
@@ -79,6 +80,7 @@ import com.markvoronin.immichswipe.ui.theme.UnsyncedBadge
 import com.markvoronin.immichswipe.ui.theme.castShadow
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.rememberFrostBackdrop
 import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
 
@@ -103,11 +105,16 @@ fun AlbumGrid(
     val isSwitching = isAlbumLayoutSwitching()
     var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
+    val showScrollToTop by remember { derivedStateOf { state.firstVisibleItemIndex >= 15 } }
+    val scrollToTopBackdrop = rememberFrostBackdrop()
+
     Box(modifier = modifier.fillMaxSize()) {
         ExpressivePullToRefresh(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (scrollToTopBackdrop != null && showScrollToTop) Modifier.layerBackdrop(scrollToTopBackdrop) else Modifier)
         ) {
             LazyVerticalGrid(
                 state = state,
@@ -189,11 +196,11 @@ fun AlbumGrid(
             }
         }
 
-        val showScrollToTop by remember { derivedStateOf { state.firstVisibleItemIndex >= 15 } }
         val scope = rememberCoroutineScope()
         ScrollToTopButton(
             visible = showScrollToTop,
             onClick = { scope.launch { state.animateScrollToItem(0) } },
+            backdrop = scrollToTopBackdrop,
             modifier = Modifier.align(Alignment.BottomCenter).aboveSharedCovers()
         )
 
@@ -338,7 +345,6 @@ fun AlbumGridItem(
                     }
                 )
             } else {
-                val (icon, brush, tint) = getVirtualCollectionStyle(album.id)
                 // Icon sits top-left so it never collides with the name at the bottom.
                 Box(
                     modifier = Modifier
@@ -350,7 +356,7 @@ fun AlbumGridItem(
                             isOnScreen = isOnScreen
                         )
                         .fillMaxSize()
-                        .background(brush)
+                        .virtualCollectionBackground(album.id, isInGrid = true)
                 )
                 // Same expressive shape as in list view, sized like the Settings item icons
                 Box(
@@ -363,9 +369,9 @@ fun AlbumGridItem(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = virtualCollectionIcon(album.id),
                         contentDescription = null,
-                        tint = tint,
+                        tint = Color.White,
                         modifier = Modifier.size(22.dp)
                     )
                 }

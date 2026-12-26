@@ -81,7 +81,8 @@ import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.common.DialogPanel
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
-import com.markvoronin.immichswipe.feature.home.components.getVirtualCollectionStyle
+import com.markvoronin.immichswipe.feature.home.components.virtualCollectionBackground
+import com.markvoronin.immichswipe.feature.home.components.virtualCollectionIcon
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.pressed
@@ -451,15 +452,14 @@ private fun AlbumSelectionItem(
                         error = rememberVectorPainter(Icons.Default.PhotoLibrary)
                     )
                 } else {
-                    val (icon, brush, tint) = getVirtualCollectionStyle(album.id)
                     Box(
-                        modifier = Modifier.fillMaxSize().background(brush),
+                        modifier = Modifier.fillMaxSize().virtualCollectionBackground(album.id, isInGrid = true),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = icon,
+                            imageVector = virtualCollectionIcon(album.id),
                             contentDescription = null,
-                            tint = tint,
+                            tint = Color.White,
                             modifier = Modifier.size(24.dp)
                         )
                     }

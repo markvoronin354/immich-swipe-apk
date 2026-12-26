@@ -18,8 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.Backdrop
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.ui.theme.frostedPane
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
@@ -27,6 +30,8 @@ import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 fun ScrollToTopButton(
     visible: Boolean,
     onClick: () -> Unit,
+    /** What is behind the button, for the glass style to blur. */
+    backdrop: Backdrop?,
     modifier: Modifier = Modifier,
 ) {
     val motionScheme = MaterialTheme.motionScheme
@@ -39,12 +44,18 @@ fun ScrollToTopButton(
         enter = slideInVertically(slideSpec) { it * 2 } + fadeIn(fadeSpec),
         exit = slideOutVertically(slideSpec) { it * 2 } + fadeOut(fadeSpec)
     ) {
+        val shape = FloatingActionButtonDefaults.shape
+        val surface = if (isGlass()) {
+            Modifier.frostedPane(backdrop, shape)
+        } else {
+            Modifier.raised(shape, face = MaterialTheme.colorScheme.primaryContainer)
+        }
         FloatingActionButton(
             onClick = onClick,
             modifier = Modifier
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
-                .raised(FloatingActionButtonDefaults.shape, face = MaterialTheme.colorScheme.primaryContainer),
+                .then(surface),
             containerColor = reliefContainerColor(MaterialTheme.colorScheme.primaryContainer),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             elevation = if (hasOwnSurfaces()) FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp) else FloatingActionButtonDefaults.elevation()
