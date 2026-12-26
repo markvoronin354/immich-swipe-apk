@@ -67,7 +67,9 @@ import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.ui.theme.CompletedGreen
+import com.markvoronin.immichswipe.ui.theme.OnUnsyncedBadge
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.UnsyncedBadge
 import com.markvoronin.immichswipe.ui.theme.castShadow
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.raised
@@ -391,8 +393,8 @@ fun AlbumGridItem(
                 ) {
                     if (hasUnsyncedChanges) {
                         Surface(
-                            color = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            color = UnsyncedBadge,
+                            contentColor = OnUnsyncedBadge,
                             shape = CircleShape,
                             modifier = Modifier.padding(bottom = 4.dp)
                         ) {

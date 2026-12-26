@@ -25,6 +25,18 @@ fun virtualGold(): Color = when {
     else -> VirtualGold.withTone(77f)
 }
 
+private val UnsyncedAmber = Color(0xFFFFA726)
+
+/** For text about changes that aren't synced yet: worth noticing, but not an error. */
+@Composable
+@ReadOnlyComposable
+fun unsyncedAmber(): Color =
+    UnsyncedAmber.withTone(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 42f else 77f)
+
+/** The badge for unsynced changes on top of a photo, the same in every theme. */
+val UnsyncedBadge = UnsyncedAmber.withTone(24f)
+val OnUnsyncedBadge = UnsyncedAmber.withTone(85f)
+
 /** Fills the check badge of a completed album. For text, use [completedGreen]. */
 val CompletedGreen = Color(0xFF388E3C)
 

@@ -85,6 +85,7 @@ import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.unsyncedAmber
 import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
 
@@ -380,7 +381,7 @@ fun AlbumItem(
                     Text(
                         text = pluralStringResource(R.plurals.home_unsynced_changes, unsyncedCount, unsyncedCount),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
+                        color = unsyncedAmber(),
                         fontWeight = FontWeight.Bold
                     )
                 }
