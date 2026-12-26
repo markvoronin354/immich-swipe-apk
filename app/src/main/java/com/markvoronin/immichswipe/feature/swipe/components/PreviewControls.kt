@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,6 +60,9 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.common.FavoriteIcon
 import com.markvoronin.immichswipe.feature.common.VolumeIcon
 import com.markvoronin.immichswipe.feature.common.bounce
+import com.markvoronin.immichswipe.ui.theme.OnRoundPane
+import com.markvoronin.immichswipe.ui.theme.isGlass
+import com.markvoronin.immichswipe.ui.theme.viewerPane
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -82,6 +86,9 @@ internal fun Modifier.glassCircle(backdrop: Backdrop): Modifier = this
 
 /** Height of the bottom action bar; VideoControls sits above it in fullscreen. */
 internal val PreviewToolbarHeight = 64.dp
+
+/** In landscape, a pane across the whole screen would leave the three actions far apart. */
+private val GlassToolbarMaxWidth = 480.dp
 
 /** Space between the bottom toolbar and the seekbar or size pill above it. */
 internal val PreviewToolbarGap = 12.dp
@@ -185,11 +192,13 @@ private fun LabeledAction(
     }
 }
 
-// `backdrop` is unused since the Material 3 Expressive redesign; kept so call sites don't change.
-@Suppress("UNUSED_PARAMETER")
+/**
+ * The viewer's top and bottom bars. They have no containers, except in the glass style, where the photo in [backdrop] is
+ * blurred behind them. It is null for a video.
+ */
 @Composable
 fun PreviewControls(
-    backdrop: Backdrop,
+    backdrop: Backdrop?,
     visible: Boolean,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
@@ -225,22 +234,29 @@ fun PreviewControls(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .padding(top = previewTopBarTop(isLandscape))
-                        .padding(horizontal = 4.dp)
+                        .padding(horizontal = if (isGlass()) 8.dp else 4.dp)
                         .height(64.dp)
                 ) {
-                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back)
-                        )
+                    val roundPane = Modifier.viewerPane(backdrop, CircleShape)
+                    OnRoundPane(roundPane) {
+                        IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back)
+                            )
+                        }
                     }
 
                     val dateTime = rememberViewerDateTime(assetDate)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (dateTime != null) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        if (dateTime != null) Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = if (isGlass()) {
+                                Modifier.viewerPane(backdrop, CircleShape).padding(horizontal = 20.dp, vertical = 2.dp)
+                            } else {
+                                Modifier
+                            }
+                        ) {
                             Text(
                                 text = dateTime.first,
                                 style = MaterialTheme.typography.titleMedium,
@@ -250,17 +266,19 @@ fun PreviewControls(
                             Text(
                                 text = dateTime.second,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = LocalContentColor.current.copy(alpha = 0.8f),
+                                color = LocalContentColor.current.copy(alpha = if (isGlass()) 1f else 0.8f),
                                 maxLines = 1
                             )
                         }
                     }
 
-                    IconButton(onClick = onShowInfo, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = stringResource(R.string.cd_asset_info)
-                        )
+                    OnRoundPane(roundPane) {
+                        IconButton(onClick = onShowInfo, shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = stringResource(R.string.cd_asset_info)
+                            )
+                        }
                     }
                 }
 
@@ -270,9 +288,11 @@ fun PreviewControls(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
                         .padding(bottom = previewToolbarBottom(isLandscape))
+                        .then(if (isGlass()) Modifier.padding(horizontal = 16.dp).widthIn(max = GlassToolbarMaxWidth) else Modifier)
+                        .fillMaxWidth()
                         .height(PreviewToolbarHeight)
+                        .viewerPane(backdrop, CircleShape)
                 ) {
                     val slot = Modifier.weight(1f)
                     Box(slot, contentAlignment = Alignment.Center) {

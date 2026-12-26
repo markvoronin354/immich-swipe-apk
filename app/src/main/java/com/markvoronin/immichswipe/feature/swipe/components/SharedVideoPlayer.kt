@@ -89,8 +89,11 @@ import com.markvoronin.immichswipe.feature.common.PlayPauseIcon
 import com.markvoronin.immichswipe.feature.swipe.utils.formatMediaTime
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.ui.theme.MovingContentEffect
+import com.markvoronin.immichswipe.ui.theme.OnRoundPane
 import com.markvoronin.immichswipe.ui.theme.floating
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
+import com.markvoronin.immichswipe.ui.theme.viewerPane
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -104,14 +107,16 @@ internal fun Modifier.glassSurface(shape: Shape): Modifier = this
     .background(Color.Black.copy(alpha = 0.25f), shape)
     .border(1.dp, rimBrush(), shape)
 
-/** `backdrop` and `lensHeight` are unused; kept so call sites don't change. */
-@Suppress("UNUSED_PARAMETER")
-internal fun Modifier.glassSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp): Modifier = glassSurface(shape)
-
-/** The surface of a pill or badge over a photo: a dark scrim, or on a neumorphic or glass card one like the card's own. */
+/**
+ * The surface of a pill or badge over a photo: a dark scrim, or on a neumorphic or glass card one like the card's own. In
+ * the glass style's fullscreen viewer, it is a pane that blurs the [backdrop], which is null for a video.
+ */
 @Composable
-internal fun Modifier.badgeSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp, isOnCard: Boolean): Modifier =
-    if (isOnCard && hasOwnSurfaces()) floating(shape) else glassSurface(backdrop, shape, lensHeight)
+internal fun Modifier.badgeSurface(backdrop: Backdrop?, shape: Shape, isOnCard: Boolean): Modifier = when {
+    isOnCard && hasOwnSurfaces() -> floating(shape)
+    isGlass() -> viewerPane(backdrop, shape)
+    else -> glassSurface(shape)
+}
 
 /** For the text and icons on a [badgeSurface]. */
 @Composable
@@ -374,7 +379,7 @@ fun SharedVideoPlayer(
                 Box(
                     modifier = Modifier
                         .requiredSize(64.dp)
-                        .badgeSurface(playerBackdrop, CircleShape, 12.dp, isOnCard = true),
+                        .badgeSurface(playerBackdrop, CircleShape, isOnCard = true),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -407,9 +412,8 @@ internal fun Modifier.clearOfCornerButtons(start: IntSize, end: IntSize, fromTop
 
 /** The small glass pill for file sizes and the card's video time, on the card and in fullscreen. */
 @Composable
-internal fun GlassPill(text: String, backdrop: Backdrop, modifier: Modifier = Modifier, isOnCard: Boolean = false) {
-    // A pill's lens can't exceed its corner radius.
-    Box(modifier = modifier.badgeSurface(backdrop, CircleShape, 6.dp, isOnCard).padding(horizontal = 4.dp)) {
+internal fun GlassPill(text: String, backdrop: Backdrop?, modifier: Modifier = Modifier, isOnCard: Boolean = false) {
+    Box(modifier = modifier.badgeSurface(backdrop, CircleShape, isOnCard).padding(horizontal = 4.dp)) {
         Text(
             text = text,
             color = badgeContentColor(isOnCard),
@@ -431,7 +435,7 @@ private fun PlayPauseTimePill(text: String, isPlaying: Boolean, onTogglePlay: ()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .badgeSurface(backdrop, CircleShape, 12.dp, isOnCard = true)
+            .badgeSurface(backdrop, CircleShape, isOnCard = true)
             .clip(CircleShape)
             .clickable(onClick = onTogglePlay)
             .padding(start = 8.dp, top = 4.dp, bottom = 4.dp, end = 14.dp)
@@ -518,16 +522,18 @@ internal fun VideoControls(
                         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                         label = "PlayPauseMorph"
                     )
-                    IconButton(onClick = onTogglePlay, shapes = IconButtonDefaults.shapes()) {
-                        PlayPauseIcon(
-                            progress = { playProgress.value },
-                            contentDescription = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
-                            color = Color.White
-                        )
+                    OnRoundPane(Modifier.viewerPane(backdrop = null, CircleShape)) {
+                        IconButton(onClick = onTogglePlay, shapes = IconButtonDefaults.shapes()) {
+                            PlayPauseIcon(
+                                progress = { playProgress.value },
+                                contentDescription = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
+                                color = Color.White
+                            )
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     if (showSize && fileSize != null) {
-                        GlassPill(formatSize(fileSize), backdrop)
+                        GlassPill(formatSize(fileSize), backdrop = null)
                         Spacer(Modifier.width(12.dp))
                     }
                     Text(
