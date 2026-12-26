@@ -50,8 +50,9 @@ private class PageLight(val x: Float, val y: Float, val radius: Float)
 
 private val PageLights = listOf(PageLight(0.88f, 0.2f, 0.4f), PageLight(0f, 0.43f, 0.46f), PageLight(0.5f, 0.66f, 0.42f))
 
+/** Draws the page behind the glass, unless a photo in the [backdrop] hides it. */
 @Composable
-private fun Modifier.glassPage(backdrop: PageBackdrop): Modifier {
+internal fun Modifier.glassPage(backdrop: PageBackdrop? = null): Modifier {
     val colors = LocalGlassColors.current ?: return this
     return drawWithCache {
         // Runs at 160 degrees: down, and a little to the right.
@@ -70,7 +71,7 @@ private fun Modifier.glassPage(backdrop: PageBackdrop): Modifier {
             )
         }
         onDrawBehind {
-            if (backdrop.isCovering) return@onDrawBehind
+            if (backdrop?.isCovering == true) return@onDrawBehind
             drawRect(page)
             lights.forEach { drawRect(it) }
         }

@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.feature.home
 
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
@@ -102,6 +103,7 @@ import com.markvoronin.immichswipe.feature.tutorial.rememberTutorialController
 import com.markvoronin.immichswipe.navigation.DeepLinkHandler
 import com.markvoronin.immichswipe.navigation.NavKey
 import com.markvoronin.immichswipe.ui.theme.AppPage
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.pageBackground
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
@@ -546,7 +548,11 @@ fun HomeScreen(
 
         Dialog(
             onDismissRequest = { viewModel.cancelAddAccount() },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                // The glass page also goes behind the system bars. Before Android 11 the keyboard would then cover the fields.
+                decorFitsSystemWindows = !isGlass() || Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+            )
         ) {
             AppPage {
                 AuthScreen(
