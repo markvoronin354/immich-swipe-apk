@@ -39,6 +39,7 @@ import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedOverContent
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import com.markvoronin.immichswipe.ui.theme.reliefLayer
 import kotlinx.coroutines.delay
@@ -107,7 +108,7 @@ fun SuccessAnimationOverlay() {
                     this.alpha = alpha.value
                 }
                 .padding(24.dp)
-                .raised(shape),
+                .raisedOverContent(shape),
             shape = shape,
             color = reliefContainerColor(MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)),
             tonalElevation = elevation / 2,
