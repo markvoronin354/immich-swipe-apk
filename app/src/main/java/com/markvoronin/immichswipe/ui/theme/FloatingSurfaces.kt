@@ -1,18 +1,21 @@
 package com.markvoronin.immichswipe.ui.theme
 
-import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -24,29 +27,40 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 
 /**
  * The surfaces [floating] over a photo and the page behind it. The light they catch is painted on that page, so the photo
- * covers it and it only shows beside the photo. It fades with the surfaces, by [alpha].
+ * covers it and it only shows beside the photo. It fades with the surfaces, by [alpha]. The page is the inside of a raised
+ * card, whose rim is [rim] wide.
  */
 @Stable
-internal class FloatingSurfaces(val alpha: State<Float>) {
+internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
     private val placed = mutableStateMapOf<Any, FloatingSurface>()
     private var page: LayoutCoordinates? = null
+    private var pageSize by mutableStateOf(IntSize.Zero)
 
     val all: Collection<FloatingSurface> get() = placed.values
 
     /** For the page, which the surfaces are positioned in. */
-    val pageModifier = Modifier.onPlaced { page = it }
+    val pageModifier = Modifier.onPlaced { page = it }.onSizeChanged { pageSize = it }
 
     fun place(key: Any, shape: Shape, fade: EdgeFade, coordinates: LayoutCoordinates) {
         val page = page?.takeIf { it.isAttached } ?: return
         val bounds = Rect(page.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize())
         placed[key] = FloatingSurface(shape, bounds, fade)
+    }
+
+    /** Where the whole card lies, seen from the surface placed as [key], or null before that is known. */
+    fun cardAround(key: Any, density: Density): Rect? {
+        val position = placed[key]?.bounds?.topLeft ?: return null
+        return Rect(-position, pageSize.toSize()).inflate(with(density) { rim.toPx() })
     }
 
     fun remove(key: Any) {
@@ -93,18 +107,25 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
 
 /**
  * A neumorphic surface over a photo, and slightly see-through. It throws the same shadow on the photo as on the page beside
- * it, but only the page catches light, which [reliefOf] paints there. The relief gives way at the sides in [fade].
+ * it, but only the page catches light, which [reliefOf] paints there.
+ *
+ * With a [fade], it is a part of the card that rises out of it. Its relief gives way at those sides, and its face goes on
+ * with the card's own shading, so that the two meet without a seam.
  */
 @Composable
 internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Modifier {
     val colors = LocalReliefColors.current ?: return this
     val palette = remember(colors) { ReliefPalette(colors) }
     val face = listOf(colors.faceStart, colors.faceEnd).map { it.copy(alpha = GlassAlpha) }
-    return trackedBy(LocalFloatingSurfaces.current, shape, fade)
-        .background(Brush.linearGradient(face), shape)
+    val surfaces = LocalFloatingSurfaces.current
+    val key = remember { Any() }
+    return trackedBy(surfaces, key, shape, fade)
         .drawWithCache {
             val relief = Relief(shape, size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
+            val lit = surfaces?.takeIf { fade != EdgeFade.None }?.cardAround(key, this) ?: size.toRect()
+            val shading = Brush.linearGradient(face, start = lit.topLeft, end = lit.bottomRight)
             onDrawBehind {
+                with(relief) { drawFace(shading) }
                 faded(fade, relief) {
                     with(relief) {
                         drawShadowAround()
@@ -141,9 +162,8 @@ private fun DrawScope.faded(fade: EdgeFade, relief: Relief, content: DrawScope.(
 private val GlassRim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.1f), Color.Transparent))
 
 @Composable
-private fun Modifier.trackedBy(surfaces: FloatingSurfaces?, shape: Shape, fade: EdgeFade): Modifier {
+private fun Modifier.trackedBy(surfaces: FloatingSurfaces?, key: Any, shape: Shape, fade: EdgeFade): Modifier {
     if (surfaces == null) return this
-    val key = remember { Any() }
     DisposableEffect(surfaces) { onDispose { surfaces.remove(key) } }
     return onGloballyPositioned { surfaces.place(key, shape, fade, it) }
 }

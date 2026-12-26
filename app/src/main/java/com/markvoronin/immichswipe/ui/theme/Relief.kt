@@ -310,6 +310,8 @@ internal class Relief(
         drawTile(outer, offset, palette.castShadow, GlassShadowAlpha)
     }
 
+    fun DrawScope.drawFace(brush: Brush) = drawOutline(outline, brush)
+
     /** A line of [width] along the inside of the surface's edge. */
     fun DrawScope.drawRim(brush: Brush, width: Dp) = clipPath(outlinePath) {
         drawOutline(outline, brush, style = Stroke(width.toPx() * 2))

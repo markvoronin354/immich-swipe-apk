@@ -150,13 +150,14 @@ private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.(
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), // As the controls themselves.
         label = "controlsRelief"
     )
-    val surfaces = remember(reliefAlpha) { FloatingSurfaces(reliefAlpha) }
+    val rim = cardFrameWidth()
+    val surfaces = remember(reliefAlpha, rim) { FloatingSurfaces(reliefAlpha, rim) }
     val shape = RoundedCornerShape(cardPhotoCorner())
     CompositionLocalProvider(LocalFloatingSurfaces provides surfaces) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(cardFrameWidth())
+                .padding(rim)
                 .then(surfaces.pageModifier)
                 // TODO: inner shadow temporarily disabled; uncomment to restore it.
                 // .pressed(shape)
