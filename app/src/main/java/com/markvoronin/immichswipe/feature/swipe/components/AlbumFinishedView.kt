@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -59,6 +60,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
+import com.kyant.backdrop.backdrops.layerBackdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.feature.common.AppButton
@@ -66,15 +68,19 @@ import com.markvoronin.immichswipe.feature.swipe.SwipeDecision
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.frostedPane
 import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.raised
-import com.markvoronin.immichswipe.ui.theme.solidPane
+import com.markvoronin.immichswipe.ui.theme.rememberFrostBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val MAX_FAN_PHOTOS = 5
 private const val FAN_STAGGER_MS = 50L
+
+/** How far the outer photos of the open fan reach below the middle one, at most. */
+private val FanOverhang = 56.dp
 
 /**
  * Up to [max] photos to fan out, spread evenly over the album. Kept photos come first; the ones marked for
@@ -136,18 +142,29 @@ fun AlbumFinishedView(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy((-24).dp)
                 ) {
-                    PhotoFan(
-                        photos = photos,
-                        uiState = uiState,
-                        photoSize = photoSize,
-                        play = play,
-                        modifier = trackCenter
-                    )
+                    val backdrop = rememberFrostBackdrop()
+                    // What the title blurs has to include the photos' corners, which reach out of the fan's own bounds.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .overhanging(FanOverhang)
+                            .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                            .padding(bottom = FanOverhang),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PhotoFan(
+                            photos = photos,
+                            uiState = uiState,
+                            photoSize = photoSize,
+                            play = play,
+                            modifier = trackCenter
+                        )
+                    }
                     // On its own surface, so it stays readable over any photo.
                     val titleShape = RoundedCornerShape(28.dp)
                     val isGlass = isGlass()
                     Surface(
-                        modifier = Modifier.solidPane(titleShape),
+                        modifier = Modifier.frostedPane(backdrop, titleShape, isReadable = true),
                         shape = titleShape,
                         color = paneContainerColor(MaterialTheme.colorScheme.primaryContainer),
                         contentColor = with(MaterialTheme.colorScheme) { if (isGlass) onSurface else onPrimaryContainer }
@@ -177,6 +194,12 @@ fun AlbumFinishedView(
             }
         }
     }
+}
+
+/** Lets the lowest [height] of this reach over what comes below it. */
+private fun Modifier.overhanging(height: Dp) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height - height.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
 }
 
 @Composable

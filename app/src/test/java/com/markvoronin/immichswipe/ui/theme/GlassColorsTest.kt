@@ -81,6 +81,14 @@ class GlassColorsTest {
     }
 
     @Test
+    fun `text stays readable on a pane that blurs any photo`() = forEachPalette { name, scheme, colors, dark ->
+        // What the pane's color controls leave of a white photo in a dark theme, and of a black one in a light theme.
+        val photo = if (dark) Color(0.6f, 0.6f, 0.6f) else Color(0.4f, 0.4f, 0.4f)
+        val base = colors.page[1].copy(alpha = ReadableBaseAlpha).compositeOver(photo)
+        checkReadable("$name text", scheme.onSurface, colors.face.map { it.compositeOver(base) })
+    }
+
+    @Test
     fun `text stays readable on lit and opaque surfaces in every palette`() = forEachPalette { name, scheme, _, dark ->
         checkReadable("$name on primary", scheme.onPrimary, listOf(scheme.primary))
         checkReadable("$name on error", scheme.onError, listOf(scheme.error, if (dark) GlassErrorDark else GlassErrorLight))
