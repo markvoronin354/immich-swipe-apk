@@ -154,7 +154,8 @@ private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.(
                 .fillMaxSize()
                 .padding(cardFrameWidth())
                 .then(surfaces.pageModifier)
-                .pressed(shape)
+                // TODO: inner shadow temporarily disabled; uncomment to restore it.
+                // .pressed(shape)
                 .clip(shape)
                 .reliefOf(surfaces),
             content = content
