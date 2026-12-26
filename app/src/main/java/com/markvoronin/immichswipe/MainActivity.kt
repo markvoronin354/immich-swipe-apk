@@ -28,7 +28,9 @@ import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.feature.auth.AuthScreen
 import com.markvoronin.immichswipe.feature.common.LoadingScreen
 import com.markvoronin.immichswipe.feature.home.HomeScreen
+import com.markvoronin.immichswipe.ui.theme.GlassSpike
 import com.markvoronin.immichswipe.ui.theme.ImmichSwipeTheme
+import com.markvoronin.immichswipe.ui.theme.spikeBlurBehindDialogs
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -61,7 +63,7 @@ class MainActivity : ComponentActivity() {
         applyDefaultOrientation()
         smallestWidthDp = resources.configuration.smallestScreenWidthDp
         // A recreated activity gets its original intent again, which was already handled.
-        if (savedInstanceState == null) pendingDeepLink = intent
+        if (savedInstanceState == null && !GlassSpike.readFrom(intent)) pendingDeepLink = intent
 
         setContent {
             val appViewModel: AppViewModel = hiltViewModel()
@@ -97,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 appStyle = state.appStyle
             ) {
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().spikeBlurBehindDialogs(),
                     color = MaterialTheme.colorScheme.background
                 ) {
                     when {
@@ -152,6 +154,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (GlassSpike.readFrom(intent)) return
         setIntent(intent)
         pendingDeepLink = intent
     }

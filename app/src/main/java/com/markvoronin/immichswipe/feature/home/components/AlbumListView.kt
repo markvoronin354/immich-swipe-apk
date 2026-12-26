@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
@@ -83,6 +85,7 @@ import com.markvoronin.immichswipe.feature.common.countPill
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.ui.theme.CompletedGreen
+import com.markvoronin.immichswipe.ui.theme.GlassSpike
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.completedGreen
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
@@ -114,11 +117,19 @@ fun AlbumList(
     val isSwitching = isAlbumLayoutSwitching()
     var listCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
+    val showScrollToTop by remember { derivedStateOf { state.firstVisibleItemIndex >= 10 } }
+    val pageColor = MaterialTheme.colorScheme.background
+    val backdrop = rememberLayerBackdrop {
+        drawRect(pageColor)
+        drawContent()
+    }
     Box(modifier = modifier.fillMaxSize()) {
         ExpressivePullToRefresh(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (GlassSpike.fab && showScrollToTop) Modifier.layerBackdrop(backdrop) else Modifier)
         ) {
             // Applied outside the list, so that the cards drawn behind it stretch along with it.
             val overscrollEffect = rememberOverscrollEffect()
@@ -200,12 +211,12 @@ fun AlbumList(
             }
         }
 
-        val showScrollToTop by remember { derivedStateOf { state.firstVisibleItemIndex >= 10 } }
         val scope = rememberCoroutineScope()
         ScrollToTopButton(
             visible = showScrollToTop,
             onClick = { scope.launch { state.animateScrollToItem(0) } },
-            modifier = Modifier.align(Alignment.BottomCenter).aboveSharedCovers()
+            modifier = Modifier.align(Alignment.BottomCenter).aboveSharedCovers(),
+            backdrop = backdrop
         )
 
         val scrollFraction by remember {
