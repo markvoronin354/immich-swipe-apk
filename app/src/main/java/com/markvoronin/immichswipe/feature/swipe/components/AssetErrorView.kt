@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.ui.theme.LocalFloatingSurfaces
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefOf
@@ -43,7 +43,7 @@ fun AssetErrorView(
     icon: ImageVector = Icons.Outlined.BrokenImage,
     containerColor: Color = Color.Black.copy(alpha = 0.6f)
 ) {
-    val isSolid = isOnCard && isNeumorphic()
+    val isSolid = isOnCard && hasOwnSurfaces()
     val tileShape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier

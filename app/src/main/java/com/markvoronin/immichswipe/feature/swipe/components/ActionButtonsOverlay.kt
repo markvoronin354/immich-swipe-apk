@@ -63,9 +63,10 @@ import com.markvoronin.immichswipe.feature.swipe.models.SwipeCardActions
 import com.markvoronin.immichswipe.feature.swipe.models.SwipeCardConfig
 import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotation
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
+import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
 import com.markvoronin.immichswipe.ui.theme.LocalReliefColors
 import com.markvoronin.immichswipe.ui.theme.floating
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import kotlinx.coroutines.launch
 
 @Composable
@@ -230,10 +231,10 @@ fun ActionButtonsOverlay(
             }
 
             val horizontal = config.buttonStackOrientation == ButtonStackOrientation.HORIZONTAL
-            val isNeumorphic = isNeumorphic()
+            val hasTabs = hasOwnSurfaces()
             val separate = config.buttonStackStyle == ButtonStackStyle.SEPARATE
-            // Neumorphic buttons are smaller than their touch targets, which sets them apart already.
-            val gap = if (separate && !isNeumorphic) ButtonGap else 0.dp
+            // Tabs are smaller than their touch targets, which sets them apart already.
+            val gap = if (separate && !hasTabs) ButtonGap else 0.dp
             val buttonSize = fittingButtonSize(
                 counts = cornerButtons.mapValues { it.value.size },
                 horizontal = horizontal,
@@ -266,7 +267,7 @@ fun ActionButtonsOverlay(
                             LocalSwipeActionButtonMerged provides merged
                         ) {
                             // Several buttons in a corner touch edge to edge inside one pill.
-                            val pill = if (merged && !isNeumorphic) {
+                            val pill = if (merged && !hasTabs) {
                                 Modifier.glassCircle(backdrop).clip(CircleShape).drawBehind {
                                     // A hairline at each seam, inset from the pill's edges; it takes no layout room.
                                     val inset = buttonSize.toPx() / 4
@@ -283,7 +284,7 @@ fun ActionButtonsOverlay(
                             } else {
                                 Modifier
                             }
-                            if (merged && isNeumorphic) {
+                            if (merged && hasTabs) {
                                 MergedTab(cardTab(pos), buttons.size, buttonSize, horizontal, Modifier.matchParentSize())
                             }
                             val stack = @Composable {
@@ -305,18 +306,24 @@ fun ActionButtonsOverlay(
     }
 }
 
-/** One neumorphic [tab] behind [count] buttons, with a groove at each seam. */
+/** One [tab] behind [count] buttons, with a groove at each seam, or a thin line on glass. */
 @Composable
 private fun MergedTab(tab: CardTab, count: Int, buttonSize: Dp, horizontal: Boolean, modifier: Modifier) {
-    val colors = LocalReliefColors.current ?: return
+    val relief = LocalReliefColors.current
+    val glass = LocalGlassColors.current
     Box(
         modifier = modifier.cardTabSurface(tab).insideCard(tab).drawBehind {
             val line = 1.dp.toPx()
             val inset = buttonSize.toPx() / 3
             // The seams lie between the touch targets, which start before the tab does.
             val before = (if (horizontal) tab.start else tab.top).toPx().coerceAtLeast(0f)
+            val seam = when {
+                relief != null -> listOf(relief.shadow to -line / 2, relief.highlight to line / 2)
+                glass != null -> listOf(glass.rim[1] to 0f)
+                else -> emptyList()
+            }
             for (i in 1 until count) {
-                listOf(colors.shadow to -line / 2, colors.highlight to line / 2).forEach { (color, shift) ->
+                seam.forEach { (color, shift) ->
                     val at = buttonSize.toPx() * i - before + shift
                     drawLine(
                         color = color,
@@ -330,10 +337,10 @@ private fun MergedTab(tab: CardTab, count: Int, buttonSize: Dp, horizontal: Bool
     )
 }
 
-/** The space between a corner's touch targets and the card's edges. Neumorphic buttons grow out of the edges. */
+/** The space between a corner's touch targets and the card's edges. Neumorphic and glass buttons grow out of the edges. */
 @Composable
 @ReadOnlyComposable
-internal fun cornerInset(): Dp = if (isNeumorphic()) 0.dp else CornerInset
+internal fun cornerInset(): Dp = if (hasOwnSurfaces()) 0.dp else CornerInset
 
 private val ButtonGap = 8.dp
 private val TabGap = 6.dp

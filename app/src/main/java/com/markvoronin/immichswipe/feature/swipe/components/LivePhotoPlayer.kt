@@ -44,6 +44,7 @@ import com.kyant.backdrop.Backdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.core.cache.VideoCache
+import com.markvoronin.immichswipe.ui.theme.MovingContentEffect
 
 /**
  * Plays a live photo's motion clip once over the photo. The player exists only while this is composed, and the surface
@@ -63,6 +64,7 @@ fun LivePhotoSurface(
     val context = LocalContext.current
     val currentOnFinished by rememberUpdatedState(onFinished)
     var hasFrame by remember(videoId) { mutableStateOf(false) }
+    MovingContentEffect()
 
     val player = remember(videoId) {
         ExoPlayer.Builder(context).build().apply {

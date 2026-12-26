@@ -90,14 +90,20 @@ internal fun MovingContentEffect() {
 @Composable
 internal fun Modifier.dialogPane(shape: Shape): Modifier {
     if (!isGlass()) return this
-    val key = remember { Any() }
-    val backdrop = LocalDialogBackdrop.current.takeIf { LocalBlurSupported.current }
-    if (backdrop != null) DisposableEffect(backdrop) {
-        backdrop.open(key)
-        onDispose { backdrop.close(key) }
-    }
-    val isBlurred = backdrop?.isBlurredBehind(key) == true
+    val isBlurred = blurBehindDialog()
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     if (isBlurred) SideEffect { window?.setDimAmount(BlurredDim) }
     return solidPane(shape, isBlurred = isBlurred)
+}
+
+/** Blurs the page behind a glass dialog while [isOpen]. Returns whether it is, or was until the dialog started to close. */
+@Composable
+internal fun blurBehindDialog(isOpen: Boolean = true): Boolean {
+    val key = remember { Any() }
+    val backdrop = LocalDialogBackdrop.current.takeIf { isGlass() && LocalBlurSupported.current } ?: return false
+    if (isOpen) DisposableEffect(backdrop) {
+        backdrop.open(key)
+        onDispose { backdrop.close(key) }
+    }
+    return backdrop.isBlurredBehind(key)
 }

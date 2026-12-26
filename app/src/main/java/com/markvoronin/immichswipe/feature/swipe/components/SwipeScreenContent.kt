@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -51,6 +53,7 @@ import com.markvoronin.immichswipe.feature.swipe.SwipeViewModel
 import com.markvoronin.immichswipe.feature.tutorial.ProvideTutorialController
 import com.markvoronin.immichswipe.feature.tutorial.TutorialController
 import com.markvoronin.immichswipe.feature.tutorial.tutorialTarget
+import com.markvoronin.immichswipe.ui.theme.LocalPageBackdrop
 import com.markvoronin.immichswipe.ui.theme.pageBackground
 
 @Composable
@@ -69,6 +72,10 @@ fun SwipeScreenContent(
 ) {
     val albumDrop = remember { AlbumDropState() }
     val counterFlights = remember { CounterFlightState() }
+    val pageBackdrop = LocalPageBackdrop.current
+    val showsPhotos = uiState.currentIndex < uiState.assets.size
+    LaunchedEffect(showsPhotos) { if (!showsPhotos) pageBackdrop?.image = null }
+    DisposableEffect(pageBackdrop) { onDispose { pageBackdrop?.image = null } }
     ProvideTutorialController(tutorialController) {
         Box(modifier = modifier.fillMaxSize()) {
             Column(

@@ -22,12 +22,12 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import com.markvoronin.immichswipe.feature.duplicates.components.fitRect
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 
 /** The corners of the photo itself on a card, which its card only rounds when it fills it. Square in the standard style. */
 @Composable
 @ReadOnlyComposable
-internal fun photoCorner(): Dp = if (isNeumorphic()) cardPhotoCorner() else 0.dp
+internal fun photoCorner(): Dp = if (hasOwnSurfaces()) cardPhotoCorner() else 0.dp
 
 /** Rounds a photo of [photoSize] by [photoCorner], where [ContentScale.Fit] puts it in these bounds. */
 @Composable

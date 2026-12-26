@@ -11,25 +11,30 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.BackdropEffectScope
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 
 /**
  * Whether this phone can blur what is behind the glass. Without it, a pane that would need blur is nearly solid. Turned
@@ -43,8 +48,9 @@ internal const val BlurredBaseAlpha = 0.84f
 
 /** The same under a pane that has blurred content right behind it and only an icon on it. */
 private const val FrostedBaseAlpha = 0.35f
+private const val ReadableBaseAlpha = 0.6f
 
-private val RimWidth = 1.dp
+internal val RimWidth = 1.dp
 private val FrostBlur = 16.dp
 
 /** The shadow below a pane: it reaches [blur] far, [offset] lower than the pane itself. */
@@ -83,12 +89,15 @@ internal class GlassPane(
     private val fill = if (palette.isLit) {
         Brush.verticalGradient(listOf(lerp(palette.face, Color.White, 0.1f), palette.face), startY = 0f, endY = size.height)
     } else if (depth == ReliefDepth.HIGH) {
-        val (start, middle, end) = colors.face
-        glassGradient(size, 0f to start, 0.6f to middle, 1f to end)
+        faceBrush(colors, size)
     } else {
         glassGradient(size, 0f to colors.inner.first(), 1f to colors.inner.last())
     }
     private val rim by lazy(LazyThreadSafetyMode.NONE) { rimBrush(colors, size) }
+
+    /** The pane with its shadow. */
+    val area = with(density) { size.toRect().inflate((depth.shadow.offset + depth.shadow.blur * 2).toPx()) }
+    val path: Path get() = outlinePath
 
     override fun DrawScope.draw(sunken: Float, alpha: Float) {
         if (alpha <= 0f || size.width < 1f || size.height < 1f) return
@@ -107,13 +116,15 @@ internal class GlassPane(
     }
 
     /** Left out behind the pane itself, where it would show through. */
-    private fun DrawScope.drawShadowAround(alpha: Float) = clipPath(outlinePath, ClipOp.Difference) {
+    fun DrawScope.drawShadowAround(alpha: Float = 1f) = clipPath(outlinePath, ClipOp.Difference) {
         drawTile(shadowTile, shadowOffset / 3, shadowOffset, palette.shadow, alpha * depth.shadow.strength)
     }
 
-    override fun DrawScope.drawCastShadow() = drawShadowAround(alpha = 1f)
+    override fun DrawScope.drawCastShadow() = drawShadowAround()
 
-    private fun DrawScope.drawRim(alpha: Float) {
+    fun DrawScope.drawFace() = drawOutline(outline, fill)
+
+    fun DrawScope.drawRim(alpha: Float = 1f) {
         val width = RimWidth.toPx()
         val radius = (outline as? Outline.Rounded)?.let { cornerRadius() }
         if (radius != null) {
@@ -125,6 +136,12 @@ internal class GlassPane(
             clipPath(outlinePath) { drawOutline(outline, rim, alpha, Stroke(width * 2)) }
         }
     }
+}
+
+/** What a pane of [size] is filled with, over whatever is behind it. */
+internal fun faceBrush(colors: GlassColors, size: Size): Brush {
+    val (start, middle, end) = colors.face
+    return glassGradient(size, 0f to start, 0.6f to middle, 1f to end)
 }
 
 /** The light on the edge of a pane of [size], brightest at the top left and picked up again at the bottom right. */
@@ -144,6 +161,9 @@ internal fun angledGradient(size: Size, direction: Offset, vararg stops: Pair<Fl
     return Brush.linearGradient(*stops, start = center - half, end = center + half)
 }
 
+/** What goes under the face of a pane to keep text on it readable. Less is needed if what is behind it [isBlurred]. */
+internal fun GlassColors.solidBase(isBlurred: Boolean): Color = page[1].copy(alpha = if (isBlurred) BlurredBaseAlpha else SolidBaseAlpha)
+
 /**
  * In the glass style, a pane that text is readable on whatever is behind it, for menus and dialogs. [isBlurred] says
  * that this is blurred, so more of it can show through. Does nothing in the other styles.
@@ -152,13 +172,17 @@ internal fun angledGradient(size: Size, direction: Offset, vararg stops: Pair<Fl
 internal fun Modifier.solidPane(shape: Shape, depth: ReliefDepth = ReliefDepth.HIGH, isBlurred: Boolean = false): Modifier {
     val colors = LocalGlassColors.current ?: return this
     val palette = remember(colors, isBlurred) {
-        GlassPalette(colors, base = colors.page[1].copy(alpha = if (isBlurred) BlurredBaseAlpha else SolidBaseAlpha))
+        GlassPalette(colors, base = colors.solidBase(isBlurred))
     }
     return drawWithCache {
         val pane = GlassPane(shape, size, layoutDirection, this, depth, palette)
         onDrawBehind { with(pane) { draw() } }
     }
 }
+
+/** A surface over other content, which would show through [raised] glass. */
+@Composable
+internal fun Modifier.raisedOverContent(shape: Shape): Modifier = if (isGlass()) solidPane(shape) else raised(shape)
 
 /**
  * What is recorded into the returned backdrop, for a [frostedPane] over it, or null if that wouldn't be blurred. Record
@@ -175,13 +199,23 @@ internal fun rememberFrostBackdrop(): LayerBackdrop? {
     }
 }
 
-/** In the glass style, a pane that blurs the [backdrop] behind it, or is nearly solid without one. */
+/**
+ * In the glass style, a pane that blurs the [backdrop] behind it, or is nearly solid without one. An [isReadable] one also
+ * evens out the brightness of what is behind it, for small text.
+ */
 @Composable
-internal fun Modifier.frostedPane(backdrop: Backdrop?, shape: Shape): Modifier {
+internal fun Modifier.frostedPane(backdrop: Backdrop?, shape: Shape, isReadable: Boolean = false): Modifier {
     val colors = LocalGlassColors.current ?: return this
     if (backdrop == null) return solidPane(shape)
-    val palette = remember(colors) { GlassPalette(colors, base = colors.page[1].copy(alpha = FrostedBaseAlpha)) }
-    return drawBackdrop(backdrop, shape = { shape }, highlight = null, shadow = null, effects = { blur(FrostBlur.toPx()) })
+    val palette = remember(colors, isReadable) {
+        GlassPalette(colors, base = colors.page[1].copy(alpha = if (isReadable) ReadableBaseAlpha else FrostedBaseAlpha))
+    }
+    val isDark = colors.page[1].luminance() <= 0.5f
+    val effects: BackdropEffectScope.() -> Unit = {
+        if (isReadable) colorControls(brightness = if (isDark) -0.2f else 0.2f, contrast = 0.6f, saturation = 1.2f)
+        blur(FrostBlur.toPx())
+    }
+    return drawBackdrop(backdrop, shape = { shape }, highlight = null, shadow = null, effects = effects)
         .drawWithCache {
             val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.HIGH, palette)
             onDrawBehind { with(pane) { draw() } }
