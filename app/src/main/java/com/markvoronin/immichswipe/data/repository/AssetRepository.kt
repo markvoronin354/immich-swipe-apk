@@ -543,6 +543,22 @@ class AssetRepository(
         return api.getAssetDetail(assetId)
     }
 
+    /** The cached name and size of these assets, enough to find their copies on the device. */
+    suspend fun getCachedAssetFiles(assetIds: List<String>, userId: String): List<Asset> =
+        assetIds.chunked(500)
+            .flatMap { chunk -> albumAssetDao?.getAssetsByIds(userId, chunk).orEmpty() }
+            .distinctBy { it.assetId }
+            .map { row ->
+                Asset(
+                    id = row.assetId,
+                    ownerId = userId,
+                    fileCreatedAt = row.fileCreatedAt.orEmpty(),
+                    type = row.type.orEmpty(),
+                    originalFileName = row.originalFileName,
+                    exifInfo = ExifInfo(fileSizeInBytes = row.fileSizeInBytes)
+                )
+            }
+
     suspend fun deleteLocalAssets(assetIds: List<String>) {
         if (assetIds.isNotEmpty()) {
             activeSyncRemovals.forEach { it.addAll(assetIds) }

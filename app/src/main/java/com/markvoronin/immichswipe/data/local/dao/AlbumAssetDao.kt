@@ -68,6 +68,9 @@ interface AlbumAssetDao {
     @Query("DELETE FROM album_assets WHERE assetId IN (:assetIds)")
     suspend fun deleteAssets(assetIds: List<String>)
 
+    @Query("SELECT * FROM album_assets WHERE userId = :userId AND assetId IN (:assetIds)")
+    suspend fun getAssetsByIds(userId: String, assetIds: List<String>): List<AlbumAssetEntity>
+
     @Query("UPDATE album_assets SET rotation = :rotation WHERE assetId = :assetId AND userId = :userId")
     suspend fun updateRotation(assetId: String, userId: String, rotation: Int)
 

@@ -55,6 +55,13 @@
         <item quantity="one">%1$,d unsynced change</item>
         <item quantity="other">%1$,d unsynced changes</item>
     </plurals>
+    <plurals name="home_sync_all_button">
+        <item quantity="one">Sync all (%1$,d change)</item>
+        <item quantity="other">Sync all (%1$,d changes)</item>
+    </plurals>
+    <string name="home_sync_all_title">Sync all albums?</string>
+    <string name="home_sync_all_line">%1$s: %2$,d</string>
+    <string name="home_sync_all_delete_warning">Deleted photos move to the Immich trash.</string>
     <string name="home_unsynced_badge">NOT SYNCED</string>
     <string name="home_virtual_all_assets">All Assets</string>
     <string name="home_virtual_all_assets_desc">Collection of all assets in your library (depending on your access rights)</string>

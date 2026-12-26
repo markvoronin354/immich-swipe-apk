@@ -1,6 +1,9 @@
 package com.markvoronin.immichswipe.feature.home
 
 import android.content.Intent
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -79,6 +82,7 @@ import com.markvoronin.immichswipe.feature.home.components.ProfileButton
 import com.markvoronin.immichswipe.feature.home.components.ProfilePopup
 import com.markvoronin.immichswipe.feature.home.components.SearchBarField
 import com.markvoronin.immichswipe.feature.home.components.SharedTransitionHost
+import com.markvoronin.immichswipe.feature.home.components.SyncAllBar
 import com.markvoronin.immichswipe.feature.home.components.albumSectionSizes
 import com.markvoronin.immichswipe.feature.home.components.alignHiddenAlbumLayout
 import com.markvoronin.immichswipe.feature.home.components.sharedAlbumName
@@ -284,7 +288,16 @@ fun HomeScreen(
                                     onSearchQueryChange = { viewModel.onSearchQueryChanged(it) }
                                 )
 
-                                Box(modifier = Modifier.weight(1f)) {
+                                // With the "Sync all" button below, the list no longer reaches the navigation bar,
+                                // so nothing inside it (the scroll-to-top button) has to make room for that bar.
+                                val hasUnsynced = (uiState.albumUnsyncedChanges[Album.VIRTUAL_ALL_ID] ?: 0) > 0
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .then(
+                                            if (hasUnsynced) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+                                        )
+                                ) {
                                     if (uiState.isLoading && uiState.albums.isEmpty()) {
                                         Box(Modifier.fillMaxSize()) {
                                             LoadingIndicator(modifier = Modifier.align(Alignment.Center))
@@ -359,6 +372,8 @@ fun HomeScreen(
                                         }
                                     }
                                 }
+
+                                SyncAllBar(sessionKey = sessionKey, onSynced = { viewModel.refreshAlbums() })
                             }
                         }
                         entry<NavKey.Swipe>(metadata = slowPageTransition) { key ->
