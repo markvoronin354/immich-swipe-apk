@@ -77,6 +77,7 @@ private val LeadingIndicatorSize = 22.dp
 internal fun SwipeHeader(
     uiState: SwipeUiState,
     counterFlights: CounterFlightState,
+    summaryTransition: SummaryTransition,
     onSummaryClick: () -> Unit,
     horizontalPadding: Dp,
     infoFontSize: TextUnit = 13.sp,
@@ -94,8 +95,9 @@ internal fun SwipeHeader(
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding, vertical = 2.dp)
             .height(44.dp)
-            .raised(RoundedCornerShape(22.dp))
-            .clip(RoundedCornerShape(22.dp))
+            .summarySource(summaryTransition, summaryTransition.pill)
+            .raised(RoundedCornerShape(HeaderPillCorner))
+            .clip(RoundedCornerShape(HeaderPillCorner))
             // The card's container color: on custom palettes surfaceVariant equals the ring's track color.
             .background(reliefContainerColor(CardDefaults.cardColors().containerColor))
             .clickable { onSummaryClick() }

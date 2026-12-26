@@ -59,6 +59,7 @@ fun SwipeScreenContent(
     viewModel: SwipeViewModel,
     sharedPlayer: ExoPlayer,
     tutorialController: TutorialController,
+    summaryTransition: SummaryTransition,
     showSortMenu: Boolean,
     onSortMenuToggle: (Boolean) -> Unit,
     topCardSwipeOffset: Float,
@@ -78,7 +79,11 @@ fun SwipeScreenContent(
                     SwipeHeader(
                         uiState = uiState,
                         counterFlights = counterFlights,
-                        onSummaryClick = { viewModel.toggleSummary(visible = true) },
+                        summaryTransition = summaryTransition,
+                        onSummaryClick = {
+                            summaryTransition.startFrom(summaryTransition.pill)
+                            viewModel.toggleSummary(visible = true)
+                        },
                         horizontalPadding = toolbarHorizontalPadding(uiState.showSwipeButtons)
                     )
                 }
@@ -148,6 +153,7 @@ fun SwipeScreenContent(
                     sharedPlayer = sharedPlayer,
                     albumDrop = albumDrop,
                     counterFlights = counterFlights,
+                    summaryTransition = summaryTransition,
                     onTopCardSwipeOffsetChanged = onTopCardSwipeOffsetChanged,
                     modifier = Modifier
                         .weight(1f)

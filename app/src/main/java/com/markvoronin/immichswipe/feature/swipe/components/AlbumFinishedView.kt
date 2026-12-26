@@ -95,7 +95,8 @@ fun AlbumFinishedView(
     uiState: SwipeUiState,
     onShown: () -> Unit,
     onSyncClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    syncButtonModifier: Modifier = Modifier
 ) {
     val play = remember { uiState.hasJustFinishedAlbum }
     LaunchedEffect(Unit) { if (play) onShown() }
@@ -155,7 +156,8 @@ fun AlbumFinishedView(
             Spacer(Modifier.height(32.dp))
             AppButton(
                 onClick = onSyncClick,
-                shape = RoundedCornerShape(16.dp),
+                modifier = syncButtonModifier,
+                shape = RoundedCornerShape(SyncButtonCorner),
                 contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp)
             ) {
                 Icon(Icons.Default.Sync, contentDescription = null)

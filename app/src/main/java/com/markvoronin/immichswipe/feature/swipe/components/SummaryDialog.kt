@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -61,8 +63,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -96,6 +100,7 @@ import com.markvoronin.immichswipe.feature.common.WavyLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.components.DuplicateVideoPlayer
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
+import com.markvoronin.immichswipe.feature.swipe.utils.findActivity
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.pressed
@@ -110,6 +115,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun SummaryDialog(
     uiState: SwipeUiState,
+    isOpen: Boolean,
+    transition: SummaryTransition,
     onDismiss: () -> Unit,
     onApply: () -> Unit,
     onUndoDecision: (String) -> Unit,
@@ -130,6 +137,7 @@ fun SummaryDialog(
     // Reopened during a sync, the photos are already gone.
     val trash = remember { PhotoTrashState(isEmptied = isSyncing && deletedAssets.isNotEmpty()) }
     val trashMotion = rememberTrashMotion()
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnAnimationFinished by rememberUpdatedState(onAnimationFinished)
     LaunchedEffect(isSyncing) {
         if (isSyncing) {
@@ -143,253 +151,270 @@ fun SummaryDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        // The window covers the screen, so the popup can start from the pill.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        // Same container, header and tile treatment as the usage statistics popup.
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .padding(vertical = 16.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
-        ) {
-            val trashColors = rememberTrashCanColors()
-            Column(modifier = Modifier.trashOverlay(trash, trashColors)) {
-                // Header: sits outside the scrolling content so it stays pinned
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppIconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(28.dp))
-                    }
-                    Text(
-                        text = stringResource(R.string.swipe_summary_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.width(48.dp))
-                }
+        LaunchedEffect(isOpen) {
+            if (isOpen) transition.open() else transition.close()
+        }
 
-                // Pinned stats and header; only the photo grid below scrolls, so there's no nested scrolling.
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                ) {
-                    Spacer(Modifier.height(12.dp))
-
-                    // Connected 2x2 group: tiles sit close with a small gap; a corner is fully rounded only when nothing touches it.
-                    Column(verticalArrangement = Arrangement.spacedBy(tileGap())) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(tileGap())
-                        ) {
-                            StatSummaryBox(
-                                label = stringResource(R.string.swipe_keep),
-                                count = uiState.keptCount,
-                                size = uiState.keptSize,
-                                badgeColor = MaterialTheme.colorScheme.primaryContainer,
-                                badgeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                icon = Icons.Default.Check,
-                                shape = summaryTileShape(column = 0, columns = 2, isFirstRow = true, isLastRow = false),
-                                modifier = Modifier.weight(1f),
-                                isEstimated = uiState.isRemainingEstimated
-                            )
-                            StatSummaryBox(
-                                label = stringResource(R.string.swipe_delete),
-                                count = uiState.deletedCount,
-                                size = uiState.deletedSize,
-                                badgeColor = MaterialTheme.colorScheme.errorContainer,
-                                badgeContentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                icon = Icons.Default.Delete,
-                                shape = summaryTileShape(column = 1, columns = 2, isFirstRow = true, isLastRow = false),
-                                modifier = Modifier.weight(1f),
-                                isEstimated = uiState.isDeletedSizeEstimated
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(tileGap())
-                        ) {
-                            StatSummaryBox(
-                                label = stringResource(R.string.swipe_archive),
-                                count = uiState.archiveCount,
-                                size = uiState.archiveSize,
-                                badgeColor = MaterialTheme.colorScheme.secondaryContainer,
-                                badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                icon = Icons.Default.Archive,
-                                shape = summaryTileShape(column = 0, columns = 2, isFirstRow = false, isLastRow = true),
-                                modifier = Modifier.weight(1f),
-                                isEstimated = uiState.isRemainingEstimated
-                            )
-                            StatSummaryBox(
-                                label = stringResource(R.string.swipe_locked),
-                                count = uiState.lockedCount,
-                                size = uiState.lockedSize,
-                                badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                icon = Icons.Default.Lock,
-                                shape = summaryTileShape(column = 1, columns = 2, isFirstRow = false, isLastRow = true),
-                                modifier = Modifier.weight(1f),
-                                isEstimated = uiState.isRemainingEstimated
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-
+        val dimAmount = rememberOwnDim()
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .drawBehind { drawRect(Color.Black, alpha = dimAmount * transition.scrimAlpha) }
+                    .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
+            )
+            // Same header and tile treatment as the usage statistics popup.
+            Surface(
+                modifier = Modifier
+                    .safeDrawingPadding()
+                    .fillMaxWidth(0.92f)
+                    .padding(vertical = 16.dp)
+                    .summaryPanel(transition),
+                shape = RectangleShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) {
+                val trashColors = rememberTrashCanColors()
+                Column(modifier = Modifier.trashOverlay(trash, trashColors)) {
+                    // Header: sits outside the scrolling content so it stays pinned
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(
-                                Modifier
-                                    .size(8.dp)
-                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                stringResource(R.string.swipe_check_before_delete).uppercase(),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        AppIconButton(onClick = onDismiss) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), modifier = Modifier.size(28.dp))
                         }
-                        val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size
-                        if (isLoadingDeletedAssets) {
+                        Text(
+                            text = stringResource(R.string.swipe_summary_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(48.dp))
+                    }
+
+                    // Pinned stats and header; only the photo grid below scrolls, so there's no nested scrolling.
+                    Column(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp)
+                    ) {
+                        Spacer(Modifier.height(12.dp))
+
+                        // Connected 2x2 group: tiles sit close with a small gap; a corner is fully rounded only when nothing touches it.
+                        Column(verticalArrangement = Arrangement.spacedBy(tileGap())) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(tileGap())
+                            ) {
+                                StatSummaryBox(
+                                    label = stringResource(R.string.swipe_keep),
+                                    count = uiState.keptCount,
+                                    size = uiState.keptSize,
+                                    badgeColor = MaterialTheme.colorScheme.primaryContainer,
+                                    badgeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    icon = Icons.Default.Check,
+                                    shape = summaryTileShape(column = 0, columns = 2, isFirstRow = true, isLastRow = false),
+                                    modifier = Modifier.weight(1f),
+                                    isEstimated = uiState.isRemainingEstimated
+                                )
+                                StatSummaryBox(
+                                    label = stringResource(R.string.swipe_delete),
+                                    count = uiState.deletedCount,
+                                    size = uiState.deletedSize,
+                                    badgeColor = MaterialTheme.colorScheme.errorContainer,
+                                    badgeContentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    icon = Icons.Default.Delete,
+                                    shape = summaryTileShape(column = 1, columns = 2, isFirstRow = true, isLastRow = false),
+                                    modifier = Modifier.weight(1f),
+                                    isEstimated = uiState.isDeletedSizeEstimated
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(tileGap())
+                            ) {
+                                StatSummaryBox(
+                                    label = stringResource(R.string.swipe_archive),
+                                    count = uiState.archiveCount,
+                                    size = uiState.archiveSize,
+                                    badgeColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    icon = Icons.Default.Archive,
+                                    shape = summaryTileShape(column = 0, columns = 2, isFirstRow = false, isLastRow = true),
+                                    modifier = Modifier.weight(1f),
+                                    isEstimated = uiState.isRemainingEstimated
+                                )
+                                StatSummaryBox(
+                                    label = stringResource(R.string.swipe_locked),
+                                    count = uiState.lockedCount,
+                                    size = uiState.lockedSize,
+                                    badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    icon = Icons.Default.Lock,
+                                    shape = summaryTileShape(column = 1, columns = 2, isFirstRow = false, isLastRow = true),
+                                    modifier = Modifier.weight(1f),
+                                    isEstimated = uiState.isRemainingEstimated
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                WavyLoadingIndicator(size = 12.dp, strokeWidth = 2.dp, delayed = true)
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(
+                                    Modifier
+                                        .size(8.dp)
+                                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                )
+                                Spacer(Modifier.width(8.dp))
                                 Text(
-                                    "%,d / %,d".format(deletedAssets.size, uiState.deletedCount),
+                                    stringResource(R.string.swipe_check_before_delete).uppercase(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size
+                            if (isLoadingDeletedAssets) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    WavyLoadingIndicator(size = 12.dp, strokeWidth = 2.dp, delayed = true)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        "%,d / %,d".format(deletedAssets.size, uiState.deletedCount),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else if (deletedAssets.isNotEmpty()) {
+                                Text(
+                                    pluralStringResource(R.plurals.swipe_summary_photos_count, deletedAssets.size, deletedAssets.size),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                        } else if (deletedAssets.isNotEmpty()) {
-                            Text(
-                                pluralStringResource(R.plurals.swipe_summary_photos_count, deletedAssets.size, deletedAssets.size),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
-                    }
 
-                    if (deletedAssets.isNotEmpty()) {
-                        val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size
-                        // Wraps short lists; otherwise fills the space left in the popup.
-                        Surface(
-                            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .fillMaxWidth()
-                                .pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
-                        ) {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(3),
-                                state = gridState,
-                                userScrollEnabled = !trash.isEmptied,
-                                contentPadding = PaddingValues(8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                        if (deletedAssets.isNotEmpty()) {
+                            val isLoadingDeletedAssets = uiState.deletedCount > deletedAssets.size
+                            // Wraps short lists; otherwise fills the space left in the popup.
+                            Surface(
+                                color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                shape = RoundedCornerShape(20.dp),
                                 modifier = Modifier
+                                    .weight(1f, fill = false)
                                     .fillMaxWidth()
-                                    .trashGrid(trash)
-                                    .verticalFadingEdges(gridState, length = 32.dp)
+                                    .pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
                             ) {
-                                items(
-                                    items = deletedAssets,
-                                    key = { it.id }
-                                ) { asset ->
-                                    DeletedAssetThumbnail(
-                                        asset = asset,
-                                        uiState = uiState,
-                                        onClick = { previewAsset = asset },
-                                        enabled = !trash.isEmptied,
-                                        modifier = Modifier
-                                            .animateItem()
-                                            .trashSource(rememberTrashSource(trash, asset.id))
-                                    )
-                                }
-                                if (isLoadingDeletedAssets) {
-                                    item(key = "loading_indicator") {
-                                        Surface(
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(3),
+                                    state = gridState,
+                                    userScrollEnabled = !trash.isEmptied,
+                                    contentPadding = PaddingValues(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .trashGrid(trash)
+                                        .verticalFadingEdges(gridState, length = 32.dp)
+                                ) {
+                                    items(
+                                        items = deletedAssets,
+                                        key = { it.id }
+                                    ) { asset ->
+                                        DeletedAssetThumbnail(
+                                            asset = asset,
+                                            uiState = uiState,
+                                            onClick = { previewAsset = asset },
+                                            enabled = !trash.isEmptied,
                                             modifier = Modifier
-                                                .aspectRatio(1f)
-                                                .clip(RoundedCornerShape(12.dp)),
-                                            color = MaterialTheme.colorScheme.surfaceContainerHighest
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                SolidShapeLoadingIndicator(size = 32.dp)
+                                                .animateItem()
+                                                .trashSource(rememberTrashSource(trash, asset.id))
+                                        )
+                                    }
+                                    if (isLoadingDeletedAssets) {
+                                        item(key = "loading_indicator") {
+                                            Surface(
+                                                modifier = Modifier
+                                                    .aspectRatio(1f)
+                                                    .clip(RoundedCornerShape(12.dp)),
+                                                color = MaterialTheme.colorScheme.surfaceContainerHighest
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    SolidShapeLoadingIndicator(size = 32.dp)
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
-                    } else if (uiState.deletedCount > 0) {
-                        Surface(
-                            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.fillMaxWidth().height(100.dp).pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                SolidShapeLoadingIndicator(size = 40.dp)
+                        } else if (uiState.deletedCount > 0) {
+                            Surface(
+                                color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth().height(100.dp).pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    SolidShapeLoadingIndicator(size = 40.dp)
+                                }
+                            }
+                        } else {
+                            Surface(
+                                color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth().height(100.dp).pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        stringResource(R.string.swipe_no_deletions),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.outline
+                                    )
+                                }
                             }
                         }
-                    } else {
-                        Surface(
-                            color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.fillMaxWidth().height(100.dp).pressed(RoundedCornerShape(20.dp), ReliefDepth.MEDIUM)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    stringResource(R.string.swipe_no_deletions),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.outline
-                                )
-                            }
-                        }
+
+                        Spacer(Modifier.height(16.dp))
                     }
 
-                    Spacer(Modifier.height(16.dp))
-                }
+                    Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp)) {
+                        val hasChanges = uiState.processedCount > 0 || uiState.localFavorites.isNotEmpty()
 
-                Box(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp)) {
-                    val hasChanges = uiState.processedCount > 0 || uiState.localFavorites.isNotEmpty()
+                        val scheme = MaterialTheme.colorScheme
+                        val deletes = uiState.deletedCount > 0
 
-                    val scheme = MaterialTheme.colorScheme
-                    val deletes = uiState.deletedCount > 0
-
-                    AppButton(
-                        onClick = onApply,
-                        enabled = !uiState.isSyncing && hasChanges,
-                        containerColor = if (deletes) scheme.error else scheme.primary,
-                        contentColor = if (deletes) scheme.onError else scheme.onPrimary,
-                        modifier = Modifier.fillMaxWidth().height(56.dp).trashFloor(trash)
-                    ) {
-                        val totalSize = formatSize(uiState.deletedSize)
-                        if (isSyncing) {
-                            CookieLoadingIndicator(
-                                color = if (deletedAssets.isNotEmpty()) trashColors.body else MaterialTheme.colorScheme.primary
+                        AppButton(
+                            onClick = onApply,
+                            enabled = !uiState.isSyncing && hasChanges,
+                            containerColor = if (deletes) scheme.error else scheme.primary,
+                            contentColor = if (deletes) scheme.onError else scheme.onPrimary,
+                            modifier = Modifier.fillMaxWidth().height(56.dp).trashFloor(trash)
+                        ) {
+                            val totalSize = formatSize(uiState.deletedSize)
+                            if (isSyncing) {
+                                CookieLoadingIndicator(
+                                    color = if (deletedAssets.isNotEmpty()) trashColors.body else MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text(
+                                text = if (uiState.isSyncing) stringResource(R.string.swipe_syncing) else stringResource(R.string.swipe_liberate_button, totalSize, uiState.deletedCount),
+                                fontWeight = FontWeight.Bold
                             )
-                            Spacer(Modifier.width(8.dp))
                         }
-                        Text(
-                            text = if (uiState.isSyncing) stringResource(R.string.swipe_syncing) else stringResource(R.string.swipe_liberate_button, totalSize, uiState.deletedCount),
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
             }
@@ -407,6 +432,30 @@ fun SummaryDialog(
             }
         )
     }
+}
+
+/**
+ * Turns off the dialog window's own fade and dim, for a popup that animates them itself, and returns how much it dimmed
+ * the screen. The status bar icons stay as they are on the screen behind.
+ */
+@Composable
+private fun rememberOwnDim(): Float {
+    val dialogView = LocalView.current
+    val context = LocalContext.current
+    val window = remember(dialogView) { (dialogView.parent as? DialogWindowProvider)?.window }
+    val dimAmount = remember(window) { window?.attributes?.dimAmount ?: 0f }
+    SideEffect {
+        if (window == null) return@SideEffect
+        window.setWindowAnimations(0)
+        window.setDimAmount(0f)
+        context.findActivity()?.window?.let { screen ->
+            val screenBars = WindowCompat.getInsetsController(screen, screen.decorView)
+            val dialogBars = WindowCompat.getInsetsController(window, dialogView)
+            dialogBars.isAppearanceLightStatusBars = screenBars.isAppearanceLightStatusBars
+            dialogBars.isAppearanceLightNavigationBars = screenBars.isAppearanceLightNavigationBars
+        }
+    }
+    return dimAmount
 }
 
 /**

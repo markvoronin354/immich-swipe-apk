@@ -44,6 +44,7 @@ internal fun SwipeCardDeck(
     sharedPlayer: ExoPlayer,
     albumDrop: AlbumDropState,
     counterFlights: CounterFlightState,
+    summaryTransition: SummaryTransition,
     modifier: Modifier = Modifier,
     onTopCardSwipeOffsetChanged: (Float) -> Unit = {}
 ) {
@@ -254,7 +255,11 @@ internal fun SwipeCardDeck(
             AlbumFinishedView(
                 uiState = uiState,
                 onShown = { viewModel.onFinishedAlbumShown() },
-                onSyncClick = { viewModel.toggleSummary(true) }
+                onSyncClick = {
+                    summaryTransition.startFrom(summaryTransition.syncButton)
+                    viewModel.toggleSummary(true)
+                },
+                syncButtonModifier = Modifier.summarySource(summaryTransition, summaryTransition.syncButton)
             )
         }
     }

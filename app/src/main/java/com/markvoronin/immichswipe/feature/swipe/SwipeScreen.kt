@@ -68,6 +68,7 @@ import com.markvoronin.immichswipe.feature.common.AppTopBar
 import com.markvoronin.immichswipe.feature.common.AppTopBarTitle
 import com.markvoronin.immichswipe.feature.common.ResetActionButton
 import com.markvoronin.immichswipe.feature.home.components.sharedAlbumName
+import com.markvoronin.immichswipe.feature.swipe.components.SummaryTransition
 import com.markvoronin.immichswipe.feature.swipe.components.SwipeScreenContent
 import com.markvoronin.immichswipe.feature.swipe.components.SwipeScreenDialogs
 import com.markvoronin.immichswipe.feature.swipe.utils.evictAssetImages
@@ -596,6 +597,7 @@ fun SwipeScreen(
     var topCardSwipeOffset by remember(uiState.currentIndex) { mutableFloatStateOf(0f) }
     // Only read in the fullscreen viewer's draw phase, so layout changes don't recompose the screen.
     val cardBounds = remember { mutableStateOf<Rect?>(null) }
+    val summaryTransition = remember { SummaryTransition(isOpen = uiState.showSummary) }
 
     Column(modifier = modifier.fillMaxSize()) {
         AppTopBar(
@@ -612,6 +614,7 @@ fun SwipeScreen(
             viewModel = viewModel,
             sharedPlayer = sharedPlayer,
             tutorialController = tutorialController,
+            summaryTransition = summaryTransition,
             showSortMenu = showSortMenu,
             onSortMenuToggle = { showSortMenu = it },
             topCardSwipeOffset = topCardSwipeOffset,
@@ -625,6 +628,7 @@ fun SwipeScreen(
         uiState = uiState,
         viewModel = viewModel,
         sharedPlayer = sharedPlayer,
+        summaryTransition = summaryTransition,
         cardBounds = { cardBounds.value }
     )
 }

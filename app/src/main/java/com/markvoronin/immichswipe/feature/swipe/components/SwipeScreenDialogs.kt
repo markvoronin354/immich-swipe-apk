@@ -2,6 +2,10 @@ package com.markvoronin.immichswipe.feature.swipe.components
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -19,13 +23,19 @@ fun SwipeScreenDialogs(
     uiState: SwipeUiState,
     viewModel: SwipeViewModel,
     sharedPlayer: ExoPlayer,
+    summaryTransition: SummaryTransition,
     cardBounds: () -> Rect? = { null }
 ) {
     val context = LocalContext.current
 
-    if (uiState.showSummary) {
+    // A sync clears its photos at the same moment it closes the popup, which keeps showing them while it shrinks away.
+    var summaryState by remember { mutableStateOf(uiState) }
+    if (uiState.showSummary) summaryState = uiState
+    if (uiState.showSummary || summaryTransition.isPresent) {
         SummaryDialog(
-            uiState = uiState,
+            uiState = summaryState,
+            isOpen = uiState.showSummary,
+            transition = summaryTransition,
             onDismiss = { viewModel.toggleSummary(false) },
             onApply = { viewModel.applyChanges() },
             onUndoDecision = { viewModel.undoSpecificDecision(it) },
