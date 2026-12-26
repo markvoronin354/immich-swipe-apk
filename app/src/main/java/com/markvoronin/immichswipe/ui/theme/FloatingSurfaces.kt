@@ -19,9 +19,14 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -44,7 +49,11 @@ import androidx.compose.ui.unit.toSize
 internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
     private val placed = mutableStateMapOf<Any, FloatingSurface>()
     private var page: LayoutCoordinates? = null
-    private var pageSize by mutableStateOf(IntSize.Zero)
+    var pageSize by mutableStateOf(IntSize.Zero)
+        private set
+
+    /** Spike: a small blurred copy of the whole page with its photo. */
+    var frost by mutableStateOf<ImageBitmap?>(null)
 
     val all: Collection<FloatingSurface> get() = placed.values
 
@@ -62,6 +71,9 @@ internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
         val position = placed[key]?.bounds?.topLeft ?: return null
         return Rect(-position, pageSize.toSize()).inflate(with(density) { rim.toPx() })
     }
+
+    /** Spike: where the page starts, seen from the surface placed as [key]. */
+    fun pageOrigin(key: Any): Offset? = placed[key]?.bounds?.topLeft?.let { -it }
 
     fun remove(key: Any) {
         placed.remove(key)
@@ -124,6 +136,27 @@ internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Mo
             val relief = Relief(shape, size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
             val lit = surfaces?.takeIf { fade != EdgeFade.None }?.cardAround(key, this) ?: size.toRect()
             val shading = Brush.linearGradient(face, start = lit.topLeft, end = lit.bottomRight)
+            val frost = surfaces?.frost?.takeIf { GlassSpike.photo }
+            val origin = surfaces?.pageOrigin(key)
+            if (frost != null && origin != null) {
+                val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+                val tint = colors.faceEnd.copy(alpha = 0.45f)
+                return@drawWithCache onDrawBehind {
+                    clipPath(outline) {
+                        translate(origin.x, origin.y) {
+                            drawImage(frost, dstSize = surfaces.pageSize, filterQuality = FilterQuality.High)
+                        }
+                        drawRect(tint)
+                        drawRect(SpikeFace)
+                    }
+                    faded(fade, relief) {
+                        with(relief) {
+                            drawShadowAround()
+                            drawRim(SpikeRim, 1.dp)
+                        }
+                    }
+                }
+            }
             onDrawBehind {
                 with(relief) { drawFace(shading) }
                 faded(fade, relief) {
