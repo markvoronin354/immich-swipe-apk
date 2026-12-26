@@ -68,9 +68,25 @@ class GlassColorsTest {
     }
 
     @Test
-    fun `text stays readable on lit and opaque surfaces in every palette`() = forEachPalette { name, scheme, _, _ ->
+    fun `text stays readable on a dialog over any photo`() = forEachPalette { name, scheme, colors, dark ->
+        // The photo is blurred and dimmed behind the dialog. The nearly solid pane may have it sharp and at full strength.
+        fun panes(behind: Color, alpha: Float) = colors.face.map { it.compositeOver(colors.page[1].copy(alpha = alpha).compositeOver(behind)) }
+        val dimmedWhite = Color.Black.copy(alpha = BlurredDim).compositeOver(Color.White)
+        val surfaces = panes(if (dark) dimmedWhite else Color.Black, BlurredBaseAlpha) + panes(if (dark) Color.White else Color.Black, SolidBaseAlpha)
+        checkReadable("$name text", scheme.onSurface, surfaces)
+        checkReadable("$name secondary text", scheme.onSurfaceVariant, surfaces)
+        checkReadable("$name primary", scheme.primary, surfaces)
+        checkReadable("$name error", scheme.error, surfaces)
+    }
+
+    @Test
+    fun `text stays readable on lit and opaque surfaces in every palette`() = forEachPalette { name, scheme, _, dark ->
         checkReadable("$name on primary", scheme.onPrimary, listOf(scheme.primary))
-        checkReadable("$name on error", scheme.onError, listOf(scheme.error))
+        checkReadable("$name on error", scheme.onError, listOf(scheme.error, if (dark) GlassErrorDark else GlassErrorLight))
+        checkReadable("$name on primary container", scheme.onPrimaryContainer, listOf(scheme.primaryContainer))
+        checkReadable("$name on secondary container", scheme.onSecondaryContainer, listOf(scheme.secondaryContainer))
+        checkReadable("$name on tertiary container", scheme.onTertiaryContainer, listOf(scheme.tertiaryContainer))
+        checkReadable("$name on error container", scheme.onErrorContainer, listOf(scheme.errorContainer))
         val opaque = with(scheme) { listOf(background, surface, surfaceVariant, surfaceContainerLowest, surfaceContainerHighest) }
         checkReadable("$name text", scheme.onSurface, opaque)
         checkReadable("$name secondary text", scheme.onSurfaceVariant, opaque)

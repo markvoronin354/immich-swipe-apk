@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -35,8 +34,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.home.AlbumDeletion
+import com.markvoronin.immichswipe.ui.theme.errorFill
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 /** The button under the album list that deletes the selected albums. It takes the place of [SyncAllBar]. */
@@ -44,7 +45,7 @@ import com.markvoronin.immichswipe.ui.theme.raisedBackground
 fun DeleteAlbumsBar(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     AppButton(
         onClick = onClick,
-        containerColor = MaterialTheme.colorScheme.error,
+        containerColor = errorFill(),
         contentColor = MaterialTheme.colorScheme.onError,
         modifier = modifier
             .fillMaxWidth()
@@ -67,14 +68,14 @@ fun DeleteAlbumsDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             // Same gem shape and error color as the other destructive dialogs.
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                    .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

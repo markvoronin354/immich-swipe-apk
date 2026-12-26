@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.tileShape
 
@@ -56,7 +56,7 @@ fun AppTextField(
     val placeholderText: @Composable (() -> Unit)? = placeholder?.let { { Text(it) } }
     val supportingText: @Composable (() -> Unit)? = errorMessage?.takeIf { showErrorMessage }?.let { { Text(it) } }
 
-    if (!isNeumorphic()) {
+    if (!hasOwnSurfaces()) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,

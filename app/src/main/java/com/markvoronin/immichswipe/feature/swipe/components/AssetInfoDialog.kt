@@ -37,6 +37,8 @@ import com.markvoronin.immichswipe.core.ImmichLauncher
 import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.dialogPane
+import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
@@ -53,10 +55,11 @@ internal fun AssetInfoDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = paneContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
+                .dialogPane(MaterialTheme.shapes.extraLarge)
         ) {
             Column(
                 modifier = Modifier

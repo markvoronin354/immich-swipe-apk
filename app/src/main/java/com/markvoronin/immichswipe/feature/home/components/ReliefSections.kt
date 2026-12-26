@@ -4,17 +4,14 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.markvoronin.immichswipe.ui.theme.LocalReliefColors
-import com.markvoronin.immichswipe.ui.theme.Relief
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.ReliefPalette
+import com.markvoronin.immichswipe.ui.theme.rememberSurfaceFactory
 
 private const val HeaderKeyPrefix = "header_"
 
@@ -47,13 +44,12 @@ internal fun sectionSpans(visible: List<SectionItem>, goesOnBelow: Boolean, over
 }
 
 /**
- * In the neumorphic style, draws every section of the album list as one raised card behind its header and rows, which
+ * In the neumorphic and glass styles, draws every section of the album list as one card behind its header and rows, which
  * the list lays out as separate items. [headerGap] is the space above each header but the first.
  */
 @Composable
 internal fun Modifier.reliefSections(state: LazyListState, headerGap: Dp, sidePadding: Dp): Modifier {
-    val colors = LocalReliefColors.current ?: return this
-    val palette = remember(colors) { ReliefPalette(colors) }
+    val surfaces = rememberSurfaceFactory() ?: return this
     return drawBehind {
         val layoutInfo = state.layoutInfo
         val origin = -layoutInfo.viewportStartOffset
@@ -74,7 +70,7 @@ internal fun Modifier.reliefSections(state: LazyListState, headerGap: Dp, sidePa
         spans.forEach { span ->
             val cardSize = Size(size.width - 2 * side, span.bottom - span.top)
             if (cardSize.height > 0f) {
-                val card = Relief(RoundedCornerShape(28.dp), cardSize, layoutDirection, this, ReliefDepth.HIGH, palette)
+                val card = surfaces.create(RoundedCornerShape(28.dp), cardSize, layoutDirection, this, ReliefDepth.HIGH)
                 translate(side, span.top) { with(card) { draw() } }
             }
         }

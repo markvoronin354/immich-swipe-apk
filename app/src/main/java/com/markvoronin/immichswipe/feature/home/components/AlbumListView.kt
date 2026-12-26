@@ -85,7 +85,7 @@ import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdg
 import com.markvoronin.immichswipe.ui.theme.CompletedGreen
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.completedGreen
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -422,7 +422,7 @@ fun AlbumItem(
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
-                if (progress > 0 && !isCompleted && isNeumorphic()) {
+                if (progress > 0 && !isCompleted && hasOwnSurfaces()) {
                     ReliefProgressBar(
                         progress = progress,
                         color = MaterialTheme.colorScheme.primary,
@@ -455,7 +455,7 @@ fun AlbumItem(
 /** In the neumorphic style, sets a photo into the row, with the edge of the well showing around it. */
 @Composable
 private fun Modifier.coverWell(): Modifier =
-    if (isNeumorphic()) pressed(RoundedCornerShape(ListCoverCorner + 4.dp), ReliefDepth.LOW).padding(4.dp) else this
+    if (hasOwnSurfaces()) pressed(RoundedCornerShape(ListCoverCorner + 4.dp), ReliefDepth.LOW).padding(4.dp) else this
 
 private val SectionGap = 18.dp
 

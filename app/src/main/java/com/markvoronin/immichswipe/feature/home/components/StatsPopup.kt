@@ -58,7 +58,9 @@ import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdg
 import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.dialogPane
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -78,9 +80,10 @@ fun StatsPopup(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.9f)
-                .padding(vertical = 16.dp),
+                .padding(vertical = 16.dp)
+                .dialogPane(RoundedCornerShape(28.dp)),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            color = paneContainerColor(MaterialTheme.colorScheme.surfaceContainerLow)
         ) {
             val scrollState = rememberScrollState()
 
@@ -346,7 +349,7 @@ fun StatCard(
 @Composable
 private fun CookieBadge(icon: ImageVector, color: Color, contentColor: Color, progress: () -> Float) {
     val shape = MaterialShapes.Cookie9Sided.toShape()
-    val hasRelief = isNeumorphic()
+    val hasRelief = hasOwnSurfaces()
     Box(
         modifier = Modifier
             .size(40.dp)
@@ -389,7 +392,7 @@ fun DistributionBar(label: String, percentValue: Float, color: Color, modifier: 
             Text(text = "${(percentValue * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(6.dp))
-        if (isNeumorphic()) {
+        if (hasOwnSurfaces()) {
             ReliefProgressBar(progress = percentValue, color = color, modifier = Modifier.fillMaxWidth(), height = 12.dp)
             return@Column
         }

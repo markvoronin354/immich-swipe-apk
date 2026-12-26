@@ -60,7 +60,6 @@ import androidx.compose.material.icons.filled.SettingsSuggest
 import androidx.compose.material.icons.filled.SwipeLeft
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -93,6 +92,7 @@ import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.core.ReminderInterval
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppTopBar
 import com.markvoronin.immichswipe.feature.common.AppTopBarTitle
@@ -115,6 +115,7 @@ import com.markvoronin.immichswipe.feature.settings.components.SettingsSection
 import com.markvoronin.immichswipe.feature.settings.components.SettingsToggleItem
 import com.markvoronin.immichswipe.feature.settings.components.ThemeModeButton
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
+import com.markvoronin.immichswipe.ui.theme.errorFill
 import com.markvoronin.immichswipe.ui.theme.pageBackground
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
@@ -698,7 +699,7 @@ fun SettingsScreen(
                     AppButton(
                         onClick = { showLogoutConfirmation = true },
                         modifier = Modifier.fillMaxWidth(),
-                        containerColor = MaterialTheme.colorScheme.error,
+                        containerColor = errorFill(),
                         contentColor = MaterialTheme.colorScheme.onError
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
@@ -710,7 +711,7 @@ fun SettingsScreen(
                     AppButton(
                         onClick = { showRemoveAllConfirmation = true },
                         modifier = Modifier.fillMaxWidth(),
-                        containerColor = MaterialTheme.colorScheme.error,
+                        containerColor = errorFill(),
                         contentColor = MaterialTheme.colorScheme.onError
                     ) {
                         Icon(Icons.Default.DeleteSweep, contentDescription = null)
@@ -721,14 +722,14 @@ fun SettingsScreen(
             }
 
             if (showLogoutConfirmation) {
-                AlertDialog(
+                AppAlertDialog(
                     onDismissRequest = { showLogoutConfirmation = false },
                     icon = {
                         // Same gem shape and error color as the destructive settings dialogs.
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -770,14 +771,14 @@ fun SettingsScreen(
             }
 
             if (showRemoveAllConfirmation) {
-                AlertDialog(
+                AppAlertDialog(
                     onDismissRequest = { showRemoveAllConfirmation = false },
                     icon = {
                         // Same gem shape and error color as the destructive settings rows.
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

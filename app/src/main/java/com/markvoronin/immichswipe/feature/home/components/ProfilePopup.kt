@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -68,6 +67,7 @@ import com.markvoronin.immichswipe.core.ConnectionLevel
 import com.markvoronin.immichswipe.core.ConnectionStatus
 import com.markvoronin.immichswipe.domain.model.AccountSummary
 import com.markvoronin.immichswipe.domain.model.User
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.COOKIE_TURN_MILLIS
@@ -77,7 +77,11 @@ import com.markvoronin.immichswipe.feature.common.rememberCascadeProgress
 import com.markvoronin.immichswipe.feature.settings.components.SettingsItemGap
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.asText
+import com.markvoronin.immichswipe.ui.theme.dialogPane
+import com.markvoronin.immichswipe.ui.theme.errorFill
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -112,9 +116,10 @@ fun ProfilePopup(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.85f)
-                .padding(vertical = 16.dp),
+                .padding(vertical = 16.dp)
+                .dialogPane(RoundedCornerShape(28.dp)),
             shape = RoundedCornerShape(28.dp),
-            color = popupColor
+            color = paneContainerColor(popupColor)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Header with logo and close button (static)
@@ -211,7 +216,7 @@ fun ProfilePopup(
                             val barColor = MaterialTheme.colorScheme.primary
                             val trackColor = barColor.copy(alpha = 0.2f)
 
-                            if (isNeumorphic()) {
+                            if (hasOwnSurfaces()) {
                                 ReliefProgressBar(progress = progress, color = barColor, modifier = Modifier.fillMaxWidth(), height = 12.dp)
                             } else Canvas(
                                 modifier = Modifier
@@ -281,7 +286,7 @@ fun ProfilePopup(
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = connectionStatus.level.color
+                            color = connectionStatus.level.color.asText()
                         )
                     }
                 }
@@ -413,7 +418,7 @@ fun ProfilePopup(
                     AppButton(
                         onClick = { showLogoutConfirmation = true },
                         modifier = Modifier.fillMaxWidth().height(44.dp).cascadeIn(5),
-                        containerColor = MaterialTheme.colorScheme.error,
+                        containerColor = errorFill(),
                         contentColor = MaterialTheme.colorScheme.onError
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -474,14 +479,14 @@ fun ProfilePopup(
 
 
     if (showLogoutConfirmation) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { showLogoutConfirmation = false },
             icon = {
                 // Same gem shape and error color as the destructive settings dialogs.
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                        .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -525,14 +530,14 @@ fun ProfilePopup(
     if (accountToRemove != null) {
         val targetAccount = accountToRemove!!
         val targetName = targetAccount.userName?.ifBlank { null } ?: targetAccount.userEmail
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { accountToRemove = null },
             icon = {
                 // Same gem shape and error color as the destructive settings dialogs.
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                        .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -590,7 +595,7 @@ private fun CascadingAvatar(user: User?, baseUrl: String) {
             }
             // Its light comes from the top left, so it can't turn along: it fades in once the outline is nearly still.
             .raised(shape, alpha = { ((progress.value - 0.9f) / 0.1f).coerceIn(0f, 1f) })
-            .padding(if (isNeumorphic()) 6.dp else 0.dp)
+            .padding(if (hasOwnSurfaces()) 6.dp else 0.dp)
             .graphicsLayer { alpha = progress.value }
     ) {
         UserAvatar(

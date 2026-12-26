@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -21,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
+import com.markvoronin.immichswipe.ui.theme.errorFill
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -29,14 +30,14 @@ fun ResetConfirmationDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             // Same gem shape and error color as the destructive settings dialogs.
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                    .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

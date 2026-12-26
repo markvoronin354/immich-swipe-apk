@@ -43,6 +43,24 @@ val CompletedGreen = Color(0xFF388E3C)
 @ReadOnlyComposable
 fun completedGreen(): Color = CompletedGreen.asStatus(light = 38f, dark = 77f)
 
+/** The error color for something filled with it. The one for text is too pale on glass to look like a warning. */
+@Composable
+@ReadOnlyComposable
+fun errorFill(): Color = when {
+    !isGlass() -> MaterialTheme.colorScheme.error
+    MaterialTheme.colorScheme.background.luminance() > 0.5f -> GlassErrorLight
+    else -> GlassErrorDark
+}
+
+internal val GlassErrorLight = Color(0xFFC62F37)
+internal val GlassErrorDark = Color(0xFFFF6D6D)
+
+/** A fixed status color, made readable for text in the glass style. */
+@Composable
+@ReadOnlyComposable
+fun Color.asText(): Color =
+    if (isGlass()) readableAt(glassStatusTone(dark = MaterialTheme.colorScheme.background.luminance() <= 0.5f)) else this
+
 /** This color at the lightness that suits the theme: [light], [dark], or [glassStatusTone] on glass. */
 @Composable
 @ReadOnlyComposable

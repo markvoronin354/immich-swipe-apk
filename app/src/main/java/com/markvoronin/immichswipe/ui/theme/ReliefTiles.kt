@@ -16,7 +16,7 @@ import java.nio.ByteOrder
 import kotlin.math.abs
 import kotlin.math.ceil
 
-private const val MaxCacheBytes = 4 * 1024 * 1024
+private const val MaxCacheBytes = 6 * 1024 * 1024
 
 // A blur fades out within this many times its radius.
 private const val BlurExtent = 1.5f
@@ -26,12 +26,13 @@ internal class ReliefTile(private val bitmap: Bitmap, private val patch: NinePat
     val byteCount: Int get() = bitmap.byteCount
     private val bounds = RectF()
 
-    fun draw(canvas: Canvas, width: Float, height: Float, offset: Float, paint: Paint) {
-        val start = offset - margin
+    fun draw(canvas: Canvas, width: Float, height: Float, offsetX: Float, offsetY: Float, paint: Paint) {
+        val left = offsetX - margin
+        val top = offsetY - margin
         if (patch == null) {
-            canvas.drawBitmap(bitmap, start, start, paint)
+            canvas.drawBitmap(bitmap, left, top, paint)
         } else {
-            bounds.set(start, start, width + offset + margin, height + offset + margin)
+            bounds.set(left, top, width + offsetX + margin, height + offsetY + margin)
             patch.paint = paint
             patch.draw(canvas, bounds)
         }

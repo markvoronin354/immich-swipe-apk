@@ -45,7 +45,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
@@ -108,7 +108,7 @@ fun ErrorView(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)),
-                border = if (isNeumorphic()) null else BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                border = if (hasOwnSurfaces()) null else BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 modifier = Modifier.fillMaxWidth().pressed(RoundedCornerShape(16.dp), ReliefDepth.MEDIUM)
             ) {
                 Text(

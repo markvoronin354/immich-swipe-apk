@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -38,11 +37,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.ReliefRadioButton
 import com.markvoronin.immichswipe.feature.settings.DatabaseAction
 import com.markvoronin.immichswipe.feature.settings.DatabaseScope
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.errorFill
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -59,7 +60,7 @@ fun DatabaseActionDialog(
 ) {
     val isDelete = action == DatabaseAction.DELETE
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             // Same shapes and colors as the matching settings rows: gem for delete, 6-sided cookie otherwise.
@@ -67,7 +68,7 @@ fun DatabaseActionDialog(
                 modifier = Modifier
                     .size(48.dp)
                     .raisedBackground(
-                        if (isDelete) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondaryContainer,
+                        if (isDelete) errorFill() else MaterialTheme.colorScheme.secondaryContainer,
                         if (isDelete) MaterialShapes.Gem.toShape() else MaterialShapes.Cookie6Sided.toShape()
                     ),
                 contentAlignment = Alignment.Center
@@ -183,7 +184,7 @@ private fun ScopeOption(text: String, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (isNeumorphic()) ReliefRadioButton(selected) else RadioButton(selected = selected, onClick = null)
+        if (hasOwnSurfaces()) ReliefRadioButton(selected) else RadioButton(selected = selected, onClick = null)
         Text(
             text = text,
             color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,

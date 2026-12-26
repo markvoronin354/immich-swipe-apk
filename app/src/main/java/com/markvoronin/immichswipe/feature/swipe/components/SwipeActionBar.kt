@@ -111,7 +111,7 @@ import com.markvoronin.immichswipe.feature.swipe.utils.icon
 import com.markvoronin.immichswipe.feature.swipe.utils.labelRes
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.animateSunken
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.raised
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
@@ -160,7 +160,7 @@ internal fun ActionTile(
             }
         }
     }
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         ReliefActionTile(onClick, tileModifier, enabled, checked, highlightWhenChecked, content)
     } else if (checked == null) {
         FilledTonalIconButton(
@@ -240,7 +240,7 @@ private fun ReliefActionTile(
 /** The pill behind a row of [ActionTile]s. */
 @Composable
 internal fun Modifier.actionBarBackground(): Modifier =
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         raised(CircleShape)
     } else {
         clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -257,12 +257,12 @@ private fun animatedTileShape(index: Int, count: Int): Shape {
 /** Space on either side of the card deck. A neumorphic card needs room for its relief. */
 @Composable
 @ReadOnlyComposable
-internal fun deckHorizontalPadding(): Dp = if (isNeumorphic()) 14.dp else 8.dp
+internal fun deckHorizontalPadding(): Dp = if (hasOwnSurfaces()) 14.dp else 8.dp
 
 /** Space above and below the card deck. Between neumorphic surfaces, some of the page has to stay clear of their relief. */
 @Composable
 @ReadOnlyComposable
-internal fun deckVerticalGap(): Dp = if (isNeumorphic()) 28.dp else 20.dp
+internal fun deckVerticalGap(): Dp = if (hasOwnSurfaces()) 28.dp else 20.dp
 
 /**
  * Horizontal inset of the toolbar row; the header pill uses it too, so the two share one width. With the swipe buttons
@@ -514,7 +514,7 @@ fun SwipeActionBarLayout(
                                     scaleY = scale
                                 }
                                 .then(
-                                    if (isNeumorphic()) {
+                                    if (hasOwnSurfaces()) {
                                         Modifier.raised(CircleShape, ReliefDepth.MEDIUM, alpha = { lift })
                                     } else {
                                         Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = lift), CircleShape)
@@ -816,7 +816,7 @@ private fun SwipeFab(action: SwipeAction, bulk: Boolean, onClick: () -> Unit, mo
             icon = action.icon
         }
     }
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         val interactionSource = remember { MutableInteractionSource() }
         val sunken = animateSunken(interactionSource, isHeldDown = bulk)
         Box(

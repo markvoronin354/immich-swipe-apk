@@ -42,7 +42,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.SortCategory
 import com.markvoronin.immichswipe.feature.common.ReliefSegment
 import com.markvoronin.immichswipe.feature.common.ReliefTrack
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 
 /**
  * Date / Size / Type selector as a connected button group, like the swipe action bar: separate tonal tiles with a
@@ -63,7 +63,7 @@ fun CategorySegmentedRow(
         )
     }
 
-    if (isNeumorphic()) {
+    if (hasOwnSurfaces()) {
         ReliefTrack(corner = 24.dp) { track ->
             Row(modifier = modifier.fillMaxWidth().then(track)) {
                 categories.forEach { (category, stringRes, icon) ->

@@ -1,0 +1,151 @@
+package com.markvoronin.immichswipe.ui.theme
+
+import android.graphics.Paint
+import android.os.Build
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+
+/**
+ * Whether this phone can blur what is behind the glass. Without it, a pane that would need blur is nearly solid. Turned
+ * off inside a dialog that covers the screen, as only the main window can be blurred.
+ */
+val LocalBlurSupported = compositionLocalOf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+
+/** How much of the page's color is under a pane with sharp or busy content behind it, and under one with blurred content. */
+internal const val SolidBaseAlpha = 0.94f
+internal const val BlurredBaseAlpha = 0.84f
+
+private val RimWidth = 1.dp
+
+/** The shadow below a pane: it reaches [blur] far, [offset] lower than the pane itself. */
+private class PaneShadow(val offset: Dp, val blur: Dp, val strength: Float)
+
+private val ReliefDepth.shadow: PaneShadow
+    get() = when (this) {
+        ReliefDepth.LOW -> PaneShadow(1.5.dp, 5.dp, 0.6f)
+        ReliefDepth.MEDIUM -> PaneShadow(3.dp, 10.dp, 0.8f)
+        ReliefDepth.HIGH -> PaneShadow(7.dp, 18.dp, 1f)
+    }
+
+/**
+ * Everything a pane is painted with. With a [face] color it isn't glass but a lit surface, glowing in that color.
+ * With a [base] color, it hides more of what is behind it.
+ */
+internal class GlassPalette(val colors: GlassColors, val face: Color = Color.Unspecified, val base: Color = Color.Unspecified) {
+    val isLit = face != Color.Unspecified
+    val shadow: Paint = tintPaint(colors.shadow)
+    val halo: Paint? = if (isLit) tintPaint(face.copy(alpha = face.alpha * colors.haloAlpha)) else null
+}
+
+/** The glass counterpart of [Relief]: a see-through pane over the page, a lit surface, or, once sunken, a well. */
+internal class GlassPane(
+    shape: Shape,
+    size: Size,
+    layoutDirection: LayoutDirection,
+    density: Density,
+    private val depth: ReliefDepth,
+    private val palette: GlassPalette
+) : StyledSurface(shape, size, layoutDirection, density) {
+    private val colors = palette.colors
+    private val shadowOffset = with(density) { depth.shadow.offset.toPx() }
+    private val shadowTile by lazy(LazyThreadSafetyMode.NONE) { outerTile(with(density) { depth.shadow.blur.toPx() }) }
+
+    private val fill = if (palette.isLit) {
+        Brush.verticalGradient(listOf(lerp(palette.face, Color.White, 0.1f), palette.face), startY = 0f, endY = size.height)
+    } else if (depth == ReliefDepth.HIGH) {
+        val (start, middle, end) = colors.face
+        glassGradient(size, 0f to start, 0.6f to middle, 1f to end)
+    } else {
+        glassGradient(size, 0f to colors.inner.first(), 1f to colors.inner.last())
+    }
+    private val rim by lazy(LazyThreadSafetyMode.NONE) { rimBrush(colors, size) }
+
+    override fun DrawScope.draw(sunken: Float, alpha: Float) {
+        if (alpha <= 0f || size.width < 1f || size.height < 1f) return
+        if (sunken < 1f) drawPane((1f - sunken) * alpha)
+        if (sunken > 0f) {
+            drawOutline(outline, if (palette.isLit) lerp(palette.face, Color.Black, 0.03f) else colors.well, alpha = sunken * alpha)
+        }
+    }
+
+    private fun DrawScope.drawPane(alpha: Float) {
+        val halo = palette.halo.takeIf { depth != ReliefDepth.LOW }
+        if (halo != null) drawTile(shadowTile, 0f, 0f, halo, alpha) else drawShadowAround(alpha)
+        if (palette.base != Color.Unspecified) drawOutline(outline, palette.base, alpha = alpha)
+        drawOutline(outline, fill, alpha = alpha)
+        if (!palette.isLit) drawRim(if (depth == ReliefDepth.LOW) alpha * 0.7f else alpha)
+    }
+
+    /** Left out behind the pane itself, where it would show through. */
+    private fun DrawScope.drawShadowAround(alpha: Float) = clipPath(outlinePath, ClipOp.Difference) {
+        drawTile(shadowTile, shadowOffset / 3, shadowOffset, palette.shadow, alpha * depth.shadow.strength)
+    }
+
+    override fun DrawScope.drawCastShadow() = drawShadowAround(alpha = 1f)
+
+    private fun DrawScope.drawRim(alpha: Float) {
+        val width = RimWidth.toPx()
+        val radius = (outline as? Outline.Rounded)?.let { cornerRadius() }
+        if (radius != null) {
+            val inset = Offset(width / 2, width / 2)
+            val pane = this@GlassPane.size
+            val inner = Size((pane.width - width).coerceAtLeast(0f), (pane.height - width).coerceAtLeast(0f))
+            drawRoundRect(rim, inset, inner, CornerRadius((radius - width / 2).coerceAtLeast(0f)), alpha, Stroke(width))
+        } else {
+            clipPath(outlinePath) { drawOutline(outline, rim, alpha, Stroke(width * 2)) }
+        }
+    }
+}
+
+/** The light on the edge of a pane of [size], brightest at the top left and picked up again at the bottom right. */
+internal fun rimBrush(colors: GlassColors, size: Size): Brush {
+    val stops = listOf(0f, 0.32f, 0.65f, 1f).zip(colors.rim)
+    return glassGradient(size, *stops.toTypedArray())
+}
+
+/** Runs from the top left, where the light comes from, to the bottom right, at 140 degrees. */
+private fun glassGradient(size: Size, vararg stops: Pair<Float, Color>): Brush =
+    angledGradient(size, Offset(0.643f, 0.766f), *stops)
+
+/** A gradient towards [direction], a vector of length 1, that is just long enough to span [size]. */
+internal fun angledGradient(size: Size, direction: Offset, vararg stops: Pair<Float, Color>): Brush {
+    val center = Offset(size.width / 2, size.height / 2)
+    val half = direction * ((size.width * direction.x + size.height * direction.y) / 2)
+    return Brush.linearGradient(*stops, start = center - half, end = center + half)
+}
+
+/**
+ * In the glass style, a pane that text is readable on whatever is behind it, for menus and dialogs. [isBlurred] says
+ * that this is blurred, so more of it can show through. Does nothing in the other styles.
+ */
+@Composable
+internal fun Modifier.solidPane(shape: Shape, depth: ReliefDepth = ReliefDepth.HIGH, isBlurred: Boolean = false): Modifier {
+    val colors = LocalGlassColors.current ?: return this
+    val palette = remember(colors, isBlurred) {
+        GlassPalette(colors, base = colors.page[1].copy(alpha = if (isBlurred) BlurredBaseAlpha else SolidBaseAlpha))
+    }
+    return drawWithCache {
+        val pane = GlassPane(shape, size, layoutDirection, this, depth, palette)
+        onDrawBehind { with(pane) { draw() } }
+    }
+}

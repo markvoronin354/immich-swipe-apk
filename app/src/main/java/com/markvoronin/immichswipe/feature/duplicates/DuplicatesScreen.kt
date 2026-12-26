@@ -60,7 +60,6 @@ import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -110,6 +109,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterCardChromeHeight
@@ -140,6 +140,9 @@ import com.markvoronin.immichswipe.feature.tutorial.TutorialStep
 import com.markvoronin.immichswipe.feature.tutorial.rememberTutorialController
 import com.markvoronin.immichswipe.feature.tutorial.tutorialTarget
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.dialogPane
+import com.markvoronin.immichswipe.ui.theme.errorFill
+import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
@@ -527,14 +530,14 @@ fun DuplicatesScreen(
             )
 
             if (uiState.showResetConfirmation) {
-                AlertDialog(
+                AppAlertDialog(
                     onDismissRequest = { viewModel.toggleResetConfirmation(false) },
                     icon = {
                         // Same gem shape and error color as the destructive settings dialogs.
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -574,7 +577,7 @@ fun DuplicatesScreen(
             pendingAutoSelect?.let { mode ->
                 val decidedGroups = uiState.clusters.count { uiState.hasDecisions(it) }
                 val allDecided = decidedGroups == uiState.clusters.size
-                AlertDialog(
+                AppAlertDialog(
                     onDismissRequest = { pendingAutoSelect = null },
                     icon = {
                         // Two actions fill the button row, so closing moves to an X, as in the deep analyze dialog.
@@ -652,7 +655,7 @@ fun DuplicatesScreen(
                 val downloadBytes = cluster.assets
                     .filter { !it.type.equals("VIDEO", ignoreCase = true) }
                     .sumOf { it.exifInfo?.fileSizeInBytes ?: 0L }
-                AlertDialog(
+                AppAlertDialog(
                     onDismissRequest = { deepAnalyzeTarget = null },
                     icon = {
                         Box(modifier = Modifier.fillMaxWidth()) {
@@ -715,14 +718,14 @@ fun DuplicatesScreen(
             }
 
             if (uiState.showDeleteConfirmation) {
-                AlertDialog(
+                AppAlertDialog(
                     onDismissRequest = { viewModel.toggleDeleteConfirmation(false) },
                     icon = {
                         // Same gem shape and error color as the destructive settings dialogs.
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .raisedBackground(MaterialTheme.colorScheme.error, MaterialShapes.Gem.toShape()),
+                                .raisedBackground(errorFill(), MaterialShapes.Gem.toShape()),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -771,8 +774,9 @@ fun DuplicatesScreen(
             if (uiState.isSyncing) {
                 Dialog(onDismissRequest = {}) {
                     Surface(
+                        modifier = Modifier.dialogPane(MaterialTheme.shapes.extraLarge),
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        color = paneContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         Row(
                             modifier = Modifier.padding(24.dp),
@@ -792,8 +796,9 @@ fun DuplicatesScreen(
             if (uiState.isAnalyzingAi) {
                 Dialog(onDismissRequest = { viewModel.cancelBestShotAnalysis() }) {
                     Surface(
+                        modifier = Modifier.dialogPane(MaterialTheme.shapes.extraLarge),
                         shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                        color = paneContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                     ) {
                         Column(
                             modifier = Modifier.padding(24.dp),
