@@ -11,9 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.layer.drawLayer
 import com.markvoronin.immichswipe.core.GlassBackground
 
 /** What everything else in a window lies on: the background color, or the page behind the glass in the glass style. */
@@ -57,7 +59,9 @@ internal fun Modifier.glassPage(background: GlassBackground = LocalGlassBackgrou
     }
     return frostSource(frost).drawWithCache {
         val drawPage = PageScope(size, this).preparePage(background, colors, snow, photo)
-        onDrawBehind { drawPage() }
+        // It covers the screen with several gradients, which is too much for every frame of an animation on top of it.
+        val page = kept(size.toRect()) { drawPage() }
+        onDrawBehind { drawLayer(page) }
     }
 }
 

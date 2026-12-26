@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -107,13 +110,17 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
     if (colors == null || surfaces == null) return this
     val palette = remember(colors) { ReliefPalette(colors) }
     return drawWithCache {
-        val reliefs = surfaces.all.map { it to Relief(it.shape, it.bounds.size, layoutDirection, this, ReliefDepth.MEDIUM, palette) }
+        val highlights = surfaces.all.map { surface ->
+            val relief = Relief(surface.shape, surface.bounds.size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
+            surface.bounds.topLeft to kept(relief.area) {
+                faded(surface.fade, relief.area, relief.size) { with(relief) { drawHighlightAround(1f) } }
+            }
+        }
         onDrawBehind {
             val alpha = surfaces.alpha.value.coerceIn(0f, 1f)
-            reliefs.forEach { (surface, relief) ->
-                translate(surface.bounds.left, surface.bounds.top) {
-                    faded(surface.fade, relief.area, relief.size) { with(relief) { drawHighlightAround(alpha) } }
-                }
+            highlights.forEach { (position, highlight) ->
+                highlight.alpha = alpha
+                translate(position.x, position.y) { drawLayer(highlight) }
             }
         }
     }
@@ -139,7 +146,7 @@ internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Mo
             val relief = Relief(shape, size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
             val lit = surfaces?.takeIf { fade != EdgeFade.None }?.cardAround(key, this) ?: size.toRect()
             val shading = Brush.linearGradient(face, start = lit.topLeft, end = lit.bottomRight)
-            onDrawBehind {
+            drawBehind(fade, relief.area) {
                 with(relief) { drawFace(shading) }
                 faded(fade, relief.area, relief.size) {
                     with(relief) {
@@ -164,7 +171,7 @@ private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade):
             val origin = surfaces?.pageOrigin(key)
             val hasFrost = frost != null && origin != null
             val cover = colors.page[1].copy(alpha = VideoCoverAlpha)
-            onDrawBehind {
+            drawBehind(fade, pane.area) {
                 clipPath(pane.path) {
                     if (hasFrost) {
                         translate(origin.x, origin.y) {
@@ -175,7 +182,7 @@ private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade):
                     }
                 }
                 with(pane) { drawFace() }
-                faded(fade, pane.area, size) {
+                faded(fade, pane.area, pane.size) {
                     with(pane) {
                         drawShadowAround()
                         drawRim()
@@ -183,6 +190,16 @@ private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade):
                 }
             }
         }
+}
+
+/**
+ * Draws a surface that covers [area] behind the content. The mask of one with a [fade] is slow to draw, and there are four
+ * of those on a card, so it is kept for the card to be dragged smoothly.
+ */
+private fun CacheDrawScope.drawBehind(fade: EdgeFade, area: Rect, surface: DrawScope.() -> Unit): DrawResult {
+    if (fade == EdgeFade.None) return onDrawBehind(surface)
+    val kept = kept(area, surface)
+    return onDrawBehind { drawLayer(kept) }
 }
 
 /** Draws [content], which covers [area] around a surface of [size], through a mask that takes it out towards the sides in [fade]. */
