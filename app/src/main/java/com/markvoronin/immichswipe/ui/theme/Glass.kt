@@ -51,6 +51,9 @@ internal const val BlurredBaseAlpha = 0.84f
 private const val FrostedBaseAlpha = 0.35f
 internal const val ReadableBaseAlpha = 0.6f
 
+/** Android 8 gets the shadow around a pane wrong if the pane is in a layer of its own, and leaves scraps of it at the corners. */
+private val CanCutOutShadow = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
 internal val RimWidth = 1.dp
 private val FrostBlur = 16.dp
 
@@ -117,7 +120,7 @@ internal class GlassPane(
 
     private fun DrawScope.drawPane(alpha: Float) {
         val halo = palette.halo.takeIf { depth != ReliefDepth.LOW }
-        if (halo != null) drawTile(shadowTile, 0f, 0f, halo, alpha) else drawShadowAround(alpha)
+        if (halo != null) drawTile(shadowTile, 0f, 0f, halo, alpha) else if (CanCutOutShadow) drawShadowAround(alpha)
         if (palette.base != Color.Unspecified) drawOutline(outline, palette.base, alpha = alpha)
         drawOutline(outline, fill, alpha = alpha)
         val rimAlpha = when {
@@ -134,7 +137,9 @@ internal class GlassPane(
         drawTile(shadowTile, shadowOffset / 3, shadowOffset, palette.shadow, alpha * depth.shadow.strength)
     }
 
-    override fun DrawScope.drawCastShadow() = drawShadowAround()
+    override fun DrawScope.drawCastShadow() {
+        if (CanCutOutShadow) drawShadowAround()
+    }
 
     fun DrawScope.drawFace() = drawOutline(outline, fill)
 
