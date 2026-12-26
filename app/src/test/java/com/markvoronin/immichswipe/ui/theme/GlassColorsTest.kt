@@ -1,0 +1,96 @@
+package com.markvoronin.immichswipe.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import com.markvoronin.immichswipe.core.AppPalette
+import com.markvoronin.immichswipe.core.PaletteStyle
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GlassColorsTest {
+
+    // Wallpaper colors come from the system; the custom seeds stand in for how far those can go.
+    private val seeds = listOf(AppPalette.DEFAULT_CUSTOM_SEED, 0xFFFFEB3B.toInt(), 0xFFFF0000.toInt(), 0xFF00FFFF.toInt())
+    private val palettes: List<Pair<String, (Boolean) -> ColorScheme>> =
+        (AppPalette.entries - AppPalette.WALLPAPER - AppPalette.CUSTOM).map { palette ->
+            palette.name to { dark: Boolean -> palette.colorScheme(dark, 0, PaletteStyle.BALANCED) }
+        } + PaletteStyle.entries.flatMap { style ->
+            seeds.map { seed ->
+                "$style ${Integer.toHexString(seed)}" to { dark: Boolean -> AppPalette.CUSTOM.colorScheme(dark, seed, style) }
+            }
+        }
+
+    private fun forEachPalette(check: (name: String, scheme: ColorScheme, colors: GlassColors, dark: Boolean) -> Unit) {
+        for ((name, palette) in palettes) for (dark in listOf(false, true)) {
+            check("$name dark=$dark", palette(dark).glass(dark), glassColors(palette(dark), dark), dark)
+        }
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (light + 0.05f) / (dark + 0.05f)
+    }
+
+    /** The page alone, and with each of its lights at full strength. */
+    private fun GlassColors.backdrops() = page + page.flatMap { page -> lights.map { it.compositeOver(page) } }
+
+    /** Everything text can lie on. The lights are never behind the brightest corner of a pane, which is at the top left. */
+    private fun GlassColors.surfaces(): List<Color> =
+        backdrops() + page.map { face.first().compositeOver(it) } + backdrops().flatMap { backdrop ->
+            val pane = face.drop(1).map { it.compositeOver(backdrop) }
+            pane + pane.map { well.compositeOver(it) }
+        }
+
+    private val unreadable = mutableListOf<String>()
+
+    private fun checkReadable(name: String, text: Color, surfaces: List<Color>) {
+        val worst = surfaces.minBy { contrast(text, it) }
+        if (contrast(text, worst) < 4.5f) unreadable += "$name: ${contrast(text, worst)} on tone ${worst.tone}"
+    }
+
+    @After
+    fun `nothing was unreadable`() = assertEquals("", unreadable.joinToString("\n"))
+
+    @Test
+    fun `text and status colors stay readable everywhere on glass in every palette`() = forEachPalette { name, scheme, colors, dark ->
+        val surfaces = colors.surfaces()
+        checkReadable("$name text", scheme.onSurface, surfaces)
+        checkReadable("$name secondary text", scheme.onSurfaceVariant, surfaces)
+        checkReadable("$name primary", scheme.primary, surfaces)
+        checkReadable("$name error", scheme.error, surfaces)
+        for (status in listOf(VirtualGold, CompletedGreen, Color(0xFFFFA726))) {
+            checkReadable("$name status", status.readableAt(glassStatusTone(dark)), surfaces)
+        }
+    }
+
+    @Test
+    fun `text stays readable on lit and opaque surfaces in every palette`() = forEachPalette { name, scheme, _, _ ->
+        checkReadable("$name on primary", scheme.onPrimary, listOf(scheme.primary))
+        checkReadable("$name on error", scheme.onError, listOf(scheme.error))
+        val opaque = with(scheme) { listOf(background, surface, surfaceVariant, surfaceContainerLowest, surfaceContainerHighest) }
+        checkReadable("$name text", scheme.onSurface, opaque)
+        checkReadable("$name secondary text", scheme.onSurfaceVariant, opaque)
+    }
+
+    @Test
+    fun `the page gets darker away from the light, and a pane is lighter than the page`() = forEachPalette { name, _, colors, _ ->
+        assertEquals(name, colors.page.sortedByDescending { it.tone }, colors.page)
+        colors.page.forEach { page ->
+            colors.face.forEach { assertTrue(name, it.compositeOver(page).tone > page.tone) }
+        }
+    }
+
+    @Test
+    fun `lerp runs from the light glass to the dark one`() {
+        val light = glassColors(AppPalette.OCEAN.colorScheme(false, 0, PaletteStyle.BALANCED), dark = false)
+        val dark = glassColors(AppPalette.OCEAN.colorScheme(true, 0, PaletteStyle.BALANCED), dark = true)
+
+        assertEquals(light.haloAlpha, lerp(light, dark, 0f).haloAlpha)
+        assertEquals(dark.haloAlpha, lerp(light, dark, 1f).haloAlpha)
+        assertEquals(dark.page.last().tone, lerp(light, dark, 1f).page.last().tone, 0.1f)
+    }
+}

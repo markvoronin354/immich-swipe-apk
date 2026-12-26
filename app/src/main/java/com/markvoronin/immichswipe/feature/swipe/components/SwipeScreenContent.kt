@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +51,7 @@ import com.markvoronin.immichswipe.feature.swipe.SwipeViewModel
 import com.markvoronin.immichswipe.feature.tutorial.ProvideTutorialController
 import com.markvoronin.immichswipe.feature.tutorial.TutorialController
 import com.markvoronin.immichswipe.feature.tutorial.tutorialTarget
+import com.markvoronin.immichswipe.ui.theme.pageBackground
 
 @Composable
 fun SwipeScreenContent(
@@ -72,7 +72,7 @@ fun SwipeScreenContent(
     ProvideTutorialController(tutorialController) {
         Box(modifier = modifier.fillMaxSize()) {
             Column(
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                modifier = Modifier.fillMaxSize().pageBackground(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(modifier = Modifier.tutorialTarget("swipe_header", tutorialController)) {

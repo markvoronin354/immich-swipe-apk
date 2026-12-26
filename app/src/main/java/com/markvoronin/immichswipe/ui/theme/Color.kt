@@ -16,22 +16,20 @@ val LightBlue40 = Color(0xFF6B5778)
 
 val VirtualGold = Color(0xFFAF9A56)
 
-/** [VirtualGold], with more contrast on the neumorphic style's darker light surfaces. */
+/** The lightness status colors need on glass to be readable at both ends of a pane. */
+internal fun glassStatusTone(dark: Boolean) = if (dark) 83f else 39f
+
+/** [VirtualGold], with more contrast on the neumorphic style's darker light surfaces and on glass. */
 @Composable
 @ReadOnlyComposable
-fun virtualGold(): Color = when {
-    !isNeumorphic() -> VirtualGold
-    MaterialTheme.colorScheme.background.luminance() > 0.5f -> VirtualGold.withTone(43f)
-    else -> VirtualGold.withTone(77f)
-}
+fun virtualGold(): Color = if (isNeumorphic() || isGlass()) VirtualGold.asStatus(light = 43f, dark = 77f) else VirtualGold
 
 private val UnsyncedAmber = Color(0xFFFFA726)
 
 /** For text about changes that aren't synced yet: worth noticing, but not an error. */
 @Composable
 @ReadOnlyComposable
-fun unsyncedAmber(): Color =
-    UnsyncedAmber.withTone(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 42f else 77f)
+fun unsyncedAmber(): Color = UnsyncedAmber.asStatus(light = 42f, dark = 77f)
 
 /** The badge for unsynced changes on top of a photo, the same in every theme. */
 val UnsyncedBadge = UnsyncedAmber.withTone(24f)
@@ -43,5 +41,12 @@ val CompletedGreen = Color(0xFF388E3C)
 /** [CompletedGreen] at a lightness that small text stays readable in, on light and dark surfaces. */
 @Composable
 @ReadOnlyComposable
-fun completedGreen(): Color =
-    CompletedGreen.withTone(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 38f else 77f)
+fun completedGreen(): Color = CompletedGreen.asStatus(light = 38f, dark = 77f)
+
+/** This color at the lightness that suits the theme: [light], [dark], or [glassStatusTone] on glass. */
+@Composable
+@ReadOnlyComposable
+private fun Color.asStatus(light: Float, dark: Float): Color {
+    val isDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
+    return if (isGlass()) readableAt(glassStatusTone(isDark)) else withTone(if (isDark) dark else light)
+}

@@ -10,15 +10,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,9 +24,8 @@ import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.feature.auth.AuthScreen
 import com.markvoronin.immichswipe.feature.common.LoadingScreen
 import com.markvoronin.immichswipe.feature.home.HomeScreen
-import com.markvoronin.immichswipe.ui.theme.GlassSpike
+import com.markvoronin.immichswipe.ui.theme.AppPage
 import com.markvoronin.immichswipe.ui.theme.ImmichSwipeTheme
-import com.markvoronin.immichswipe.ui.theme.spikeBlurBehindDialogs
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -63,7 +58,7 @@ class MainActivity : ComponentActivity() {
         applyDefaultOrientation()
         smallestWidthDp = resources.configuration.smallestScreenWidthDp
         // A recreated activity gets its original intent again, which was already handled.
-        if (savedInstanceState == null && !GlassSpike.readFrom(intent)) pendingDeepLink = intent
+        if (savedInstanceState == null) pendingDeepLink = intent
 
         setContent {
             val appViewModel: AppViewModel = hiltViewModel()
@@ -98,10 +93,7 @@ class MainActivity : ComponentActivity() {
                 customStyle = state.customPaletteStyle,
                 appStyle = state.appStyle
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize().spikeBlurBehindDialogs(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
+                AppPage {
                     when {
                         state.isLoading -> {
                             LoadingScreen()
@@ -154,7 +146,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (GlassSpike.readFrom(intent)) return
         setIntent(intent)
         pendingDeepLink = intent
     }

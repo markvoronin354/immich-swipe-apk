@@ -16,7 +16,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +43,6 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CalendarViewWeek
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -117,6 +115,7 @@ import com.markvoronin.immichswipe.feature.settings.components.SettingsSection
 import com.markvoronin.immichswipe.feature.settings.components.SettingsToggleItem
 import com.markvoronin.immichswipe.feature.settings.components.ThemeModeButton
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
+import com.markvoronin.immichswipe.ui.theme.pageBackground
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -284,7 +283,7 @@ fun SettingsScreen(
                 Column(
                     modifier = modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
+                        .pageBackground()
                         .verticalFadingEdges(settingsScrollState, length = 32.dp)
                         .padding(horizontal = 16.dp)
                         .verticalScroll(settingsScrollState)
@@ -347,10 +346,7 @@ fun SettingsScreen(
                     AppStyle.entries.forEachIndexed { index, style ->
                         ThemeModeButton(
                             text = stringResource(style.labelRes),
-                            icon = when (style) {
-                                AppStyle.STANDARD -> Icons.Default.CropSquare
-                                AppStyle.NEUMORPHIC -> Icons.Default.Layers
-                            },
+                            icon = null, // The names are too long to share a third of the row with an icon.
                             selected = uiState.appStyle == style,
                             onClick = { viewModel.setAppStyle(style) },
                             modifier = Modifier.weight(1f),

@@ -83,7 +83,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import coil3.BitmapImage
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -111,9 +110,7 @@ import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotatio
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
 import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
 import com.markvoronin.immichswipe.ui.theme.FloatingSurfaces
-import com.markvoronin.immichswipe.ui.theme.GlassSpike
 import com.markvoronin.immichswipe.ui.theme.LocalFloatingSurfaces
-import com.markvoronin.immichswipe.ui.theme.SpikeFrost
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
@@ -747,12 +744,7 @@ fun SwipeCard(
             val photoAspectRatio = asset.exifInfo?.displayAspectRatio?.let { if (config.rotationAngle % 180 != 0) 1f / it else it }
             // As loaded: the metadata can be missing, or from before an edit.
             var photoSize by remember(asset.id) { mutableStateOf(Size.Unspecified) }
-            var spikePhoto by remember(asset.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
             PhotoWindow(controlsHidden) {
-                if (GlassSpike.photo) {
-                    val corner = with(density) { photoCorner().toPx() }
-                    SpikeFrost(LocalFloatingSurfaces.current, spikePhoto, config.rotationAngle, corner, cardColor)
-                }
                 // Everything inside is recorded live so the metadata panel can refract it.
                 Box(
                     modifier = Modifier
@@ -877,7 +869,6 @@ fun SwipeCard(
                             onSuccess = {
                                 isFullSizeLoaded = true
                                 photoSize = it.painter.intrinsicSize
-                                spikePhoto = (it.result.image as? BitmapImage)?.bitmap
                             },
                             // Fall back to the preview rather than an error view when the original fails.
                             onError = { if (config.isFullSize) actions.onToggleFullSize() },

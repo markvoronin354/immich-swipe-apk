@@ -151,14 +151,14 @@ class SettingsViewModelTest {
     fun `setters save through the session repository`() {
         val vm = createViewModel()
         vm.setThemeMode(AppTheme.LIGHT)
-        vm.setAppStyle(AppStyle.STANDARD)
+        vm.setAppStyle(AppStyle.GLASS)
         vm.setFullscreenButtonPosition(IconPosition.BOTTOM_LEFT)
         vm.setShowMuteButton(true)
         vm.setActionButtonSize(130)
         vm.resetTutorials()
 
         coVerify { sessionRepository.saveThemeMode(AppTheme.LIGHT) }
-        coVerify { sessionRepository.saveAppStyle(AppStyle.STANDARD) }
+        coVerify { sessionRepository.saveAppStyle(AppStyle.GLASS) }
         coVerify { sessionRepository.saveFullscreenButtonPosition(IconPosition.BOTTOM_LEFT) }
         coVerify { sessionRepository.saveShowMuteButton(true) }
         coVerify { sessionRepository.saveActionButtonSize(130) }
