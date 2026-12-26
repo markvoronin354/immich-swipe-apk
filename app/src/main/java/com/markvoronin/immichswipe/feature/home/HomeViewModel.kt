@@ -314,16 +314,37 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Refreshes when the album list is empty and no load is running, e.g. after an earlier failure. */
-    fun refreshAlbumsIfEmpty() {
-        if (_uiState.value.albums.isEmpty() && loadJob?.isActive != true) refreshAlbums()
+    /**
+     * For coming back to the home screen. Loads the albums if there are none, e.g. after an earlier failure,
+     * and never on top of a running load. When photos or albums were changed in the meantime, the counts are
+     * brought up to date without showing a refresh.
+     */
+    fun refreshAlbumsOnReturn() {
+        if (_uiState.value.albums.isEmpty()) {
+            if (loadJob?.isActive != true) refreshAlbums()
+        } else if (changeCount() != loadedChangeCount) {
+            launchLoad {
+                try {
+                    _uiState.value.user?.let { loadAlbumsAndCounts(it.id) }
+                } catch (e: Exception) {
+                    e.rethrowIfCancelled()
+                    AppLogger.w("Home", "Could not update the counts: ${e.message}")
+                }
+            }
+        }
     }
+
+    /** What [changeCount] was when the albums and counts now on screen were requested. */
+    private var loadedChangeCount = 0
+
+    private fun changeCount() = assetRepository.changeCount + albumRepository.changeCount
 
     /**
      * Loads the albums and the virtual album counts. [onRawLoaded] is applied with the raw albums, before
      * the slower count refinement.
      */
     private suspend fun loadAlbumsAndCounts(userId: String, onRawLoaded: (HomeUiState) -> HomeUiState = { it }) {
+        val changeCount = changeCount()
         // Read the setting itself: the state may not have its first value yet.
         val includeArchived = sessionRepository.includeArchived.first()
 
@@ -354,6 +375,7 @@ class HomeViewModel @Inject constructor(
 
             val refined = albumRepository.refineAlbumCounts(rawAlbums, userId, includeArchived)
             _uiState.update { it.copy(albums = refined.albums) }
+            loadedChangeCount = changeCount
             recordNothingToSort(refined.nothingToSort, userId)
         }
     }

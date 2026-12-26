@@ -14,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import retrofit2.HttpException
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Albums counting only the user's own photos. [nothingToSort] tells per album id whether every photo in it is someone
@@ -31,6 +32,11 @@ class AlbumRepository(
 ) {
     private val api: ImmichApi
         get() = customApi ?: sessionManager.api ?: error("No active API session")
+
+    private val changes = AtomicInteger()
+
+    /** Goes up with every change that can move the counts on the home screen, so it knows when to reload. */
+    val changeCount: Int get() = changes.get()
 
     suspend fun getAlbumsRaw(): List<Album> {
         return api.getAlbums()
@@ -95,14 +101,16 @@ class AlbumRepository(
                 albumName = albumName,
                 assetIds = assetIds
             ))
-        }.onFailure { AppLogger.e("AlbumRepository", "Error creating album $albumName", it) }
+        }.also { changes.incrementAndGet() }
+            .onFailure { AppLogger.e("AlbumRepository", "Error creating album $albumName", it) }
 
     /** Deletes an album, for everyone it is shared with. Its photos stay in the library. */
     suspend fun deleteAlbum(albumId: String): Result<Unit> =
         runCatchingCancellable {
             val response = api.deleteAlbum(albumId)
             if (!response.isSuccessful) throw HttpException(response)
-        }.onFailure { AppLogger.e("AlbumRepository", "Error deleting album $albumId", it) }
+        }.also { changes.incrementAndGet() }
+            .onFailure { AppLogger.e("AlbumRepository", "Error deleting album $albumId", it) }
 
     suspend fun addAssetToAlbum(albumId: String, assetId: String): Result<Unit> =
         addAssetsToAlbum(albumId, listOf(assetId))
@@ -111,11 +119,13 @@ class AlbumRepository(
         runCatchingCancellable {
             val response = api.addAssetsToAlbum(albumId, AddAssetsToAlbumRequest(ids = assetIds))
             if (!response.isSuccessful) throw HttpException(response)
-        }.onFailure { AppLogger.e("AlbumRepository", "Error adding assets to album $albumId", it) }
+        }.also { changes.incrementAndGet() }
+            .onFailure { AppLogger.e("AlbumRepository", "Error adding assets to album $albumId", it) }
 
     suspend fun removeAssetsFromAlbum(albumId: String, assetIds: List<String>): Result<Unit> =
         runCatchingCancellable {
             val response = api.removeAssetsFromAlbum(albumId, AddAssetsToAlbumRequest(ids = assetIds))
             if (!response.isSuccessful) throw HttpException(response)
-        }.onFailure { AppLogger.e("AlbumRepository", "Error removing assets from album $albumId", it) }
+        }.also { changes.incrementAndGet() }
+            .onFailure { AppLogger.e("AlbumRepository", "Error removing assets from album $albumId", it) }
 }
