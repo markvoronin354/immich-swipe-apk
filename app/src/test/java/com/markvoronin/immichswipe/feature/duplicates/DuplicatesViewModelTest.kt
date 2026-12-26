@@ -618,7 +618,7 @@ class DuplicatesViewModelTest {
 
         coVerify { api.deleteAssets(match { it.ids.toSet() == setOf("small", "medium") && !it.force }) }
         coVerify { swipeDecisionRepository.removeDecisions(match { it.toSet() == setOf("small", "medium") }, "u1") }
-        coVerify { swipeDecisionRepository.markAsSynced(listOf("large"), "u1") }
+        coVerify { swipeDecisionRepository.markAsSynced(listOf("large"), "u1", "KEEP") }
         coVerify {
             swipeDecisionRepository.saveSyncHistory(
                 userId = "u1", deletedCount = 2, bytesSaved = 300L,
@@ -662,7 +662,7 @@ class DuplicatesViewModelTest {
         vm.syncDeletions()
 
         coVerify { api.deleteAssets(match { it.ids == listOf("small") }) }
-        coVerify(exactly = 0) { swipeDecisionRepository.markAsSynced(match { "album-keep" in it }, any()) }
+        coVerify(exactly = 0) { swipeDecisionRepository.markAsSynced(match { "album-keep" in it }, any(), any()) }
         coVerify(exactly = 0) { swipeDecisionRepository.removeDecisions(match { "album-photo" in it }, any()) }
     }
 
@@ -674,7 +674,7 @@ class DuplicatesViewModelTest {
         vm.syncDeletions()
 
         coVerify(exactly = 0) { api.deleteAssets(any<DeleteAssetsRequest>()) }
-        coVerify { swipeDecisionRepository.markAsSynced(listOf("large"), "u1") }
+        coVerify { swipeDecisionRepository.markAsSynced(listOf("large"), "u1", "KEEP") }
         coVerify(exactly = 0) { swipeDecisionRepository.saveSyncHistory(any(), any(), any(), any(), any(), any()) }
     }
 

@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -1455,6 +1456,78 @@ class SwipeViewModelTest {
         assertFalse(state.isSyncing)
         assertFalse(state.showSummary)
     }
+
+    @Test
+    fun `what is changed while a sync runs is kept`() {
+        val vm = openAlbum()
+        vm.onSwipe(SwipeDecision.DELETE)
+        vm.onSwipe(SwipeDecision.KEEP)
+        val sync = CompletableDeferred<ApplyResult>()
+        coEvery { applyUseCase(any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers { sync.await() }
+        vm.applyChanges()
+
+        // The summary can be closed during a sync, to go on sorting.
+        vm.toggleSummary(false)
+        vm.undo()
+        vm.onSwipe(SwipeDecision.DELETE)
+        vm.onSwipe(SwipeDecision.ARCHIVE)
+        vm.toggleFavoriteFor("a4")
+        sync.complete(applyResult(toDelete = listOf("a1"), deletedAssets = listOf(a1)))
+
+        val state = vm.await { !it.isSyncing }
+        assertEquals(mapOf("a2" to SwipeDecision.DELETE, "a3" to SwipeDecision.ARCHIVE), state.decisions)
+        assertEquals("they can still be undone", listOf("a2", "a3"), state.history)
+        assertEquals(mapOf("a4" to true), state.localFavorites)
+    }
+
+    @Test
+    fun `a sync waits for the swipes that are still being saved`() {
+        val vm = openAlbum()
+        val saved = CompletableDeferred<Unit>()
+        coEvery { swipeDecisionRepository.saveDecision(any(), any(), any(), any(), any()) } coAnswers { saved.await() }
+        vm.onSwipe(SwipeDecision.ARCHIVE)
+        stubApply(applyResult())
+
+        vm.applyChanges()
+        coVerify(exactly = 0) { applyUseCase(any(), any(), any(), any(), any(), any(), any(), any()) }
+
+        saved.complete(Unit)
+        coVerify(exactly = 1) { applyUseCase(any(), any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a second sync doesn't start while one is running`() {
+        val vm = openAlbum()
+        vm.onSwipe(SwipeDecision.DELETE)
+        val sync = CompletableDeferred<ApplyResult>()
+        coEvery { applyUseCase(any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers { sync.await() }
+
+        vm.applyChanges()
+        vm.applyChanges()
+
+        coVerify(exactly = 1) { applyUseCase(any(), any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `swipes and undos during a sort of the album are kept`() {
+        val batches = MutableStateFlow(AssetBatch(assets = assets, total = assets.size))
+        every { assetRepository.getAssetsByAlbum("album", any(), any(), any(), any()) } returns batches
+        val vm = openAlbum()
+        vm.onSwipe(SwipeDecision.DELETE)
+        vm.sortDispatcher = StandardTestDispatcher(dispatcher.scheduler)
+        batches.value = AssetBatch(assets = assets + asset("a5"), total = 5)
+
+        vm.undo()
+        vm.moveTo("a2")
+        vm.onSwipe(SwipeDecision.KEEP)
+        dispatcher.scheduler.runCurrent()
+
+        val state = vm.await { it.assets.size == 5 }
+        assertEquals(mapOf("a2" to SwipeDecision.KEEP), state.decisions)
+        assertEquals(listOf("a2"), state.history)
+    }
+
+    private fun SwipeViewModel.moveTo(id: String) = onMoveToAsset(uiState.value.assets.indexOfFirst { it.id == id })
 
     @Test
     fun `a clean apply shows the success animation for two seconds`() {

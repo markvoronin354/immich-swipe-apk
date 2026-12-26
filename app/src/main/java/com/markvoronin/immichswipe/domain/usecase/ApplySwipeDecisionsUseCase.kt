@@ -108,8 +108,8 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
             it !in leaving && it !in failedIds &&
                 (allServerStepsOk || decisions[it] != SwipeDecision.KEEP)
         }
-        if (toMarkSynced.isNotEmpty()) {
-            swipeDecisionRepository.markAsSynced(toMarkSynced, userId)
+        toMarkSynced.groupBy { decisions.getValue(it) }.forEach { (decision, ids) ->
+            swipeDecisionRepository.markAsSynced(ids, userId, decision.name)
         }
 
         // 2b. Send pending rotations. Assets being deleted or locked are skipped: they leave the deck.

@@ -118,6 +118,11 @@ class ApplySwipeDecisionsUseCaseTest {
         assertEquals(1, env.apiCalls("updateAssets").size)
         // Deleted assets are removed locally; archived and kept ones are marked synced.
         assertEquals(setOf("arc", "keep"), env.syncedIds().toSet())
+        // Each with the decision that was sent, so one that was changed meanwhile stays pending.
+        assertEquals(
+            setOf(listOf("arc") to "ARCHIVE", listOf("keep") to "KEEP"),
+            env.daoCalls("markAsSynced").map { it.args[0] to it.args[2] }.toSet()
+        )
         val history = env.history()
         assertEquals(1, history.deletedCount)
         assertEquals(1, history.archivedCount)

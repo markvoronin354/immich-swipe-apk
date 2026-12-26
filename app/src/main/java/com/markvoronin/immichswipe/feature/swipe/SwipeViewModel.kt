@@ -480,6 +480,7 @@ class SwipeViewModel @Inject constructor(
         val assetSizes = overrideSizes ?: _uiState.value.assetSizes
         val history = overrideHistory ?: _uiState.value.history
         val order = _uiState.value.sortOrder
+        val before = _uiState.value
 
         sortingJob?.cancel()
         sortingJob = viewModelScope.launch {
@@ -497,6 +498,9 @@ class SwipeViewModel @Inject constructor(
             }
 
             _uiState.update { state ->
+                // Swipes and undos made while the sort ran come on top of what it started from.
+                val decisions = decisions.withChanges(from = before.decisions, to = state.decisions)
+                val history = if (state.history == before.history) history else state.history
                 val currentAssetId = state.assets.getOrNull(state.currentIndex)?.id
                 val shouldForceJump = jumpToFirstUnprocessed || pendingJumpToFirstUnprocessed || state.sortOrder != order
                 
@@ -534,6 +538,13 @@ class SwipeViewModel @Inject constructor(
             }
         }
     }
+
+    /** These decisions with what was added, changed or removed between [from] and [to]. */
+    private fun Map<String, SwipeDecision>.withChanges(
+        from: Map<String, SwipeDecision>,
+        to: Map<String, SwipeDecision>
+    ): Map<String, SwipeDecision> =
+        if (from == to) this else this - (from.keys - to.keys) + to.filter { (id, decision) -> from[id] != decision }
 
     private fun loadAssetDetail(assetId: String, index: Int) {
         viewModelScope.launch {
@@ -1111,10 +1122,17 @@ class SwipeViewModel @Inject constructor(
     }
 
     fun applyChanges() {
+        if (_uiState.value.isSyncing) return
+        _uiState.update { it.copy(isSyncing = true, isSummaryAnimating = it.showSummary && it.deletedCount > 0) }
         viewModelScope.launch {
-            val config = sessionRepository.sessionConfig.first() ?: return@launch
+            val config = sessionRepository.sessionConfig.first()
+            if (config == null) {
+                _uiState.update { it.copy(isSyncing = false, isSummaryAnimating = false) }
+                return@launch
+            }
+            // The sync looks up in the database which decisions are pending, so the last swipes have to be in there.
+            queueDecisionWrite {}?.await()
             val currentState = _uiState.value
-            _uiState.update { it.copy(isSyncing = true, isSummaryAnimating = it.showSummary && it.deletedCount > 0) }
             try {
                 val result = applySwipeDecisionsUseCase(
                     userId = config.userId,
@@ -1190,20 +1208,22 @@ class SwipeViewModel @Inject constructor(
                     }
                 }
 
-                val remainingDecisions = currentState.decisions.filterKeys { id -> id !in toRemoveFromWorkPile }
-                swipeFavorites.clear()
-                _uiState.update { it.copy(
-                    decisions = remainingDecisions,
-                    history = emptyList(),
-                    localFavorites = currentState.localFavorites.filterKeys { it in result.failedFavoriteIds }
-                ) }
+                // The summary can be closed during a sync to go on sorting. What was changed since is still pending.
+                _uiState.update { state ->
+                    state.copy(
+                        decisions = state.decisions.filterKeys { it !in toRemoveFromWorkPile },
+                        history = state.history.filter {
+                            it !in toRemoveFromWorkPile && state.decisions[it] != currentState.decisions[it]
+                        },
+                        localFavorites = state.localFavorites.filter { (id, isFavorite) ->
+                            id in result.failedFavoriteIds || currentState.localFavorites[id] != isFavorite
+                        }
+                    )
+                }
+                swipeFavorites.keys.retainAll(_uiState.value.history.toSet())
 
                 pendingJumpToFirstUnprocessed = true
-                refreshSortedWorkPile(
-                    jumpToFirstUnprocessed = true,
-                    overrideDecisions = remainingDecisions,
-                    overrideHistory = emptyList()
-                )
+                refreshSortedWorkPile(jumpToFirstUnprocessed = true)
 
                 isFetchingAssetsFlow.first { !it }
                 val deleteFailed = ApplySwipeDecisionsUseCase.SyncStep.DELETE in result.failedSteps
