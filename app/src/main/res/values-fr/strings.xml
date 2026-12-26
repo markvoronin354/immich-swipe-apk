@@ -132,6 +132,16 @@
     <string name="settings_style_standard">Standard</string>
     <string name="settings_style_neumorphic">Neumorphique</string>
     <string name="settings_style_glass">Verre</string>
+    <string name="settings_background_label">Arrière-plan</string>
+    <string name="settings_background_desc">Ce que l\'on voit à travers le verre.</string>
+    <string name="settings_background_glow">Lueur</string>
+    <string name="settings_background_aurora">Aurore</string>
+    <string name="settings_background_dunes">Dunes</string>
+    <string name="settings_background_bokeh">Bokeh</string>
+    <string name="settings_background_snow">Neige</string>
+    <string name="settings_background_photo">Photo</string>
+    <string name="settings_background_choose_photo">Choisir une photo</string>
+    <string name="settings_background_photo_error">Impossible d\'utiliser cette photo.</string>
     <string name="settings_palette_label">Palette de couleurs</string>
     <string name="settings_palette_desc">Choisissez la couleur d\'accent de l\'app. Fond d\'écran suit les couleurs de votre système.</string>
     <string name="settings_palette_ocean">Océan</string>

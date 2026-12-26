@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.AppStyle
+import com.markvoronin.immichswipe.core.GlassBackground
 import com.markvoronin.immichswipe.core.PaletteStyle
 
 private val DarkColorScheme = darkColorScheme(
@@ -96,6 +97,8 @@ fun ImmichSwipeTheme(
     customSeed: Int = AppPalette.DEFAULT_CUSTOM_SEED,
     customStyle: PaletteStyle = PaletteStyle.BALANCED,
     appStyle: AppStyle = AppStyle.STANDARD,
+    glassBackground: GlassBackground = GlassBackground.GLOW,
+    glassPhoto: GlassPhoto? = null,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -108,11 +111,12 @@ fun ImmichSwipeTheme(
             else -> palette.colorScheme(false, customSeed, customStyle) to palette.colorScheme(true, customSeed, customStyle)
         }
     }
-    val (lightScheme, darkScheme) = remember(lightPalette, darkPalette, appStyle) {
+    val shownPhoto = glassPhoto.takeIf { glassBackground == GlassBackground.PHOTO }
+    val (lightScheme, darkScheme) = remember(lightPalette, darkPalette, appStyle, shownPhoto) {
         when (appStyle) {
             AppStyle.STANDARD -> lightPalette to darkPalette
             AppStyle.NEUMORPHIC -> lightPalette.neumorphic(dark = false) to darkPalette.neumorphic(dark = true)
-            AppStyle.GLASS -> lightPalette.glass(dark = false) to darkPalette.glass(dark = true)
+            AppStyle.GLASS -> lightPalette.glass(dark = false, shownPhoto?.light?.page) to darkPalette.glass(dark = true, shownPhoto?.dark?.page)
         }
     }
     val darkFraction by animateFloatAsState(
@@ -141,6 +145,12 @@ fun ImmichSwipeTheme(
     } else {
         null
     }
+    val pagePhoto = if (glassColors != null && glassPhoto != null) PagePhoto(glassPhoto, darkFraction, glassColors.page) else null
+    val shownColors = if (glassColors != null && shownPhoto != null) {
+        glassColors.copy(page = shownPhoto.light.page.zip(shownPhoto.dark.page) { light, dark -> lerp(light, dark, darkFraction) })
+    } else {
+        glassColors
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -156,7 +166,9 @@ fun ImmichSwipeTheme(
     ) {
         CompositionLocalProvider(
             LocalReliefColors provides reliefColors,
-            LocalGlassColors provides glassColors,
+            LocalGlassColors provides shownColors,
+            LocalGlassBackground provides glassBackground,
+            LocalPagePhoto provides pagePhoto,
             content = content
         )
     }

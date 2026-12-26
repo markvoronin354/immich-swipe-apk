@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
-import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.gestures.GestureCancellationException
 import androidx.compose.foundation.gestures.PressGestureScope
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -98,9 +97,7 @@ import com.markvoronin.immichswipe.feature.swipe.utils.fullResolutionRequest
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
 import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
-import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
-import com.markvoronin.immichswipe.ui.theme.LocalPageBackdrop
-import com.markvoronin.immichswipe.ui.theme.drawStretched
+import com.markvoronin.immichswipe.ui.theme.photoCardColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -260,10 +257,7 @@ fun FullscreenViewer(
     // covers it.
     var hideSystemBars by remember { mutableStateOf(false) }
     var mediaOrigin by remember { mutableStateOf<Offset?>(null) }
-    val cardColor = CardDefaults.cardColors().containerColor
-    // A glass card has the photo's own colors.
-    val cardImage = LocalPageBackdrop.current?.image
-    val cardFace = LocalGlassColors.current?.face?.get(1) ?: Color.Transparent
+    val cardColor = photoCardColor()
     val cardCorner = cardPhotoCorner()
     LaunchedEffect(Unit) {
         presence.animateTo(1f, motionScheme.defaultSpatialSpec())
@@ -710,13 +704,7 @@ fun FullscreenViewer(
                     }
                     .drawBehind {
                         val darkness = presence.value.coerceIn(0f, 1f)
-                        if (cardImage == null || darkness == 1f) {
-                            drawRect(lerp(cardColor, Color.Black, darkness), alpha = fadeAlpha)
-                        } else {
-                            drawStretched(cardImage, alpha = fadeAlpha)
-                            drawRect(cardFace, alpha = fadeAlpha)
-                            drawRect(Color.Black, alpha = darkness * fadeAlpha)
-                        }
+                        drawRect(lerp(cardColor, Color.Black, darkness), alpha = fadeAlpha)
                     },
                 contentAlignment = Alignment.Center
             ) {

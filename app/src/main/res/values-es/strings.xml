@@ -131,6 +131,16 @@
     <string name="settings_style_standard">Estándar</string>
     <string name="settings_style_neumorphic">Neumórfico</string>
     <string name="settings_style_glass">Cristal</string>
+    <string name="settings_background_label">Fondo</string>
+    <string name="settings_background_desc">Lo que se ve a través del cristal.</string>
+    <string name="settings_background_glow">Brillo</string>
+    <string name="settings_background_aurora">Aurora</string>
+    <string name="settings_background_dunes">Dunas</string>
+    <string name="settings_background_bokeh">Bokeh</string>
+    <string name="settings_background_snow">Nieve</string>
+    <string name="settings_background_photo">Foto</string>
+    <string name="settings_background_choose_photo">Elegir una foto</string>
+    <string name="settings_background_photo_error">No se pudo usar esta foto.</string>
     <string name="settings_palette_label">Paleta de colores</string>
     <string name="settings_palette_desc">Elige el color de acento de la app. Fondo de pantalla sigue los colores de tu sistema.</string>
     <string name="settings_palette_ocean">Océano</string>

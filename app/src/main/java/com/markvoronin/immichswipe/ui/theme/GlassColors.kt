@@ -56,9 +56,10 @@ private val LightHues = listOf(-0.8f, 0f, 0.8f)
 /**
  * The same palette on glass. Every surface color becomes the opaque color that a pane has over the page, which suits
  * the components that don't draw a pane themselves. Text and status colors are readable at both ends of a pane.
+ * With a [photoPage], the page has the colors of a photo instead of the palette's.
  */
-internal fun ColorScheme.glass(dark: Boolean): ColorScheme {
-    val colors = glassColors(this, dark)
+internal fun ColorScheme.glass(dark: Boolean, photoPage: List<Color>? = null): ColorScheme {
+    val colors = glassColors(this, dark, photoPage)
     val page = colors.page[1]
     val pane = colors.face[1].compositeOver(page)
     val raisedPane = colors.inner[1].compositeOver(pane)
@@ -97,14 +98,14 @@ internal fun ColorScheme.glass(dark: Boolean): ColorScheme {
     )
 }
 
-/** The glass for the palette [scheme], as it is before [glass]. */
-internal fun glassColors(scheme: ColorScheme, dark: Boolean): GlassColors {
+/** The glass for the palette [scheme], as it is before [glass], over a [photoPage] if there is one. */
+internal fun glassColors(scheme: ColorScheme, dark: Boolean, photoPage: List<Color>? = null): GlassColors {
     val tint = scheme.surfaceContainerHigh
     // The page takes more of the surfaces' hue than they have themselves, unless the palette is meant to be gray.
     val boost = 1f + (scheme.primary.chroma / VividChroma).coerceAtMost(1f)
     return if (dark) {
         GlassColors(
-            page = DarkPageTones.map { tint.pageColor(it, DarkPageChroma, boost) },
+            page = photoPage ?: DarkPageTones.map { tint.pageColor(it, DarkPageChroma, boost) },
             lights = LightHues.map { scheme.primary.light(tone = 42f, chroma = 42f, turn = it).copy(alpha = 0.32f) },
             face = whites(0.14f, 0.065f, 0.085f),
             inner = whites(0.16f, 0.07f),
@@ -115,7 +116,7 @@ internal fun glassColors(scheme: ColorScheme, dark: Boolean): GlassColors {
         )
     } else {
         GlassColors(
-            page = LightPageTones.map { tint.pageColor(it, LightPageChroma, boost) },
+            page = photoPage ?: LightPageTones.map { tint.pageColor(it, LightPageChroma, boost) },
             lights = LightHues.map { scheme.primary.light(tone = 82f, chroma = 34f, turn = it).copy(alpha = 0.4f) },
             face = whites(0.74f, 0.34f, 0.46f),
             inner = whites(0.95f, 0.45f),

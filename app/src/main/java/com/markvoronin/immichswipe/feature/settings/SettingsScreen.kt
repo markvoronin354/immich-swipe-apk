@@ -5,6 +5,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -100,6 +101,7 @@ import com.markvoronin.immichswipe.feature.home.components.UserAvatar
 import com.markvoronin.immichswipe.feature.settings.components.ActionButtonsScreen
 import com.markvoronin.immichswipe.feature.settings.components.ClearCacheDialog
 import com.markvoronin.immichswipe.feature.settings.components.CustomReminderDialog
+import com.markvoronin.immichswipe.feature.settings.components.GlassBackgroundSelector
 import com.markvoronin.immichswipe.feature.settings.components.DatabaseActionDialog
 import com.markvoronin.immichswipe.feature.settings.components.InteractionsScreen
 import com.markvoronin.immichswipe.feature.settings.components.SettingsToggleRow
@@ -184,6 +186,16 @@ fun SettingsScreen(
     }
 
 
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let { viewModel.setBackgroundPhoto(it) }
+    }
+    LaunchedEffect(uiState.hasBackgroundPhotoFailed) {
+        if (uiState.hasBackgroundPhotoFailed) {
+            Toast.makeText(context, resources.getString(R.string.settings_background_photo_error), Toast.LENGTH_LONG).show()
+            viewModel.clearBackgroundPhotoFailure()
+        }
+    }
 
     LaunchedEffect(uiState.databaseActionStatus) {
         uiState.databaseActionStatus?.let {
@@ -355,6 +367,18 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+
+            AnimatedVisibility(
+                visible = uiState.appStyle == AppStyle.GLASS,
+                enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.slowEffectsSpec()),
+                exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.slowEffectsSpec())
+            ) {
+                GlassBackgroundSelector(
+                    selected = uiState.glassBackground,
+                    onSelect = { viewModel.setGlassBackground(it) },
+                    onPickPhoto = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                )
             }
 
             SettingsItemGap()

@@ -117,17 +117,15 @@ import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
 import com.markvoronin.immichswipe.ui.theme.FloatingSurfaces
 import com.markvoronin.immichswipe.ui.theme.FrostEffect
 import com.markvoronin.immichswipe.ui.theme.LocalFloatingSurfaces
-import com.markvoronin.immichswipe.ui.theme.LocalPageBackdrop
-import com.markvoronin.immichswipe.ui.theme.drawStretched
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.photoCardColor
 import com.markvoronin.immichswipe.ui.theme.photoPane
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import com.markvoronin.immichswipe.ui.theme.reliefOf
-import com.markvoronin.immichswipe.ui.theme.rememberPhotoBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -213,20 +211,15 @@ fun SwipeCard(
     // How far (px) the open metadata panel is being pulled past fully open; it stretches taller and squashes narrower.
     val panelStretch = remember(asset.id) { Animatable(0f) }
     // The card's own colour is drawn first so transparent letterbox pixels don't smear into the glass.
-    val cardColor = CardDefaults.cardColors().containerColor
-    // Only set in the glass style, which shows blurred copies of it.
+    val cardColor = photoCardColor()
+    // Only set in the glass style, whose buttons show a blurred copy of it.
     var photo by remember(asset.id) { mutableStateOf<Bitmap?>(null) }
-    val photoBackdrop by rememberPhotoBackdrop(photo, config.rotationAngle)
     val glassBackdrop = rememberLayerBackdrop {
-        photoBackdrop?.let { drawStretched(it) } ?: drawRect(cardColor)
+        drawRect(cardColor)
         drawContent()
     }
     val isGlass = isGlass()
     val onPhotoLoaded: (SuccessResult) -> Unit = { if (isGlass) photo = (it.image as? BitmapImage)?.bitmap }
-    val pageBackdrop = LocalPageBackdrop.current
-    LaunchedEffect(photoBackdrop, isNext) {
-        if (!isNext) photoBackdrop?.let { pageBackdrop?.image = it }
-    }
     var isEnteringFromBelow by remember(asset.id) { mutableStateOf(offsetY.value != 0f) }
 
     // Albums containing this asset, fetched the first time its metadata panel is opened.
@@ -766,7 +759,7 @@ fun SwipeCard(
                 }
                 .then(
                     if (isGlass) {
-                        Modifier.photoPane(RoundedCornerShape(CardCorner), photoBackdrop, alpha = { animatedAlpha })
+                        Modifier.photoPane(RoundedCornerShape(CardCorner), alpha = { animatedAlpha })
                     } else {
                         Modifier.raised(RoundedCornerShape(CardCorner), alpha = { animatedAlpha })
                     }
@@ -780,10 +773,7 @@ fun SwipeCard(
             // As loaded: the metadata can be missing, or from before an edit.
             var photoSize by remember(asset.id) { mutableStateOf(Size.Unspecified) }
             PhotoWindow(controlsHidden) { surfaces ->
-                if (isGlass) {
-                    val still = photo.takeIf { asset.type != "VIDEO" }
-                    FrostEffect(surfaces, still, photoBackdrop, config.rotationAngle, corner = with(density) { photoCorner().toPx() })
-                }
+                if (isGlass) FrostEffect(surfaces, photo, cardColor, config.rotationAngle, corner = with(density) { photoCorner().toPx() })
                 // Everything inside is recorded live so the metadata panel can refract it.
                 Box(
                     modifier = Modifier
@@ -814,10 +804,7 @@ fun SwipeCard(
                                 .graphicsLayer { rotationZ = animatedRotation }
                                 .rotateLayout(config.rotationAngle)
                                 .photoCorners(photoSize),
-                            onSuccess = {
-                                photoSize = it.painter.intrinsicSize
-                                onPhotoLoaded(it.result)
-                            },
+                            onSuccess = { photoSize = it.painter.intrinsicSize },
                             error = {
                                 AssetErrorView(
                                     isOnCard = true,

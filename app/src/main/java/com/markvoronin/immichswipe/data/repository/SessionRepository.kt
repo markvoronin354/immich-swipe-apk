@@ -6,6 +6,7 @@ import com.markvoronin.immichswipe.core.AppPalette
 import com.markvoronin.immichswipe.core.AppStyle
 import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
+import com.markvoronin.immichswipe.core.GlassBackground
 import com.markvoronin.immichswipe.core.ButtonPositions
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
@@ -98,6 +99,10 @@ class SessionRepository @Inject constructor(
 
     val appStyle: Flow<AppStyle> = dataStore.getAppStyle().map {
         it?.let { try { AppStyle.valueOf(it) } catch (_: Exception) { null } } ?: AppStyle.STANDARD
+    }
+
+    val glassBackground: Flow<GlassBackground> = dataStore.getGlassBackground().map {
+        it?.let { try { GlassBackground.valueOf(it) } catch (_: Exception) { null } } ?: GlassBackground.GLOW
     }
 
 
@@ -270,6 +275,10 @@ class SessionRepository @Inject constructor(
 
     suspend fun saveAppStyle(style: AppStyle) {
         dataStore.saveAppStyle(style.name)
+    }
+
+    suspend fun saveGlassBackground(background: GlassBackground) {
+        dataStore.saveGlassBackground(background.name)
     }
 
 
