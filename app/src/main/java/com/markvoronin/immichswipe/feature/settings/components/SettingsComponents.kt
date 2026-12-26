@@ -277,7 +277,7 @@ fun SettingsSection(
     }
 }
 
-/** Cuts a group into tiles. A neumorphic group stays a single raised card. */
+/** Cuts a group into tiles. A neumorphic or glass group stays a single raised card. */
 @Composable
 fun SettingsItemGap(color: Color = MaterialTheme.colorScheme.background) {
     if (hasOwnSurfaces()) return
@@ -316,15 +316,15 @@ internal fun SettingsItemIcon(
         checked == null -> MaterialShapes.Cookie6Sided.toShape()
         else -> animatedCookieShape(checked, MaterialTheme.motionScheme.fastSpatialSpec())
     }
-    val neumorphic = hasOwnSurfaces()
+    val isRaised = hasOwnSurfaces()
     Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .matchParentSize()
                 // A relief keeps its place, for its light to keep coming from the same side.
-                .graphicsLayer { rotationZ = if (neumorphic) 0f else shapeRotation }
+                .graphicsLayer { rotationZ = if (isRaised) 0f else shapeRotation }
                 .then(
-                    if (neumorphic) {
+                    if (isRaised) {
                         Modifier.raised(shape, ReliefDepth.LOW, face = background.takeUnless { checked == false } ?: Color.Unspecified)
                     } else {
                         Modifier.background(background, shape)

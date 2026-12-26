@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.common.AppAlertDialog
-import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedOverContent
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
