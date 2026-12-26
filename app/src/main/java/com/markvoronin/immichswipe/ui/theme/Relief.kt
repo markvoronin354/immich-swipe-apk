@@ -51,10 +51,10 @@ enum class ReliefDepth(internal val offset: Dp, internal val blur: Dp) {
     LOW(1.5.dp, 4.dp),
 
     /** Buttons and chips. */
-    MEDIUM(3.dp, 7.dp),
+    MEDIUM(2.5.dp, 8.dp),
 
     /** Cards and bars. */
-    HIGH(5.dp, 11.dp)
+    HIGH(4.dp, 12.dp)
 }
 
 @Composable

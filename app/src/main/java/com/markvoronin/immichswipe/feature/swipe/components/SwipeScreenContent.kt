@@ -95,11 +95,11 @@ fun SwipeScreenContent(
                 )
                 val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
                 val chevronDescription = stringResource(R.string.settings_show_timeline_label)
-                // With the header's 2dp and the deck's 4dp, this 14dp row makes the gap above the card 20dp, like the gap below it.
+                // The header's 2dp and the deck's 4dp are the rest of the gap above the card.
                 Box(
                     modifier = Modifier
                         .width(96.dp)
-                        .height(14.dp)
+                        .height(deckVerticalGap() - 6.dp)
                         .clip(MaterialTheme.shapes.extraLarge)
                         .semantics { contentDescription = chevronDescription }
                         .clickable(role = Role.Button) { viewModel.toggleTimeline() },
@@ -176,7 +176,8 @@ fun SwipeScreenContent(
                         .navigationBarsPadding(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(Modifier.height(16.dp))
+                    // The deck's 4dp are the rest of the gap below the card.
+                    Spacer(Modifier.height(deckVerticalGap() - 4.dp))
 
                     Box(
                         modifier = Modifier

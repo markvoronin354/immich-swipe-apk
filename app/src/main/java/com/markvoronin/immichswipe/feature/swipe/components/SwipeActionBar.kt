@@ -259,6 +259,11 @@ private fun animatedTileShape(index: Int, count: Int): Shape {
 @ReadOnlyComposable
 internal fun deckHorizontalPadding(): Dp = if (isNeumorphic()) 14.dp else 8.dp
 
+/** Space above and below the card deck. Between neumorphic surfaces, some of the page has to stay clear of their relief. */
+@Composable
+@ReadOnlyComposable
+internal fun deckVerticalGap(): Dp = if (isNeumorphic()) 28.dp else 20.dp
+
 /**
  * Horizontal inset of the toolbar row; the header pill uses it too, so the two share one width. With the swipe buttons
  * it is the card deck's, so Delete and Keep sit flush with the card's edges.

@@ -60,9 +60,9 @@ internal fun ColorScheme.neumorphic(dark: Boolean): ColorScheme {
 internal fun reliefColors(base: Color, dark: Boolean) = if (dark) {
     ReliefColors(
         highlight = base.withTone(DarkBaseTone + 8f),
-        shadow = base.withTone(DarkBaseTone - 10f),
-        faceStart = base.withTone(DarkBaseTone + 3f),
-        faceEnd = base.withTone(DarkBaseTone - 2f)
+        shadow = base.withTone(DarkBaseTone - 6f),
+        faceStart = base.withTone(DarkBaseTone + 1f),
+        faceEnd = base.withTone(DarkBaseTone - 1f)
     )
 } else {
     ReliefColors(
