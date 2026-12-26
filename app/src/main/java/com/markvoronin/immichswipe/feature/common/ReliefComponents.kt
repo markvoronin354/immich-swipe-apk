@@ -349,8 +349,14 @@ internal fun ReliefProgressBar(progress: Float, color: Color, modifier: Modifier
     }
 }
 
-/** A small count in a sunken pill in the neumorphic style, and as is in the standard one. */
+/** A small count in a pill: sunken in the neumorphic style, a chip in the glass style, and as is in the standard one. */
 @Composable
-internal fun Modifier.countPill(): Modifier =
-    if (hasOwnSurfaces()) pressed(CircleShape, ReliefDepth.LOW).padding(horizontal = 10.dp, vertical = 3.dp) else this
+internal fun Modifier.countPill(): Modifier {
+    val pill = when {
+        isGlass() -> raised(CircleShape, ReliefDepth.LOW)
+        hasOwnSurfaces() -> pressed(CircleShape, ReliefDepth.LOW)
+        else -> return this
+    }
+    return pill.padding(horizontal = 10.dp, vertical = 3.dp)
+}
 

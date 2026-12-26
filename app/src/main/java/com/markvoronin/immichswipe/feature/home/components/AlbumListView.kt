@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
+import com.kyant.backdrop.backdrops.layerBackdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
@@ -89,6 +90,8 @@ import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.rememberFrostBackdrop
+import com.markvoronin.immichswipe.ui.theme.sectionTitleColor
 import com.markvoronin.immichswipe.ui.theme.unsyncedAmber
 import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
@@ -114,11 +117,16 @@ fun AlbumList(
     val isSwitching = isAlbumLayoutSwitching()
     var listCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
+    val showScrollToTop by remember { derivedStateOf { state.firstVisibleItemIndex >= 10 } }
+    val scrollToTopBackdrop = rememberFrostBackdrop()
+
     Box(modifier = modifier.fillMaxSize()) {
         ExpressivePullToRefresh(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (scrollToTopBackdrop != null && showScrollToTop) Modifier.layerBackdrop(scrollToTopBackdrop) else Modifier)
         ) {
             // Applied outside the list, so that the cards drawn behind it stretch along with it.
             val overscrollEffect = rememberOverscrollEffect()
@@ -200,11 +208,11 @@ fun AlbumList(
             }
         }
 
-        val showScrollToTop by remember { derivedStateOf { state.firstVisibleItemIndex >= 10 } }
         val scope = rememberCoroutineScope()
         ScrollToTopButton(
             visible = showScrollToTop,
             onClick = { scope.launch { state.animateScrollToItem(0) } },
+            backdrop = scrollToTopBackdrop,
             modifier = Modifier.align(Alignment.BottomCenter).aboveSharedCovers()
         )
 
@@ -353,7 +361,6 @@ fun AlbumItem(
                         )
                     }
                 } else {
-                    val (icon, brush, tint) = getVirtualCollectionStyle(album.id)
                     Box(Modifier.matchParentSize().raised(tileShape, ReliefDepth.LOW))
                     Box(
                         modifier = Modifier
@@ -366,17 +373,17 @@ fun AlbumItem(
                                 isOnScreen = isOnScreen
                             )
                             .fillMaxSize()
-                            .background(brush)
+                            .virtualCollectionBackground(album.id, isInGrid = false)
                     )
                     Box(
                         modifier = Modifier.sharedAlbumIcon(album.id, coverOrder, isOnScreen).fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = icon,
+                            imageVector = virtualCollectionIcon(album.id),
                             contentDescription = null,
                             modifier = Modifier.size(28.dp),
-                            tint = tint
+                            tint = Color.White
                         )
                     }
                 }
@@ -452,7 +459,7 @@ fun AlbumItem(
     }
 }
 
-/** In the neumorphic style, sets a photo into the row, with the edge of the well showing around it. */
+/** In the neumorphic and glass styles, sets a photo into the row, with the edge of the well showing around it. */
 @Composable
 private fun Modifier.coverWell(): Modifier =
     if (hasOwnSurfaces()) pressed(RoundedCornerShape(ListCoverCorner + 4.dp), ReliefDepth.LOW).padding(4.dp) else this
@@ -589,7 +596,7 @@ fun SectionHeader(
                 text = label,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = labelColor
+                color = sectionTitleColor(labelColor)
             )
         }
     }

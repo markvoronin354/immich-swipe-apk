@@ -64,6 +64,7 @@ import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.sectionTitleColor
 import com.markvoronin.immichswipe.ui.theme.tileGap
 import com.markvoronin.immichswipe.ui.theme.tileShape
 
@@ -266,7 +267,7 @@ private fun StatsSectionHeader(title: String, modifier: Modifier = Modifier) {
             text = title.uppercase(),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = sectionTitleColor()
         )
     }
 }

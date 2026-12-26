@@ -1,6 +1,9 @@
 package com.markvoronin.immichswipe.feature.home.components
 
+import android.graphics.ComposeShader
+import android.graphics.PorterDuff
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +33,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.LinearGradientShader
+import androidx.compose.ui.graphics.RadialGradientShader
+import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +58,7 @@ import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
@@ -145,29 +158,50 @@ fun ErrorView(
 }
 
 
+fun virtualCollectionIcon(albumId: String): ImageVector = when (albumId) {
+    Album.VIRTUAL_ALL_ID -> Icons.Default.AutoAwesomeMotion
+    Album.VIRTUAL_ORPHANS_ID -> Icons.Default.Extension
+    Album.VIRTUAL_DUPLICATES_ID -> Icons.Default.ContentCopy
+    else -> Icons.Default.PhotoLibrary
+}
+
+private fun virtualCollectionColors(albumId: String): List<Color> = when (albumId) {
+    Album.VIRTUAL_ALL_ID -> listOf(Color(0xFFf6d365), Color(0xFFfda085))
+    Album.VIRTUAL_ORPHANS_ID -> listOf(Color(0xFF84fab0), Color(0xFF8fd3f4))
+    Album.VIRTUAL_DUPLICATES_ID -> listOf(Color(0xFFff758c), Color(0xFFff7eb3))
+    else -> listOf(Color.Gray, Color.DarkGray)
+}
+
+/**
+ * The background of a special collection's tile. In the list on dark glass it is a light in the collection's colors that
+ * fades out towards the edges of the pane behind it; that turns solid on the way to the grid, where text is on it.
+ */
 @Composable
-fun getVirtualCollectionStyle(albumId: String): Triple<ImageVector, Brush, Color> {
-    return when (albumId) {
-        Album.VIRTUAL_ALL_ID -> Triple(
-            Icons.Default.AutoAwesomeMotion,
-            Brush.linearGradient(listOf(Color(0xFFf6d365), Color(0xFFfda085))),
-            Color.White
+internal fun Modifier.virtualCollectionBackground(albumId: String, isInGrid: Boolean): Modifier {
+    val solid = remember(albumId) { Brush.linearGradient(virtualCollectionColors(albumId)) }
+    val isDark = MaterialTheme.colorScheme.background.luminance() <= 0.5f
+    if (!isGlass() || !isDark) return background(solid)
+    val glow = remember(albumId) { GlowBrush(virtualCollectionColors(albumId)) }
+    val layout = LocalAlbumLayoutScope.current
+    return drawBehind {
+        val arrival = layout?.arrival?.coerceIn(0f, 1f) ?: 1f
+        val solidity = if (isInGrid) arrival else 1f - arrival
+        if (solidity < 1f) drawRect(glow)
+        if (solidity > 0f) drawRect(solid, alpha = solidity)
+    }
+}
+
+private class GlowBrush(private val colors: List<Color>) : ShaderBrush() {
+    override fun createShader(size: Size): Shader {
+        val center = Offset(size.width / 2, size.height / 2)
+        val light = LinearGradientShader(Offset.Zero, Offset(size.width, size.height), colors)
+        val fade = RadialGradientShader(
+            center = center,
+            radius = size.maxDimension * 0.62f,
+            colors = listOf(Color.Black.copy(alpha = 0.92f), Color.Black.copy(alpha = 0.8f), Color.Black.copy(alpha = 0.18f)),
+            colorStops = listOf(0f, 0.45f, 1f)
         )
-        Album.VIRTUAL_ORPHANS_ID -> Triple(
-            Icons.Default.Extension,
-            Brush.linearGradient(listOf(Color(0xFF84fab0), Color(0xFF8fd3f4))),
-            Color.White
-        )
-        Album.VIRTUAL_DUPLICATES_ID -> Triple(
-            Icons.Default.ContentCopy,
-            Brush.linearGradient(listOf(Color(0xFFff758c), Color(0xFFff7eb3))),
-            Color.White
-        )
-        else -> Triple(
-            Icons.Default.PhotoLibrary, 
-            Brush.linearGradient(listOf(Color.Gray, Color.DarkGray)), 
-            Color.White
-        )
+        return ComposeShader(light, fade, PorterDuff.Mode.DST_IN)
     }
 }
 

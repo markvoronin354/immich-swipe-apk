@@ -35,6 +35,7 @@ import com.markvoronin.immichswipe.core.ConnectionStatus
 import com.markvoronin.immichswipe.domain.model.User
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -112,7 +113,7 @@ fun SearchBarField(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .pressed(searchShape)
+            .then(if (isGlass()) Modifier.raised(searchShape) else Modifier.pressed(searchShape))
             .clip(searchShape)
             .height(52.dp),
         placeholder = { Text(stringResource(R.string.home_search_placeholder), fontSize = 13.sp) },

@@ -2,6 +2,7 @@ package com.markvoronin.immichswipe.ui.theme
 
 import android.graphics.Paint
 import android.os.Build
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
 
 /**
  * Whether this phone can blur what is behind the glass. Without it, a pane that would need blur is nearly solid. Turned
@@ -32,10 +38,14 @@ import androidx.compose.ui.unit.dp
 val LocalBlurSupported = compositionLocalOf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
 
 /** How much of the page's color is under a pane with sharp or busy content behind it, and under one with blurred content. */
-internal const val SolidBaseAlpha = 0.94f
+internal const val SolidBaseAlpha = 0.97f
 internal const val BlurredBaseAlpha = 0.84f
 
+/** The same under a pane that has blurred content right behind it and only an icon on it. */
+private const val FrostedBaseAlpha = 0.35f
+
 private val RimWidth = 1.dp
+private val FrostBlur = 16.dp
 
 /** The shadow below a pane: it reaches [blur] far, [offset] lower than the pane itself. */
 private class PaneShadow(val offset: Dp, val blur: Dp, val strength: Float)
@@ -148,4 +158,32 @@ internal fun Modifier.solidPane(shape: Shape, depth: ReliefDepth = ReliefDepth.H
         val pane = GlassPane(shape, size, layoutDirection, this, depth, palette)
         onDrawBehind { with(pane) { draw() } }
     }
+}
+
+/**
+ * What is recorded into the returned backdrop, for a [frostedPane] over it, or null if that wouldn't be blurred. Record
+ * it with `layerBackdrop`, and only while the pane is showing, as everything in it is drawn twice.
+ */
+@Composable
+internal fun rememberFrostBackdrop(): LayerBackdrop? {
+    if (!isGlass() || !LocalBlurSupported.current) return null
+    // The page isn't part of what is recorded.
+    val page = MaterialTheme.colorScheme.background
+    return rememberLayerBackdrop {
+        drawRect(page)
+        drawContent()
+    }
+}
+
+/** In the glass style, a pane that blurs the [backdrop] behind it, or is nearly solid without one. */
+@Composable
+internal fun Modifier.frostedPane(backdrop: Backdrop?, shape: Shape): Modifier {
+    val colors = LocalGlassColors.current ?: return this
+    if (backdrop == null) return solidPane(shape)
+    val palette = remember(colors) { GlassPalette(colors, base = colors.page[1].copy(alpha = FrostedBaseAlpha)) }
+    return drawBackdrop(backdrop, shape = { shape }, highlight = null, shadow = null, effects = { blur(FrostBlur.toPx()) })
+        .drawWithCache {
+            val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.HIGH, palette)
+            onDrawBehind { with(pane) { draw() } }
+        }
 }

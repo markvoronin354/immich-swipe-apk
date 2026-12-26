@@ -43,6 +43,12 @@ val CompletedGreen = Color(0xFF388E3C)
 @ReadOnlyComposable
 fun completedGreen(): Color = CompletedGreen.asStatus(light = 38f, dark = 77f)
 
+/** For the title of a section with an [accent] color. On glass only the dot before it has that, as light means state there. */
+@Composable
+@ReadOnlyComposable
+fun sectionTitleColor(accent: Color = MaterialTheme.colorScheme.primary): Color =
+    if (isGlass()) MaterialTheme.colorScheme.onSurface else accent
+
 /** The error color for something filled with it. The one for text is too pale on glass to look like a warning. */
 @Composable
 @ReadOnlyComposable
