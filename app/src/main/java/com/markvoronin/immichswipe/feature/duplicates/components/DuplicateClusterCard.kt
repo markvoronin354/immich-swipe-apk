@@ -79,6 +79,7 @@ import com.markvoronin.immichswipe.feature.swipe.components.connectedTileShape
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -367,7 +368,8 @@ private fun RowScope.ClusterDecisionButton(
                 .height(ClusterButtonHeight)
                 .semantics { toggleableState = ToggleableState(checked) },
             shape = CircleShape,
-            containerColor = face,
+            // Glass that isn't lit has no color of its own.
+            containerColor = if (isGlass() && !checked) Color.Unspecified else face,
             contentColor = contentColor,
             contentPadding = contentPadding,
             content = content

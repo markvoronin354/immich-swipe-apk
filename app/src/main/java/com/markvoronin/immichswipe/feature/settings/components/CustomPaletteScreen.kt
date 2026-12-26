@@ -70,12 +70,17 @@ import com.markvoronin.immichswipe.feature.swipe.components.CategorySegmentedRow
 import com.markvoronin.immichswipe.feature.swipe.components.SortOptionGroup
 import com.markvoronin.immichswipe.feature.swipe.components.SortPopupItem
 import com.markvoronin.immichswipe.ui.theme.GREY_CHROMA
+import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
 import com.markvoronin.immichswipe.ui.theme.LocalReliefColors
 import com.markvoronin.immichswipe.ui.theme.MIN_CHROMA
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.Tone
 import com.markvoronin.immichswipe.ui.theme.customColorScheme
+import com.markvoronin.immichswipe.ui.theme.glass
+import com.markvoronin.immichswipe.ui.theme.glassColors
+import com.markvoronin.immichswipe.ui.theme.glassPage
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.neumorphic
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
@@ -251,7 +256,7 @@ fun CustomPaletteScreen(
     }
 }
 
-/** Draws [content] in [scheme]. A neumorphic preview also gets a page of its own, for its reliefs to stand out of. */
+/** Draws [content] in [scheme]. A neumorphic or glass preview also gets a page of its own, for its surfaces to stand out of. */
 @Composable
 private fun PreviewPage(scheme: ColorScheme, dark: Boolean, content: @Composable ColumnScope.() -> Unit) {
     if (!hasOwnSurfaces()) {
@@ -260,15 +265,21 @@ private fun PreviewPage(scheme: ColorScheme, dark: Boolean, content: @Composable
         }
         return
     }
-    val neumorphic = remember(scheme, dark) { scheme.neumorphic(dark) }
-    val relief = remember(neumorphic) { reliefColors(neumorphic.background, dark) }
-    CompositionLocalProvider(LocalReliefColors provides relief, LocalContentColor provides neumorphic.onSurface) {
-        MaterialTheme(colorScheme = neumorphic) {
+    val isGlass = isGlass()
+    val styled = remember(scheme, dark, isGlass) { if (isGlass) scheme.glass(dark) else scheme.neumorphic(dark) }
+    val relief = remember(styled) { if (isGlass) null else reliefColors(styled.background, dark) }
+    val glass = remember(styled) { if (isGlass) glassColors(scheme, dark) else null }
+    CompositionLocalProvider(
+        LocalReliefColors provides relief,
+        LocalGlassColors provides glass,
+        LocalContentColor provides styled.onSurface
+    ) {
+        MaterialTheme(colorScheme = styled) {
             Column(
                 modifier = Modifier
                     .padding(12.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(neumorphic.background)
+                    .then(if (isGlass) Modifier.glassPage() else Modifier.background(styled.background))
                     .padding(16.dp),
                 content = content
             )

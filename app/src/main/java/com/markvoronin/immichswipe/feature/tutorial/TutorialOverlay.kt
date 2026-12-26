@@ -78,8 +78,11 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppOutlinedButton
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isGlass
+import com.markvoronin.immichswipe.ui.theme.paneContainerColor
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
+import com.markvoronin.immichswipe.ui.theme.solidPane
 import kotlin.math.roundToInt
 
 @Composable
@@ -299,15 +302,17 @@ fun TooltipCard(
     onSkip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(20.dp)
     Card(
-        modifier = modifier.animateContentSize(
+        modifier = modifier.solidPane(shape).animateContentSize(
             animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
         ),
-        shape = RoundedCornerShape(20.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = paneContainerColor(MaterialTheme.colorScheme.surface),
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isGlass()) 0.dp else 10.dp)
     ) {
         Column(
             modifier = Modifier
