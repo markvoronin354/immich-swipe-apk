@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.ui.theme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,13 +18,17 @@ import androidx.compose.ui.graphics.Color
 /** What everything else in a window lies on: the background color, or the page behind the glass in the glass style. */
 @Composable
 fun AppPage(content: @Composable () -> Unit) {
-    val backdrop = remember { DialogBackdrop() }
+    val dialogBackdrop = remember { DialogBackdrop() }
+    val pageBackdrop = remember { PageBackdrop() }
     Surface(
-        modifier = Modifier.fillMaxSize().blurredBehindDialogs(backdrop).glassPage(),
+        modifier = Modifier.fillMaxSize().blurredBehindDialogs(dialogBackdrop).glassPage(pageBackdrop),
         color = paneContainerColor(MaterialTheme.colorScheme.background),
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        CompositionLocalProvider(LocalDialogBackdrop provides backdrop, content = content)
+        Box(propagateMinConstraints = true) {
+            if (isGlass()) PageBackdropImages(pageBackdrop, Modifier.matchParentSize())
+            CompositionLocalProvider(LocalDialogBackdrop provides dialogBackdrop, LocalPageBackdrop provides pageBackdrop, content = content)
+        }
     }
 }
 
@@ -46,7 +51,7 @@ private class PageLight(val x: Float, val y: Float, val radius: Float)
 private val PageLights = listOf(PageLight(0.88f, 0.2f, 0.4f), PageLight(0f, 0.43f, 0.46f), PageLight(0.5f, 0.66f, 0.42f))
 
 @Composable
-private fun Modifier.glassPage(): Modifier {
+private fun Modifier.glassPage(backdrop: PageBackdrop): Modifier {
     val colors = LocalGlassColors.current ?: return this
     return drawWithCache {
         // Runs at 160 degrees: down, and a little to the right.
@@ -65,6 +70,7 @@ private fun Modifier.glassPage(): Modifier {
             )
         }
         onDrawBehind {
+            if (backdrop.isCovering) return@onDrawBehind
             drawRect(page)
             lights.forEach { drawRect(it) }
         }

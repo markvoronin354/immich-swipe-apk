@@ -67,6 +67,15 @@ internal val GlassErrorDark = Color(0xFFFF6D6D)
 fun Color.asText(): Color =
     if (isGlass()) readableAt(glassStatusTone(dark = MaterialTheme.colorScheme.background.luminance() <= 0.5f)) else this
 
+/** A fixed status color, made to stand out as an icon in the glass style, where it needs less contrast than text. */
+@Composable
+@ReadOnlyComposable
+fun Color.asIcon(): Color = when {
+    !isGlass() -> this
+    MaterialTheme.colorScheme.background.luminance() > 0.5f -> readableAt(tone.coerceAtMost(46f))
+    else -> readableAt(tone.coerceAtLeast(64f))
+}
+
 /** This color at the lightness that suits the theme: [light], [dark], or [glassStatusTone] on glass. */
 @Composable
 @ReadOnlyComposable

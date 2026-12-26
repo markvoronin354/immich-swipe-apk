@@ -63,6 +63,7 @@ import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialGreen
 import com.markvoronin.immichswipe.feature.swipe.utils.MaterialRed
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.asIcon
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -198,7 +199,7 @@ fun CountBadge(
             imageVector = icon,
             contentDescription = null,
             modifier = iconModifier.size(16.dp),
-            tint = color
+            tint = color.asIcon()
         )
         Spacer(Modifier.width(4.dp))
         RollingCount(count)

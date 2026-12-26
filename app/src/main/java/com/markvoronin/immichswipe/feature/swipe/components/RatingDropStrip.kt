@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.toSize
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedOverContent
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 
 private const val StarCount = 5
@@ -99,7 +100,7 @@ fun RatingDropStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = deckHorizontalPadding())
-                .raised(MaterialTheme.shapes.extraLarge),
+                .raisedOverContent(MaterialTheme.shapes.extraLarge),
             shape = MaterialTheme.shapes.extraLarge,
             color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {

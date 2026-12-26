@@ -49,9 +49,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -73,7 +77,9 @@ import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.raised
+import com.markvoronin.immichswipe.ui.theme.raisedOverContent
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import kotlin.math.abs
 
@@ -135,17 +141,24 @@ internal fun autoScrollDirection(pointer: Offset, bounds: Rect, edge: Float): Fl
     }
 }
 
-private fun Modifier.edgeFades(listState: LazyListState, color: Color, width: Dp) = drawWithContent {
-    drawContent()
+/** Fades the ends of a row that scrolls into [color], or to nothing if that is unspecified. */
+private fun Modifier.edgeFades(listState: LazyListState, color: Color, width: Dp): Modifier {
+    if (color.isSpecified) return drawWithContent { drawContent(); drawEdgeFades(listState, color, width, BlendMode.SrcOver) }
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent { drawContent(); drawEdgeFades(listState, Color.Black, width, BlendMode.DstOut) }
+}
+
+private fun DrawScope.drawEdgeFades(listState: LazyListState, color: Color, width: Dp, blendMode: BlendMode) {
     val w = width.toPx()
     if (listState.canScrollBackward) {
-        drawRect(Brush.horizontalGradient(listOf(color, Color.Transparent), startX = 0f, endX = w), size = Size(w, size.height))
+        drawRect(Brush.horizontalGradient(listOf(color, Color.Transparent), startX = 0f, endX = w), size = Size(w, size.height), blendMode = blendMode)
     }
     if (listState.canScrollForward) {
         drawRect(
             Brush.horizontalGradient(listOf(Color.Transparent, color), startX = size.width - w, endX = size.width),
             topLeft = Offset(size.width - w, 0f),
-            size = Size(w, size.height)
+            size = Size(w, size.height),
+            blendMode = blendMode
         )
     }
 }
@@ -236,11 +249,11 @@ fun AlbumDropStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = deckHorizontalPadding())
-                .raised(MaterialTheme.shapes.extraLarge),
+                .raisedOverContent(MaterialTheme.shapes.extraLarge),
             shape = MaterialTheme.shapes.extraLarge,
             color = reliefContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
-            val fadeColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            val fadeColor = if (isGlass()) Color.Unspecified else MaterialTheme.colorScheme.surfaceContainerHigh
             Row {
                 LazyRow(
                     state = listState,

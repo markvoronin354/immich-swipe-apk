@@ -88,8 +88,9 @@ import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.feature.common.PlayPauseIcon
 import com.markvoronin.immichswipe.feature.swipe.utils.formatMediaTime
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
+import com.markvoronin.immichswipe.ui.theme.MovingContentEffect
 import com.markvoronin.immichswipe.ui.theme.floating
-import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -107,16 +108,16 @@ internal fun Modifier.glassSurface(shape: Shape): Modifier = this
 @Suppress("UNUSED_PARAMETER")
 internal fun Modifier.glassSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp): Modifier = glassSurface(shape)
 
-/** The surface of a pill or badge over a photo: glass, or on a neumorphic card one like the rim around it. */
+/** The surface of a pill or badge over a photo: a dark scrim, or on a neumorphic or glass card one like the card's own. */
 @Composable
 internal fun Modifier.badgeSurface(backdrop: Backdrop, shape: Shape, lensHeight: Dp, isOnCard: Boolean): Modifier =
-    if (isOnCard && isNeumorphic()) floating(shape) else glassSurface(backdrop, shape, lensHeight)
+    if (isOnCard && hasOwnSurfaces()) floating(shape) else glassSurface(backdrop, shape, lensHeight)
 
 /** For the text and icons on a [badgeSurface]. */
 @Composable
 @ReadOnlyComposable
 internal fun badgeContentColor(isOnCard: Boolean): Color =
-    if (isOnCard && isNeumorphic()) MaterialTheme.colorScheme.onSurface else Color.White
+    if (isOnCard && hasOwnSurfaces()) MaterialTheme.colorScheme.onSurface else Color.White
 
 /** Pauses a playing video, or resumes it (restarting from the beginning if it has ended). */
 internal fun Player.togglePlayPause() {
@@ -195,6 +196,7 @@ fun SharedVideoPlayer(
 
         val isCorrectMediaBound = (assetId == null || currentMediaId == assetId)
         val videoAlpha = if (isVideoReady && isCorrectMediaBound) 1f else 0f
+        if (!isFullscreen && isPlayWhenReady && videoAlpha > 0f) MovingContentEffect()
 
         LaunchedEffect(player, isPaused, assetId) {
             AppLogger.d("VideoPlayer", "SharedVideoPlayer Effect: asset=$assetId, isPaused=$isPaused, isFullscreen=$isFullscreen")

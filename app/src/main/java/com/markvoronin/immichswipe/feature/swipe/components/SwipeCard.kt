@@ -1,6 +1,7 @@
 package com.markvoronin.immichswipe.feature.swipe.components
 
 
+import android.graphics.Bitmap
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -55,8 +56,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,8 +86,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import coil3.BitmapImage
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.size.Precision
@@ -110,12 +115,19 @@ import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotatio
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
 import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
 import com.markvoronin.immichswipe.ui.theme.FloatingSurfaces
+import com.markvoronin.immichswipe.ui.theme.FrostEffect
 import com.markvoronin.immichswipe.ui.theme.LocalFloatingSurfaces
+import com.markvoronin.immichswipe.ui.theme.LocalPageBackdrop
+import com.markvoronin.immichswipe.ui.theme.drawStretched
+import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
+import com.markvoronin.immichswipe.ui.theme.photoPane
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import com.markvoronin.immichswipe.ui.theme.reliefOf
+import com.markvoronin.immichswipe.ui.theme.rememberPhotoBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -130,7 +142,7 @@ private const val DropScale = 0.4f
 
 private val CardCorner = 28.dp
 
-/** The rim between a card's edge and its photo. Only neumorphic cards have one. */
+/** The rim between a card's edge and its photo. Only neumorphic cards have one; the photo covers a glass card's. */
 @Composable
 @ReadOnlyComposable
 internal fun cardFrameWidth(): Dp = if (isNeumorphic()) 4.dp else 0.dp
@@ -144,7 +156,7 @@ internal fun cardPhotoCorner(): Dp = CardCorner - cardFrameWidth()
  * fades out short of the rim, which leaves the card's own edge unbroken.
  */
 @Composable
-private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.() -> Unit) {
+private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.(FloatingSurfaces) -> Unit) {
     val reliefAlpha = animateFloatAsState(
         targetValue = if (controlsHidden) 0f else 1f,
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), // As the controls themselves.
@@ -162,9 +174,10 @@ private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.(
                 // The inner shadow is temporarily disabled; uncomment to restore it.
                 // .pressed(shape)
                 .clip(shape)
-                .reliefOf(surfaces),
-            content = content
-        )
+                .reliefOf(surfaces)
+        ) {
+            content(surfaces)
+        }
     }
 }
 
@@ -201,9 +214,18 @@ fun SwipeCard(
     val panelStretch = remember(asset.id) { Animatable(0f) }
     // The card's own colour is drawn first so transparent letterbox pixels don't smear into the glass.
     val cardColor = CardDefaults.cardColors().containerColor
+    // Only set in the glass style, which shows blurred copies of it.
+    var photo by remember(asset.id) { mutableStateOf<Bitmap?>(null) }
+    val photoBackdrop by rememberPhotoBackdrop(photo, config.rotationAngle)
     val glassBackdrop = rememberLayerBackdrop {
-        drawRect(cardColor)
+        photoBackdrop?.let { drawStretched(it) } ?: drawRect(cardColor)
         drawContent()
+    }
+    val isGlass = isGlass()
+    val onPhotoLoaded: (SuccessResult) -> Unit = { if (isGlass) photo = (it.image as? BitmapImage)?.bitmap }
+    val pageBackdrop = LocalPageBackdrop.current
+    LaunchedEffect(photoBackdrop, isNext) {
+        if (!isNext) photoBackdrop?.let { pageBackdrop?.image = it }
     }
     var isEnteringFromBelow by remember(asset.id) { mutableStateOf(offsetY.value != 0f) }
 
@@ -457,7 +479,14 @@ fun SwipeCard(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .deleteLight(
+                offset = { if (isNext) Offset.Zero else Offset(offsetX.value, offsetY.value) },
+                isDelete = { offset -> (if (offset < 0f) currentSwipeLeft else currentSwipeRight) == SwipeAction.DELETE }
+            )
+    ) {
         Card(
             modifier = Modifier
                 .fillMaxSize()
@@ -735,8 +764,14 @@ fun SwipeCard(
                         }
                     }
                 }
-                .raised(RoundedCornerShape(CardCorner), alpha = { animatedAlpha }),
-            elevation = CardDefaults.cardElevation(defaultElevation = if (isNeumorphic()) 0.dp else 8.dp),
+                .then(
+                    if (isGlass) {
+                        Modifier.photoPane(RoundedCornerShape(CardCorner), photoBackdrop, alpha = { animatedAlpha })
+                    } else {
+                        Modifier.raised(RoundedCornerShape(CardCorner), alpha = { animatedAlpha })
+                    }
+                ),
+            elevation = CardDefaults.cardElevation(defaultElevation = if (hasOwnSurfaces()) 0.dp else 8.dp),
             colors = CardDefaults.cardColors(containerColor = reliefContainerColor(cardColor)),
             shape = RoundedCornerShape(CardCorner)
         ) {
@@ -744,7 +779,11 @@ fun SwipeCard(
             val photoAspectRatio = asset.exifInfo?.displayAspectRatio?.let { if (config.rotationAngle % 180 != 0) 1f / it else it }
             // As loaded: the metadata can be missing, or from before an edit.
             var photoSize by remember(asset.id) { mutableStateOf(Size.Unspecified) }
-            PhotoWindow(controlsHidden) {
+            PhotoWindow(controlsHidden) { surfaces ->
+                if (isGlass) {
+                    val still = photo.takeIf { asset.type != "VIDEO" }
+                    FrostEffect(surfaces, still, photoBackdrop, config.rotationAngle, corner = with(density) { photoCorner().toPx() })
+                }
                 // Everything inside is recorded live so the metadata panel can refract it.
                 Box(
                     modifier = Modifier
@@ -775,7 +814,10 @@ fun SwipeCard(
                                 .graphicsLayer { rotationZ = animatedRotation }
                                 .rotateLayout(config.rotationAngle)
                                 .photoCorners(photoSize),
-                            onSuccess = { photoSize = it.painter.intrinsicSize },
+                            onSuccess = {
+                                photoSize = it.painter.intrinsicSize
+                                onPhotoLoaded(it.result)
+                            },
                             error = {
                                 AssetErrorView(
                                     isOnCard = true,
@@ -869,6 +911,7 @@ fun SwipeCard(
                             onSuccess = {
                                 isFullSizeLoaded = true
                                 photoSize = it.painter.intrinsicSize
+                                onPhotoLoaded(it.result)
                             },
                             // Fall back to the preview rather than an error view when the original fails.
                             onError = { if (config.isFullSize) actions.onToggleFullSize() },
@@ -1160,6 +1203,35 @@ fun SwipeCard(
     }
 }
 
+/**
+ * In the glass style, a red light at the edge a card is dragged towards to delete it. It gets brighter with the distance.
+ * [offset] is where the card is, and [isDelete] whether letting go on that side deletes.
+ */
+@Composable
+private fun Modifier.deleteLight(offset: () -> Offset, isDelete: (Float) -> Boolean): Modifier {
+    if (!isGlass()) return this
+    val color = SwipeAction.DELETE.indicatorColor()
+    val sidePadding = deckHorizontalPadding()
+    return drawWithContent {
+        drawContent()
+        val (x, y) = offset()
+        if (x != 0f && abs(x) >= abs(y) && isDelete(x)) {
+            val strength = (abs(x) / DeleteLightDistance).coerceAtMost(1f) * DeleteLightAlpha
+            val edge = if (x < 0f) -sidePadding.toPx() else size.width + sidePadding.toPx()
+            val center = Offset(edge, size.height * 0.45f)
+            val radius = size.width * 0.6f
+            val light = Brush.radialGradient(
+                0f to color.copy(alpha = strength),
+                0.5f to color.copy(alpha = strength * 0.36f),
+                1f to color.copy(alpha = 0f),
+                center = center,
+                radius = radius
+            )
+            drawCircle(light, radius, center)
+        }
+    }
+}
 
-
-
+// The drag, in pixels, after which letting go deletes.
+private const val DeleteLightDistance = 250f
+private const val DeleteLightAlpha = 0.5f

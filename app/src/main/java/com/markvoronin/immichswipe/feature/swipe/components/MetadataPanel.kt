@@ -86,6 +86,9 @@ import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppTextField
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.feature.swipe.utils.samsungModelName
+import com.markvoronin.immichswipe.ui.theme.LocalBlurSupported
+import com.markvoronin.immichswipe.ui.theme.frostedPane
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -160,31 +163,36 @@ fun MetadataPanel(
     }
 
     // Same corner radius as the swipe card so the panel sits exactly on top of it.
-    val panelShape = RoundedCornerShape(16.dp)
+    val panelShape = RoundedCornerShape(if (isGlass()) cardPhotoCorner() else 16.dp)
     // Glass is tinted with the theme's container colour; light theme gets dark text, dark theme light text.
     val isLightTheme = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val glassTint = MaterialTheme.colorScheme.surfaceContainer
     val glassContent = if (isLightTheme) Color.Black else Color.White
+    val panelSurface = if (isGlass()) {
+        Modifier.frostedPane(backdrop.takeIf { LocalBlurSupported.current }, panelShape, isReadable = true)
+    } else {
+        Modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { panelShape },
+            // The default rim highlight and drop shadow trace the edge and read as a seam against the card.
+            highlight = null,
+            shadow = null,
+            effects = {
+                colorControls(
+                    brightness = 0f,   // default 0f. Positive brightens, negative darkens.
+                    contrast = 1f,     // default 1f. Above 1 punchier, below 1 flatter.
+                    saturation = 1f  // default 1f. 1.5f is what vibrancy() does. 0f is greyscale.
+                )
+                blur(20.dp.toPx())
+            },
+            onDrawSurface = { drawRect(glassTint.copy(alpha = .5f)) }
+        )
+    }
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .nestedScroll(nestedScrollConnection)
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { panelShape },
-                // The default rim highlight and drop shadow trace the edge and read as a seam against the card.
-                highlight = null,
-                shadow = null,
-                effects = {
-                    colorControls(
-                        brightness = 0f,   // default 0f. Positive brightens, negative darkens.
-                        contrast = 1f,     // default 1f. Above 1 punchier, below 1 flatter.
-                        saturation = 1f  // default 1f. 1.5f is what vibrancy() does. 0f is greyscale.
-                    )
-                    blur(20.dp.toPx())
-                },
-                onDrawSurface = { drawRect(glassTint.copy(alpha = .5f)) }
-            ),
+            .then(panelSurface),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = glassContent),
         shape = panelShape
     ) {

@@ -98,6 +98,9 @@ import com.markvoronin.immichswipe.feature.swipe.utils.fullResolutionRequest
 import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
 import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
+import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
+import com.markvoronin.immichswipe.ui.theme.LocalPageBackdrop
+import com.markvoronin.immichswipe.ui.theme.drawStretched
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -258,6 +261,9 @@ fun FullscreenViewer(
     var hideSystemBars by remember { mutableStateOf(false) }
     var mediaOrigin by remember { mutableStateOf<Offset?>(null) }
     val cardColor = CardDefaults.cardColors().containerColor
+    // A glass card has the photo's own colors.
+    val cardImage = LocalPageBackdrop.current?.image
+    val cardFace = LocalGlassColors.current?.face?.get(1) ?: Color.Transparent
     val cardCorner = cardPhotoCorner()
     LaunchedEffect(Unit) {
         presence.animateTo(1f, motionScheme.defaultSpatialSpec())
@@ -702,7 +708,16 @@ fun FullscreenViewer(
                         shape = RoundedCornerShape(cardCorner)
                         clip = true
                     }
-                    .drawBehind { drawRect(lerp(cardColor, Color.Black, presence.value.coerceIn(0f, 1f)), alpha = fadeAlpha) },
+                    .drawBehind {
+                        val darkness = presence.value.coerceIn(0f, 1f)
+                        if (cardImage == null || darkness == 1f) {
+                            drawRect(lerp(cardColor, Color.Black, darkness), alpha = fadeAlpha)
+                        } else {
+                            drawStretched(cardImage, alpha = fadeAlpha)
+                            drawRect(cardFace, alpha = fadeAlpha)
+                            drawRect(Color.Black, alpha = darkness * fadeAlpha)
+                        }
+                    },
                 contentAlignment = Alignment.Center
             ) {
             val finalControlsVisible = controlsVisible && !isHoldingByPress && !wasHoldDetected

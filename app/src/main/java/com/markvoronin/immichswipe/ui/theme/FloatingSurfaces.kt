@@ -15,15 +15,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -44,7 +49,14 @@ import androidx.compose.ui.unit.toSize
 internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
     private val placed = mutableStateMapOf<Any, FloatingSurface>()
     private var page: LayoutCoordinates? = null
-    private var pageSize by mutableStateOf(IntSize.Zero)
+    var pageSize by mutableStateOf(IntSize.Zero)
+        private set
+
+    /** A small blurred copy of the page with its photo, which glass surfaces show. Null while there is none. */
+    var frost by mutableStateOf<ImageBitmap?>(null)
+
+    /** Whether the photo itself is missing from [frost], as a moving one is. Some of it then shows through instead. */
+    var isFrostPartial by mutableStateOf(false)
 
     val all: Collection<FloatingSurface> get() = placed.values
 
@@ -62,6 +74,9 @@ internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
         val position = placed[key]?.bounds?.topLeft ?: return null
         return Rect(-position, pageSize.toSize()).inflate(with(density) { rim.toPx() })
     }
+
+    /** Where the page starts, seen from the surface placed as [key], or null before that is known. */
+    fun pageOrigin(key: Any): Offset? = placed[key]?.bounds?.topLeft?.let { -it }
 
     fun remove(key: Any) {
         placed.remove(key)
@@ -83,6 +98,12 @@ internal val LocalFloatingSurfaces = compositionLocalOf<FloatingSurfaces?> { nul
 // Lets a little of the photo through, and still sets the content apart from the brightest and darkest ones.
 private const val GlassAlpha = 0.85f
 
+// How much a glass surface dims, or on light glass brightens, the blurred copy of the photo.
+private const val FrostTintAlpha = 0.2f
+
+// How much a glass surface hides of a video, which there is no such copy of.
+private const val VideoCoverAlpha = 0.75f
+
 // The distance over which an [EdgeFade] takes the relief from whole to gone.
 private val FadeLength = 12.dp
 
@@ -98,7 +119,7 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
             val alpha = surfaces.alpha.value.coerceIn(0f, 1f)
             reliefs.forEach { (surface, relief) ->
                 translate(surface.bounds.left, surface.bounds.top) {
-                    faded(surface.fade, relief) { with(relief) { drawHighlightAround(alpha) } }
+                    faded(surface.fade, relief.area, relief.size) { with(relief) { drawHighlightAround(alpha) } }
                 }
             }
         }
@@ -106,7 +127,7 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
 }
 
 /**
- * A neumorphic surface over a photo, and slightly see-through. It throws the same shadow on the photo as on the page beside
+ * A surface over a photo, in the neumorphic and glass styles. A glass one is [frosted]; a neumorphic one is slightly see-through. It throws the same shadow on the photo as on the page beside
  * it, but only the page catches light, which [reliefOf] paints there.
  *
  * With a [fade], it is a part of the card that rises out of it. Its relief gives way at those sides, and its face goes on
@@ -114,6 +135,7 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
  */
 @Composable
 internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Modifier {
+    LocalGlassColors.current?.let { return frosted(it, shape, fade) }
     val colors = LocalReliefColors.current ?: return this
     val palette = remember(colors) { ReliefPalette(colors) }
     val face = listOf(colors.faceStart, colors.faceEnd).map { it.copy(alpha = GlassAlpha) }
@@ -126,7 +148,7 @@ internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Mo
             val shading = Brush.linearGradient(face, start = lit.topLeft, end = lit.bottomRight)
             onDrawBehind {
                 with(relief) { drawFace(shading) }
-                faded(fade, relief) {
+                faded(fade, relief.area, relief.size) {
                     with(relief) {
                         drawShadowAround()
                         drawRim(GlassRim, 1.dp)
@@ -136,10 +158,52 @@ internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Mo
         }
 }
 
-/** Draws [content], a part of [relief], through a mask that takes it out towards the sides in [fade]. */
-private fun DrawScope.faded(fade: EdgeFade, relief: Relief, content: DrawScope.() -> Unit) {
+/** A glass surface over a photo. It shows a blurred copy of the card where the card itself is, so the two line up. */
+@Composable
+private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade): Modifier {
+    val palette = remember(colors) { GlassPalette(colors) }
+    val surfaces = LocalFloatingSurfaces.current
+    val key = remember { Any() }
+    return trackedBy(surfaces, key, shape, fade)
+        .drawWithCache {
+            val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
+            val frost = surfaces?.frost
+            val origin = surfaces?.pageOrigin(key)
+            val hasFrost = frost != null && origin != null
+            val tint = when {
+                !hasFrost -> colors.page[1].copy(alpha = VideoCoverAlpha)
+                surfaces.isFrostPartial -> Color.Transparent
+                colors.page[1].luminance() > 0.5f -> Color.White.copy(alpha = FrostTintAlpha)
+                else -> Color.Black.copy(alpha = FrostTintAlpha)
+            }
+            onDrawBehind {
+                clipPath(pane.path) {
+                    if (hasFrost) {
+                        translate(origin.x, origin.y) {
+                            drawImage(
+                                image = frost,
+                                dstSize = surfaces.pageSize,
+                                alpha = if (surfaces.isFrostPartial) VideoCoverAlpha else 1f,
+                                filterQuality = if (surfaces.isFrostPartial) FilterQuality.Low else FilterQuality.High
+                            )
+                        }
+                    }
+                    drawRect(tint)
+                }
+                with(pane) { drawFace() }
+                faded(fade, pane.area, size) {
+                    with(pane) {
+                        drawShadowAround()
+                        drawRim()
+                    }
+                }
+            }
+        }
+}
+
+/** Draws [content], which covers [area] around a surface of [size], through a mask that takes it out towards the sides in [fade]. */
+private fun DrawScope.faded(fade: EdgeFade, area: Rect, size: Size, content: DrawScope.() -> Unit) {
     if (fade == EdgeFade.None) return content()
-    val area = relief.area
     val length = FadeLength.toPx()
     val isLtr = layoutDirection == LayoutDirection.Ltr
     val left = (if (isLtr) fade.start else fade.end).toPx()
@@ -153,8 +217,8 @@ private fun DrawScope.faded(fade: EdgeFade, relief: Relief, content: DrawScope.(
     content()
     if (left > 0f) cut(Brush.horizontalGradient(mask, startX = left, endX = left + length))
     if (top > 0f) cut(Brush.verticalGradient(mask, startY = top, endY = top + length))
-    if (right > 0f) cut(Brush.horizontalGradient(mask, startX = relief.size.width - right, endX = relief.size.width - right - length))
-    if (bottom > 0f) cut(Brush.verticalGradient(mask, startY = relief.size.height - bottom, endY = relief.size.height - bottom - length))
+    if (right > 0f) cut(Brush.horizontalGradient(mask, startX = size.width - right, endX = size.width - right - length))
+    if (bottom > 0f) cut(Brush.verticalGradient(mask, startY = size.height - bottom, endY = size.height - bottom - length))
     drawIntoCanvas { it.restore() }
 }
 
