@@ -69,7 +69,7 @@ import coil3.request.crossfade
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.cache.VideoPreloader
 import com.markvoronin.immichswipe.domain.model.Asset
-import com.markvoronin.immichswipe.feature.common.MediaLoadingIndicator
+import com.markvoronin.immichswipe.feature.common.WavyLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.DuplicateDecision
 import com.markvoronin.immichswipe.feature.swipe.components.AssetInfoDialog
 import com.markvoronin.immichswipe.feature.swipe.components.ZoomableBox
@@ -616,12 +616,8 @@ fun FullScreenPreviewModal(
                             }
 
                             if (isImageLoading) {
-                                // The preview stays visible underneath, so keep this small and see-through, as in the swipe fullscreen.
-                                MediaLoadingIndicator(
-                                    modifier = Modifier.align(Alignment.Center),
-                                    size = 32.dp,
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                                )
+                                // The preview stays visible underneath, so a thin ring, as in the swipe fullscreen.
+                                WavyLoadingIndicator(modifier = Modifier.align(Alignment.Center), size = 40.dp, delayed = true)
                             }
                         }
                     }

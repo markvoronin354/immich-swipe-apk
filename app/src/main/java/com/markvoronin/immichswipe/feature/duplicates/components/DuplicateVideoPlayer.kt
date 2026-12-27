@@ -65,9 +65,9 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.cache.VideoCache
 import com.markvoronin.immichswipe.core.player.PlayerLoadControlFactory
 import com.markvoronin.immichswipe.domain.model.Asset
-import com.markvoronin.immichswipe.feature.common.MediaLoadingIndicator
 import com.markvoronin.immichswipe.feature.common.PlayPauseIcon
 import com.markvoronin.immichswipe.feature.common.VolumeIcon
+import com.markvoronin.immichswipe.feature.common.WavyLoadingIndicator
 import com.markvoronin.immichswipe.feature.common.bounce
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -246,7 +246,7 @@ fun DuplicateVideoPlayer(
                     .background(Color.Black.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
-                MediaLoadingIndicator()
+                WavyLoadingIndicator(size = 40.dp, delayed = true)
             }
         }
 
