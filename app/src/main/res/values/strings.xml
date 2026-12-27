@@ -179,7 +179,7 @@
     <string name="settings_interactions_dialog_title">Interactions</string>
     <string name="settings_interactions_reset_label">Reset to defaults</string>
     <string name="settings_interactions_reset_title">Reset Interactions?</string>
-    <string name="settings_interactions_reset_msg">The toolbar, tap gestures and flying photos will go back to their defaults.</string>
+    <string name="settings_interactions_reset_msg">The toolbar and tap gestures will go back to their defaults.</string>
     <string name="settings_interactions_reset_confirm">Reset</string>
     <string name="settings_toolbar_preview">Toolbar preview</string>
     <string name="settings_toolbar_reorder_hint">Long-press and drag to rearrange buttons</string>
@@ -447,8 +447,6 @@
     <string name="settings_clear_cache_confirm_msg">This will delete all temporary files and cached images. They will be re-downloaded from the server as needed. Do you want to proceed?</string>
     <string name="settings_tap_to_swipe_label">Tap to swipe</string>
     <string name="settings_tap_to_swipe_desc">Tap the left ⅓ of the card to swipe left, and the right ⅓ to swipe right. Middle ⅓ remains for controls.</string>
-    <string name="settings_flying_photos_label">Flying photos</string>
-    <string name="settings_flying_photos_desc">Swiped photos fly into the delete or keep count at the top.</string>
     <string name="settings_privacy_policy_label">Privacy Policy</string>
     <string name="settings_privacy_policy_desc">Read our privacy policy regarding data and permissions</string>
     <string name="settings_section_about">About &amp; Legal</string>
@@ -626,7 +624,7 @@
     <string name="whats_new_albums_title">Delete albums</string>
     <string name="whats_new_albums_text">Press and hold albums on the home screen to select them. The photos stay in Immich.</string>
     <string name="whats_new_swiping_title">Livelier swiping</string>
-    <string name="whats_new_swiping_text">Photos fly into the counts at the top, and every action feels different.</string>
+    <string name="whats_new_swiping_text">Photos tilt from where you grab them, and every action feels different.</string>
     <string name="whats_new_buttons_title">Buttons in your size</string>
     <string name="whats_new_buttons_text">Make the buttons on the card smaller or larger in the settings.</string>
     <string name="whats_new_fixes_title">Safer syncing</string>

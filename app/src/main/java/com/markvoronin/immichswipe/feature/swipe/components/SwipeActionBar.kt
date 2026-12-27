@@ -909,7 +909,6 @@ private fun Modifier.bulkDragSelect(
 internal fun SwipeActionBar(
     uiState: SwipeUiState,
     viewModel: SwipeViewModel,
-    counterFlights: CounterFlightState,
     showSortMenu: Boolean,
     onSortMenuToggle: (Boolean) -> Unit
 ) {
@@ -928,11 +927,7 @@ internal fun SwipeActionBar(
         if (canAct) haptic.performHapticFeedback(action.hapticType)
         perform()
     }
-    // For the buttons that do what a swipe does, so the photo flies to its count too.
-    fun swipe(action: SwipeAction) = act(action) {
-        counterFlights.onAction(viewModel.uiState.value, action)
-        viewModel.performSwipeAction(action)
-    }
+    fun swipe(action: SwipeAction) = act(action) { viewModel.performSwipeAction(action) }
     // Every favourite toggle lands in localFavorites, whoever made it (the toolbar, a double-tap on the card), and even
     // when auto-next has already moved on to the next asset; diffing it tells the heart when and which way to animate.
     var favoriteToggles by remember { mutableStateOf(FavoriteToggles(0, false)) }

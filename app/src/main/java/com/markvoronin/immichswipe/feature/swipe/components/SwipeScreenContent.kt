@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -68,7 +67,6 @@ fun SwipeScreenContent(
     modifier: Modifier = Modifier
 ) {
     val albumDrop = remember { AlbumDropState() }
-    val counterFlights = remember { CounterFlightState() }
     ProvideTutorialController(tutorialController) {
         Box(modifier = modifier.fillMaxSize()) {
             Column(
@@ -78,7 +76,6 @@ fun SwipeScreenContent(
                 Box(modifier = Modifier.tutorialTarget("swipe_header", tutorialController)) {
                     SwipeHeader(
                         uiState = uiState,
-                        counterFlights = counterFlights,
                         summaryTransition = summaryTransition,
                         onSummaryClick = {
                             summaryTransition.startFrom(summaryTransition.pill)
@@ -152,14 +149,12 @@ fun SwipeScreenContent(
                     viewModel = viewModel,
                     sharedPlayer = sharedPlayer,
                     albumDrop = albumDrop,
-                    counterFlights = counterFlights,
                     summaryTransition = summaryTransition,
                     onTopCardSwipeOffsetChanged = onTopCardSwipeOffsetChanged,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = deckHorizontalPadding(), vertical = 4.dp)
-                        .onPlaced { counterFlights.deck = it }
                         // The top card fills the deck, so inside its frame are the photo's bounds at rest.
                         .onGloballyPositioned {
                             albumDrop.deckOrigin = it.positionOnScreen()
@@ -187,7 +182,6 @@ fun SwipeScreenContent(
                         SwipeActionBar(
                             uiState = uiState,
                             viewModel = viewModel,
-                            counterFlights = counterFlights,
                             showSortMenu = showSortMenu,
                             onSortMenuToggle = onSortMenuToggle
                         )
@@ -216,8 +210,6 @@ fun SwipeScreenContent(
                     modifier = stripModifier
                 )
             }
-
-            CounterFlightOverlay(state = counterFlights, baseUrl = uiState.baseUrl)
         }
     }
 }

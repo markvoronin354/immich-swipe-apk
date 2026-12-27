@@ -43,7 +43,6 @@ internal fun SwipeCardDeck(
     viewModel: SwipeViewModel,
     sharedPlayer: ExoPlayer,
     albumDrop: AlbumDropState,
-    counterFlights: CounterFlightState,
     summaryTransition: SummaryTransition,
     modifier: Modifier = Modifier,
     onTopCardSwipeOffsetChanged: (Float) -> Unit = {}
@@ -158,12 +157,8 @@ internal fun SwipeCardDeck(
                             showAlbums = uiState.albumId != Album.VIRTUAL_ORPHANS_ID
                         ),
                         actions = SwipeCardActions(
-                            onSwipe = { action, cardCenter ->
-                                counterFlights.onAction(viewModel.uiState.value, action, cardCenter)
-                                viewModel.performSwipeAction(action)
-                            },
+                            onSwipe = { viewModel.performSwipeAction(it) },
                             onUndo = {
-                                counterFlights.onAction(viewModel.uiState.value, SwipeAction.UNDO)
                                 undoneAssetId = uiState.history.lastOrNull()
                                 heldNextIndex = nextUnprocessedIndex
                                 viewModel.undo()
@@ -214,13 +209,8 @@ internal fun SwipeCardDeck(
                             },
                             onAlbumDrop = {
                                 val target = albumDrop.hoveredId
-                                val dropPoint = albumDrop.pointerOnScreen?.let { it - albumDrop.deckOrigin }
                                 albumDrop.end()
                                 val state = viewModel.uiState.value
-                                fun keepDropped() {
-                                    counterFlights.onAction(state, SwipeAction.KEEP, dropPoint)
-                                    viewModel.performSwipeAction(SwipeAction.KEEP)
-                                }
                                 val album = state.albumsForAddToAlbum.firstOrNull { it.id == target }
                                 val rating = target?.toIntOrNull()
                                 when {
@@ -229,7 +219,7 @@ internal fun SwipeCardDeck(
                                             viewModel.rateCurrentAsset(rating) { success, stars, missingPermission ->
                                                 Toast.makeText(context, ratingResultMessage(success, stars, missingPermission), Toast.LENGTH_SHORT).show()
                                             }
-                                            keepDropped()
+                                            viewModel.performSwipeAction(SwipeAction.KEEP)
                                         }
                                         rating != null
                                     }
@@ -242,7 +232,7 @@ internal fun SwipeCardDeck(
                                         viewModel.addCurrentAssetToAlbum(album) { success, albumName, missingPermission ->
                                             Toast.makeText(context, albumResultMessage(success, albumName, missingPermission), Toast.LENGTH_SHORT).show()
                                         }
-                                        keepDropped()
+                                        viewModel.performSwipeAction(SwipeAction.KEEP)
                                         true
                                     }
                                 }
