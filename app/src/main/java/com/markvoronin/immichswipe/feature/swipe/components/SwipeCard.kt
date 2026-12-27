@@ -207,6 +207,8 @@ fun SwipeCard(
     val scope = rememberCoroutineScope()
     val motionScheme = MaterialTheme.motionScheme
     val offsetX = remember(asset.id) { Animatable(0f) }
+    // Where the card was let go of to fly off sideways, or null while it isn't.
+    var flungFrom by remember(asset.id) { mutableStateOf<Float?>(null) }
     // A card restored by undo starts below the screen and springs up into the stack.
     val offsetY = remember(asset.id) { Animatable(if (enterFromBelow && !isNext) 1500f else 0f) }
     // Bounded so the bouncy springs can't carry the metadata panel past fully open or fully closed.
@@ -483,6 +485,7 @@ fun SwipeCard(
             .fillMaxSize()
             .deleteLight(
                 offset = { if (isNext) Offset.Zero else Offset(offsetX.value, offsetY.value) },
+                flungFrom = { flungFrom },
                 isDelete = { offset -> (if (offset < 0f) currentSwipeLeft else currentSwipeRight) == SwipeAction.DELETE }
             )
     ) {
@@ -499,6 +502,7 @@ fun SwipeCard(
                     detectDragGestures(
                         onDragStart = { offset ->
                             dragDirection = 0
+                            flungFrom = null
                             startProgress = panelProgress.value
                             startTouchPos = offset
                             velocityTracker.resetTracking()
@@ -551,10 +555,12 @@ fun SwipeCard(
                                         offsetY.animateTo(-currentWindowHeight, tween(150))
                                         actions.onSwipe(currentSwipeUp, cardCenter())
                                     } else if (currentX > 250 || isFlickRight) {
-                                        offsetX.animateTo(1500f, tween(150))
+                                        flungFrom = currentX
+                                        offsetX.animateTo(FlingDistance, tween(150))
                                         actions.onSwipe(currentSwipeRight, cardCenter())
                                     } else if (currentX < -250 || isFlickLeft) {
-                                        offsetX.animateTo(-1500f, tween(150))
+                                        flungFrom = currentX
+                                        offsetX.animateTo(-FlingDistance, tween(150))
                                         actions.onSwipe(currentSwipeLeft, cardCenter())
                                     } else {
                                         launch { offsetY.animateTo(0f, motionScheme.fastSpatialSpec()) }
@@ -1197,11 +1203,12 @@ fun SwipeCard(
 }
 
 /**
- * In the glass style, a red light at the edge a card is dragged towards to delete it. It gets brighter with the distance.
- * [offset] is where the card is, and [isDelete] whether letting go on that side deletes.
+ * In the glass style, a red light at the edge a card is dragged towards to delete it. It gets brighter with the distance,
+ * and goes out while the card flies off: a card stays until the next one is ready, and the light would stay on with it.
+ * [offset] is where the card is, [flungFrom] where it was let go of, and [isDelete] whether letting go on that side deletes.
  */
 @Composable
-private fun Modifier.deleteLight(offset: () -> Offset, isDelete: (Float) -> Boolean): Modifier {
+private fun Modifier.deleteLight(offset: () -> Offset, flungFrom: () -> Float?, isDelete: (Float) -> Boolean): Modifier {
     if (!isGlass()) return this
     val color = SwipeAction.DELETE.indicatorColor()
     val sidePadding = deckHorizontalPadding()
@@ -1209,7 +1216,7 @@ private fun Modifier.deleteLight(offset: () -> Offset, isDelete: (Float) -> Bool
         drawContent()
         val (x, y) = offset()
         if (x != 0f && abs(x) >= abs(y) && isDelete(x)) {
-            val strength = (abs(x) / DeleteLightDistance).coerceAtMost(1f) * DeleteLightAlpha
+            val strength = deleteLightStrength(x, flungFrom()) * DeleteLightAlpha
             val edge = if (x < 0f) -sidePadding.toPx() else size.width + sidePadding.toPx()
             val center = Offset(edge, size.height * 0.45f)
             val radius = size.width * 0.6f
@@ -1224,6 +1231,18 @@ private fun Modifier.deleteLight(offset: () -> Offset, isDelete: (Float) -> Bool
         }
     }
 }
+
+/** From 0 to 1, for a card at [x] that is still held, or was [flungFrom] somewhere and is on its way to [FlingDistance]. */
+internal fun deleteLightStrength(x: Float, flungFrom: Float?): Float {
+    val strength = (abs(x) / DeleteLightDistance).coerceAtMost(1f)
+    if (flungFrom == null) return strength
+    val way = FlingDistance - abs(flungFrom)
+    if (way <= 0f) return 0f
+    return strength * (1f - ((abs(x) - abs(flungFrom)) / way).coerceIn(0f, 1f))
+}
+
+// How far a card flies off sideways, in pixels.
+internal const val FlingDistance = 1500f
 
 // The drag, in pixels, after which letting go deletes.
 private const val DeleteLightDistance = 250f
