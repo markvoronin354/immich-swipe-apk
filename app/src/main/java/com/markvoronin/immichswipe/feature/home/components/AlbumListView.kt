@@ -87,7 +87,6 @@ import com.markvoronin.immichswipe.ui.theme.CompletedGreen
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.completedGreen
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
-import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
 import com.markvoronin.immichswipe.ui.theme.rememberFrostBackdrop
@@ -348,7 +347,8 @@ fun AlbumItem(
                         modifier = Modifier
                             .coverWell()
                             .sharedAlbumCover(album.id, coverOrder, ListCoverCorner, otherCorner = GridCoverCorner, isOnScreen)
-                            .fillMaxSize(),
+                            .fillMaxSize()
+                            .coverScrim(isInGrid = false),
                         shape = tileShape,
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
@@ -361,7 +361,7 @@ fun AlbumItem(
                         )
                     }
                 } else {
-                    Box(Modifier.matchParentSize().raised(tileShape, ReliefDepth.LOW))
+                    Box(Modifier.matchParentSize().raised(tileShape, ReliefDepth.LOW, alpha = coverSurfaceAlpha()))
                     Box(
                         modifier = Modifier
                             .clip(tileShape)
@@ -373,6 +373,7 @@ fun AlbumItem(
                                 isOnScreen = isOnScreen
                             )
                             .fillMaxSize()
+                            .then(if (isVirtualCollection) Modifier else Modifier.coverScrim(isInGrid = false))
                             .virtualCollectionBackground(album.id, isInGrid = false)
                     )
                     Box(
@@ -461,8 +462,11 @@ fun AlbumItem(
 
 /** In the neumorphic and glass styles, sets a photo into the row, with the edge of the well showing around it. */
 @Composable
-private fun Modifier.coverWell(): Modifier =
-    if (hasOwnSurfaces()) pressed(RoundedCornerShape(ListCoverCorner + 4.dp), ReliefDepth.LOW).padding(4.dp) else this
+private fun Modifier.coverWell(): Modifier {
+    if (!hasOwnSurfaces()) return this
+    val shape = RoundedCornerShape(ListCoverCorner + 4.dp)
+    return raised(shape, ReliefDepth.LOW, alpha = coverSurfaceAlpha(), sunken = { 1f }).padding(4.dp)
+}
 
 private val SectionGap = 18.dp
 

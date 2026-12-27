@@ -7,8 +7,12 @@ import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,18 +22,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -56,17 +66,14 @@ import coil3.size.Size as CoilSize
 import com.markvoronin.immichswipe.feature.settings.components.FadingEdges
 import com.markvoronin.immichswipe.feature.settings.components.fadingEdges
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
+import kotlinx.coroutines.flow.collectLatest
 
 internal val GridCoverCorner = 16.dp
 internal val ListCoverCorner = 12.dp
 
-// How far the covers have to be before their badges start to show. A badge doesn't fly, so any earlier it would
-// visibly sit off its cover's corner.
-private const val BadgeArrival = 0.95f
-
 // A spring stops once it is within 0.01 of its target. Covers can fly far, where 1% is a visible jump, so the arrival is
-// animated on a larger scale.
-private const val ArrivalScale = 100f
+// animated on a larger scale. Much larger, and it would go on long after the covers look still.
+private const val ArrivalScale = 20f
 
 // The layers of one cover, from its order up to the next cover's.
 private const val IconLayer = 0.25f
@@ -83,10 +90,18 @@ class AlbumLayoutScope internal constructor(
     private val isGrid: Boolean,
     private val gridArrival: () -> Float,
     private val switching: () -> Boolean,
+    private val settling: () -> Float,
 ) {
     /** 1 once this layout is in place, 0 while the other one is. */
     internal val arrival: Float
         get() = if (isGrid) gridArrival() else 1f - gridArrival()
+
+    /**
+     * The alpha of what belongs to a cover but doesn't fly with it: 0 while covers fly, and up to 1 once they lie still.
+     * Covers overshoot a little, so any earlier the two would visibly come apart.
+     */
+    internal val settledAlpha: Float
+        get() = if (isSwitching) 0f else settling()
 
     /** False for the layout that is on its way out. */
     internal val isCurrent: Boolean
@@ -130,6 +145,10 @@ fun AlbumLayoutSwitcher(
                     sharedScope.isTransitionActive
             }
         }
+        val settling = remember { Animatable(1f) }
+                LaunchedEffect(switching, fadeSpec) {
+            snapshotFlow(switching).collectLatest { if (it) settling.snapTo(0f) else settling.animateTo(1f, fadeSpec) }
+        }
         layoutTransition.AnimatedContent(
             modifier = modifier
                 .clipToBounds()
@@ -148,7 +167,9 @@ fun AlbumLayoutSwitcher(
         ) { isGrid ->
             val visibilityScope = this
             val layoutScope = remember(sharedScope, visibilityScope, listState, gridState, gridArrival, switching) {
-                AlbumLayoutScope(sharedScope, visibilityScope, listState, gridState, isGrid, gridArrival, switching)
+                AlbumLayoutScope(sharedScope, visibilityScope, listState, gridState, isGrid, gridArrival, switching) {
+                    settling.value
+                }
             }
             CompositionLocalProvider(LocalAlbumLayoutScope provides layoutScope) { content(isGrid) }
         }
@@ -293,7 +314,7 @@ fun Modifier.sharedAlbumIcon(albumId: String, order: Int, isOnScreen: () -> Bool
 }
 
 /**
- * Everything the grid draws over a cover: the gradient, the name and the badges. The list has no such label, so it
+ * What the grid writes on a cover: the name and the badges. The list has no such label, so it
  * puts an empty one of the same size as its cover there. That gives the grid's label somewhere to fade out to.
  */
 @Composable
@@ -370,15 +391,48 @@ fun Modifier.aboveSharedCovers(): Modifier {
     }
 }
 
-/** For a badge on the edge of a list cover: above that cover, but only shown once it has nearly landed. */
+/** For a badge on the edge of a list cover: above that cover, but only shown once it has landed. */
 @Composable
 fun Modifier.sharedCoverBadge(order: Int): Modifier {
     val layout = LocalAlbumLayoutScope.current ?: return this
     return with(layout.sharedScope) {
         this@sharedCoverBadge
             .renderInSharedTransitionScopeOverlay(zIndexInOverlay = order + BadgeLayer)
-            .graphicsLayer { alpha = ((layout.arrival - BadgeArrival) / (1f - BadgeArrival)).coerceIn(0f, 1f) }
+            .graphicsLayer { alpha = layout.settledAlpha }
     }
+}
+
+/**
+ * Darkens the bottom of a cover for the grid's text on it, and fades in and out with the grid. It is part of the cover
+ * and not of the [sharedAlbumLabel], as the two can be a pixel apart in flight, which flashes along the cover's edge.
+ */
+@Composable
+internal fun Modifier.coverScrim(isInGrid: Boolean): Modifier {
+    val layout = LocalAlbumLayoutScope.current
+    return drawWithCache {
+        // Covers only the text area so the photo stays bright; tall enough for a two-line name.
+        val top = size.height * 0.4f
+        val scrim = Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.3f to Color.Black.copy(alpha = 0.5f),
+            1f to Color.Black.copy(alpha = 0.85f),
+            startY = top,
+            endY = size.height
+        )
+        onDrawWithContent {
+            drawContent()
+            val arrival = layout?.arrival ?: 1f
+            val alpha = (if (isInGrid) arrival else 1f - arrival).coerceIn(0f, 1f)
+            if (alpha > 0f) drawRect(scrim, Offset(0f, top), Size(size.width, size.height - top), alpha)
+        }
+    }
+}
+
+/** The alpha of a surface under a cover. It stays in place while the cover flies, so it only shows once that has landed. */
+@Composable
+internal fun coverSurfaceAlpha(): () -> Float {
+    val layout = LocalAlbumLayoutScope.current
+    return remember(layout) { { layout?.settledAlpha ?: 1f } }
 }
 
 /**
@@ -416,7 +470,11 @@ private fun rememberCoverConfig(
 @Composable
 private fun rememberCoverBoundsTransform(): BoundsTransform {
     val spec = MaterialTheme.motionScheme.slowSpatialSpec<Rect>()
-    return remember(spec) { BoundsTransform { _, _ -> spec } }
+    return remember(spec) {
+        // By default the spring would go on to a hundredth of a pixel, and what waits for the covers to lie still with it.
+        val visibleSpec = if (spec is SpringSpec) spring(spec.dampingRatio, spec.stiffness, Rect.VisibilityThreshold) else spec
+        BoundsTransform { _, _ -> visibleSpec }
+    }
 }
 
 /**
