@@ -961,8 +961,8 @@ fun SwipeCard(
                     ) {
                         AnimatedVisibility(
                             visible = !controlsHidden,
-                            enter = fadeIn(MaterialTheme.motionScheme.slowEffectsSpec()),
-                            exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()),
+                            enter = controlsFadeIn() + controlsSlideIn { pastEdge(it, atTop = true) },
+                            exit = controlsFadeOut() + controlsSlideOut { pastEdge(it, atTop = true) },
                             // First, so it measures the pill together with the shift past the corner buttons.
                             modifier = Modifier
                                 .onSizeChanged { sizePillHeight = it.height }
@@ -983,8 +983,8 @@ fun SwipeCard(
                     ) {
                         AnimatedVisibility(
                             visible = !controlsHidden,
-                            enter = fadeIn(MaterialTheme.motionScheme.slowEffectsSpec()),
-                            exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()),
+                            enter = controlsFadeIn() + controlsSlideIn { pastEdge(it, atTop = false) },
+                            exit = controlsFadeOut() + controlsSlideOut { pastEdge(it, atTop = false) },
                             modifier = Modifier.clearOfCornerButtons(bottomStartButtons, bottomEndButtons, fromTop = false)
                         ) {
                             LivePhotoPill(glassBackdrop, onClick = { isLivePhotoPlaying = !isLivePhotoPlaying }, isOnCard = true)

@@ -62,10 +62,12 @@ internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
     /** For the page, which the surfaces are positioned in. */
     val pageModifier = Modifier.onPlaced { page = it }.onSizeChanged { pageSize = it }
 
-    fun place(key: Any, shape: Shape, fade: EdgeFade, coordinates: LayoutCoordinates) {
+    fun place(key: Any, shape: Shape, fade: EdgeFade, slide: SurfaceSlide?, coordinates: LayoutCoordinates) {
         val page = page?.takeIf { it.isAttached } ?: return
-        val bounds = Rect(page.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize())
-        placed[key] = FloatingSurface(shape, bounds, fade)
+        val position = slide?.restingPosition(page, coordinates) ?: page.localPositionOf(coordinates, Offset.Zero)
+        val surface = FloatingSurface(shape, Rect(position, coordinates.size.toSize()), fade, slide)
+        // Everything drawn for a surface depends on it, so it's only touched for a change.
+        if (placed[key] != surface) placed[key] = surface
     }
 
     /** Where the whole card lies, seen from the surface placed as [key], or null before that is known. */
@@ -82,7 +84,36 @@ internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
     }
 }
 
-internal data class FloatingSurface(val shape: Shape, val bounds: Rect, val fade: EdgeFade)
+/** [bounds] is where the surface lies at rest. If it can [slide] away, it may be somewhere else right now. */
+internal data class FloatingSurface(val shape: Shape, val bounds: Rect, val fade: EdgeFade, val slide: SurfaceSlide? = null)
+
+/**
+ * For surfaces that slide away together. They are slow to draw, so they are drawn once, as they look at rest, and only
+ * moved while they slide. [restModifier] is for a container that stays, and [modifier] for the one in it that slides.
+ */
+@Stable
+internal class SurfaceSlide {
+    private var resting: LayoutCoordinates? = null
+    private var sliding: LayoutCoordinates? = null
+
+    /** How far the surfaces are from their place. */
+    var offset by mutableStateOf(Offset.Zero)
+        private set
+
+    val restModifier = Modifier.onPlaced { resting = it }
+    val modifier = Modifier.onPlaced { sliding = it }.onGloballyPositioned { coordinates ->
+        resting?.takeIf { it.isAttached }?.let { offset = it.localPositionOf(coordinates, Offset.Zero) }
+    }
+
+    fun restingPosition(page: LayoutCoordinates, surface: LayoutCoordinates): Offset? {
+        val resting = resting?.takeIf { it.isAttached } ?: return null
+        val sliding = sliding?.takeIf { it.isAttached } ?: return null
+        return page.localPositionOf(resting, sliding.localPositionOf(surface, Offset.Zero))
+    }
+}
+
+/** The slide that the surfaces inside take part in. */
+internal val LocalSurfaceSlide = compositionLocalOf<SurfaceSlide?> { null }
 
 /** How far in from each of its sides a surface's relief has faded out. It is whole along a side of zero. */
 @Immutable
@@ -112,13 +143,14 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
     return drawWithCache {
         val highlights = surfaces.all.map { surface ->
             val relief = Relief(surface.shape, surface.bounds.size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
-            surface.bounds.topLeft to kept(relief.area) {
+            surface to kept(relief.area) {
                 faded(surface.fade, relief.area, relief.size) { with(relief) { drawHighlightAround(1f) } }
             }
         }
         onDrawBehind {
             val alpha = surfaces.alpha.value.coerceIn(0f, 1f)
-            highlights.forEach { (position, highlight) ->
+            highlights.forEach { (surface, highlight) ->
+                val position = surface.bounds.topLeft + (surface.slide?.offset ?: Offset.Zero)
                 highlight.alpha = alpha
                 translate(position.x, position.y) { drawLayer(highlight) }
             }
@@ -229,6 +261,7 @@ private val GlassRim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.1f
 @Composable
 private fun Modifier.trackedBy(surfaces: FloatingSurfaces?, key: Any, shape: Shape, fade: EdgeFade): Modifier {
     if (surfaces == null) return this
+    val slide = LocalSurfaceSlide.current
     DisposableEffect(surfaces) { onDispose { surfaces.remove(key) } }
-    return onGloballyPositioned { surfaces.place(key, shape, fade, it) }
+    return onGloballyPositioned { surfaces.place(key, shape, fade, slide, it) }
 }

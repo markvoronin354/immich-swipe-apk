@@ -483,8 +483,8 @@ internal fun VideoControls(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(MaterialTheme.motionScheme.slowEffectsSpec()),
-        exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()),
+        enter = if (isFullscreen) controlsFadeIn() else controlsFadeIn() + controlsSlideIn { pastEdge(it, atTop = false) },
+        exit = if (isFullscreen) controlsFadeOut() else controlsFadeOut() + controlsSlideOut { pastEdge(it, atTop = false) },
         modifier = modifier.onSizeChanged { onIndicatorsHeightChange(it.height) }
     ) {
         Column(
