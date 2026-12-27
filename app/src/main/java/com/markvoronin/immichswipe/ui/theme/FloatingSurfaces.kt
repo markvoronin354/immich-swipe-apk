@@ -158,7 +158,10 @@ internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Mo
         }
 }
 
-/** A glass surface over a photo. It shows a blurred copy of the card where the card itself is, so the two line up. */
+/**
+ * A glass surface over a photo. It shows a blurred copy of the card where the card itself is, so the two line up. With a
+ * [fade], its rim runs into the card's own, in the same light.
+ */
 @Composable
 private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade): Modifier {
     val palette = remember(colors) { GlassPalette(colors) }
@@ -170,6 +173,7 @@ private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade):
             val frost = surfaces?.frost
             val origin = surfaces?.pageOrigin(key)
             val hasFrost = frost != null && origin != null
+            val card = if (fade != EdgeFade.None) surfaces?.cardAround(key, this) else null
             val cover = colors.page[1].copy(alpha = VideoCoverAlpha)
             drawBehind(fade, pane.area) {
                 clipPath(pane.path) {
@@ -182,12 +186,8 @@ private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade):
                     }
                 }
                 with(pane) { drawFace() }
-                faded(fade, pane.area, pane.size) {
-                    with(pane) {
-                        drawShadowAround()
-                        drawRim()
-                    }
-                }
+                faded(fade, pane.area, pane.size) { with(pane) { drawShadowAround() } }
+                with(pane) { drawRim(whole = card) }
             }
         }
 }

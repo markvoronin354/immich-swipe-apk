@@ -62,16 +62,33 @@ internal fun FrostEffect(surfaces: FloatingSurfaces, photo: Bitmap?, cardColor: 
     }
 }
 
-/** In the glass style, a card for a photo: a pane like any other, but on the page's own color, which hides the next card. */
+/**
+ * In the glass style, a card for a photo: a pane like any other, but on the page's own color, which hides the next card.
+ * Its rim is a [photoPaneRim], drawn separately.
+ */
 @Composable
 internal fun Modifier.photoPane(shape: Shape, alpha: () -> Float): Modifier {
     val colors = LocalGlassColors.current ?: return this
-    val palette = remember(colors) { GlassPalette(colors) }
+    val palette = remember(colors) { GlassPalette(colors, hasRim = false) }
     return frostSpot().drawWithCache {
         val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.HIGH, palette)
         onDrawBehind {
             drawOutline(shape.createOutline(size, layoutDirection, this), colors.page[1])
             with(pane) { draw(alpha = alpha()) }
+        }
+    }
+}
+
+/** The light on the edge of a [photoPane], over the content, so that neither a photo nor a button at the edge breaks it. */
+@Composable
+internal fun Modifier.photoPaneRim(shape: Shape, alpha: () -> Float): Modifier {
+    val colors = LocalGlassColors.current ?: return this
+    val palette = remember(colors) { GlassPalette(colors) }
+    return drawWithCache {
+        val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.HIGH, palette)
+        onDrawWithContent {
+            drawContent()
+            with(pane) { drawRim(alpha().coerceIn(0f, 1f)) }
         }
     }
 }

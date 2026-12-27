@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
@@ -69,13 +71,15 @@ private val ReliefDepth.shadow: PaneShadow
 
 /**
  * Everything a pane is painted with. With a [face] color it isn't glass but a lit surface, glowing in that color.
- * With a [base] color, it hides more of what is behind it. If it [isTinted], the glass itself is colored.
+ * With a [base] color, it hides more of what is behind it. If it [isTinted], the glass itself is colored. Without
+ * [hasRim], the light on its edge is left for the caller to draw.
  */
 internal class GlassPalette(
     val colors: GlassColors,
     val face: Color = Color.Unspecified,
     val base: Color = Color.Unspecified,
-    val isTinted: Boolean = false
+    val isTinted: Boolean = false,
+    val hasRim: Boolean = true
 ) {
     val isLit = face != Color.Unspecified
     val shadow: Paint = tintPaint(colors.shadow)
@@ -124,7 +128,7 @@ internal class GlassPane(
         if (palette.base != Color.Unspecified) drawOutline(outline, palette.base, alpha = alpha)
         drawOutline(outline, fill, alpha = alpha)
         val rimAlpha = when {
-            palette.isLit -> 0f
+            palette.isLit || !palette.hasRim -> 0f
             palette.isTinted -> 0.5f // On a color, light stands out more.
             depth == ReliefDepth.LOW -> 0.7f
             else -> 1f
@@ -143,8 +147,17 @@ internal class GlassPane(
 
     fun DrawScope.drawFace() = drawOutline(outline, fill)
 
-    fun DrawScope.drawRim(alpha: Float = 1f) {
+    /** For a pane that is part of a larger one, the light runs across that one, which lies at [whole] seen from this one. */
+    fun DrawScope.drawRim(alpha: Float = 1f, whole: Rect? = null) {
         val width = RimWidth.toPx()
+        if (whole != null) {
+            // The brush starts where the canvas does, so the canvas moves to the larger pane and the outline back.
+            val outlineInWhole = Path().apply { addPath(outlinePath, -whole.topLeft) }
+            translate(whole.left, whole.top) {
+                clipPath(outlineInWhole) { drawPath(outlineInWhole, rimBrush(colors, whole.size), alpha, Stroke(width * 2)) }
+            }
+            return
+        }
         val radius = (outline as? Outline.Rounded)?.let { cornerRadius() }
         if (radius != null) {
             val inset = Offset(width / 2, width / 2)
