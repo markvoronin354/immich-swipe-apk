@@ -90,10 +90,16 @@ internal fun MovingContentEffect() {
 @Composable
 internal fun Modifier.dialogPane(shape: Shape): Modifier {
     if (!isGlass()) return this
+    return solidPane(shape, isBlurred = blurAndDimBehindDialog())
+}
+
+/** [blurBehindDialog] for a dialog without a transition of its own, which also dims the page less once it is blurred. */
+@Composable
+internal fun blurAndDimBehindDialog(): Boolean {
     val isBlurred = blurBehindDialog()
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     if (isBlurred) SideEffect { window?.setDimAmount(BlurredDim) }
-    return solidPane(shape, isBlurred = isBlurred)
+    return isBlurred
 }
 
 /** Blurs the page behind a glass dialog while [isOpen]. Returns whether it is, or was until the dialog started to close. */

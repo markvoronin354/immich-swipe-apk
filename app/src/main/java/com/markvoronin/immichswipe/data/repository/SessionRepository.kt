@@ -24,6 +24,7 @@ import com.markvoronin.immichswipe.core.SwipeSettings
 import com.markvoronin.immichswipe.core.ToolbarButton
 import com.markvoronin.immichswipe.core.net.CustomHeaders
 import com.markvoronin.immichswipe.core.util.combine7
+import com.markvoronin.immichswipe.core.WHATS_NEW_RELEASE
 import com.markvoronin.immichswipe.data.datastore.SessionDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -218,6 +219,9 @@ class SessionRepository @Inject constructor(
         }
     }
     val backupWarningShown: Flow<Boolean> = dataStore.isBackupWarningShown()
+
+    /** Whether the app was updated to a release with news that was not shown yet. */
+    val hasUnseenNews: Flow<Boolean> = dataStore.getWhatsNewSeen().map { it != WHATS_NEW_RELEASE }
     val syncLocalDeletion: Flow<Boolean> = dataStore.isSyncLocalDeletion()
     val trashLocalDeletion: Flow<Boolean> = dataStore.isTrashLocalDeletion()
     val tapToSwipeEnabled: Flow<Boolean> = dataStore.isTapToSwipeEnabled()
@@ -377,6 +381,7 @@ class SessionRepository @Inject constructor(
         dataStore.setNothingToSortAlbum("$userId:$albumId", nothingToSort)
     }
     suspend fun saveBackupWarningShown(shown: Boolean) { dataStore.saveBackupWarningShown(shown) }
+    suspend fun markNewsSeen() { dataStore.saveWhatsNewSeen(WHATS_NEW_RELEASE) }
     suspend fun saveSyncLocalDeletion(sync: Boolean) { dataStore.saveSyncLocalDeletion(sync) }
     suspend fun saveTapToSwipeEnabled(enabled: Boolean) { dataStore.saveTapToSwipeEnabled(enabled) }
     suspend fun saveDoubleTapEnabled(enabled: Boolean) { dataStore.saveDoubleTapEnabled(enabled) }

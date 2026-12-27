@@ -239,6 +239,7 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(showBackupWarning = !shown) }
             }
         }
+        showUnseenNews()
     }
 
     /**
@@ -517,6 +518,23 @@ class HomeViewModel @Inject constructor(
             }
             state.copy(collapsedCategories = newCollapsed)
         }
+    }
+
+    /** After an update, once there is a page to show it over. */
+    private fun showUnseenNews() = viewModelScope.launch {
+        if (!sessionRepository.hasUnseenNews.first()) return@launch
+        _uiState.first { it.albums.isNotEmpty() || it.error != null }
+        _uiState.update { it.copy(showWhatsNew = true, withPastNews = false) }
+    }
+
+    /** From the profile popup, which it replaces. */
+    fun openWhatsNew() {
+        _uiState.update { it.copy(showWhatsNew = true, withPastNews = true, showProfilePopup = false) }
+    }
+
+    fun closeWhatsNew() {
+        _uiState.update { it.copy(showWhatsNew = false) }
+        viewModelScope.launch { sessionRepository.markNewsSeen() }
     }
 
     fun dismissBackupWarning() {

@@ -346,9 +346,10 @@ fun StatCard(
     }
 }
 
+/** An [icon] on a cookie shape, which grows and turns into place as [progress] goes from 0 to 1. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CookieBadge(icon: ImageVector, color: Color, contentColor: Color, progress: () -> Float) {
+internal fun CookieBadge(icon: ImageVector, color: Color, contentColor: Color, progress: () -> Float) {
     val shape = MaterialShapes.Cookie9Sided.toShape()
     val hasRelief = hasOwnSurfaces()
     Box(

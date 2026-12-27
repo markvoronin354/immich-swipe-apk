@@ -633,4 +633,23 @@
     <string name="people_create_named">Créer « %1$s »</string>
     <string name="people_error">Impossible d\'enregistrer la modification. Vérifiez votre connexion et réessayez.</string>
     <string name="people_error_permission">Il manque la permission %1$s à votre clé API.</string>
+
+    <!-- What's new: the texts of WHATS_NEW_RELEASE -->
+    <string name="whats_new_title">Nouveautés</string>
+    <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_past">Versions précédentes</string>
+    <string name="whats_new_styles_title">Deux nouveaux styles</string>
+    <string name="whats_new_styles_text">Neumorphique est doux et en relief. Verre place des panneaux givrés sur un arrière-plan ou sur une photo de votre choix.</string>
+    <string name="whats_new_styles_action">Choisir un style</string>
+    <string name="whats_new_sync_title">Tout synchroniser</string>
+    <string name="whats_new_sync_text">Envoyez les modifications de tous les albums en une fois, favoris compris.</string>
+    <string name="whats_new_albums_title">Supprimer des albums</string>
+    <string name="whats_new_albums_text">Appuyez longuement sur des albums de l\'accueil pour les sélectionner. Les photos restent dans Immich.</string>
+    <string name="whats_new_swiping_title">Un tri plus vivant</string>
+    <string name="whats_new_swiping_text">Les photos s\'envolent vers les compteurs en haut, et chaque action a sa propre vibration.</string>
+    <string name="whats_new_buttons_title">Des boutons à votre taille</string>
+    <string name="whats_new_buttons_text">Réduisez ou agrandissez les boutons de la carte dans les paramètres.</string>
+    <string name="whats_new_fixes_title">Une synchronisation plus sûre</string>
+    <string name="whats_new_fixes_text">Les tris faits pendant une synchronisation ne sont plus perdus, et les favoris sont conservés à la fermeture de l\'application.</string>
+    <string name="whats_new_close">C\'est compris</string>
 </resources>

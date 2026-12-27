@@ -60,6 +60,7 @@ class HomeViewModelTest {
 
     private val sessionConfig = MutableStateFlow<SessionConfig?>(config)
     private val includeArchived = MutableStateFlow(false)
+    private val hasUnseenNews = MutableStateFlow(false)
     private val accounts = MutableStateFlow<List<UserAccountEntity>>(emptyList())
     private val treatedCount = MutableStateFlow(0)
     private val unsyncedCount = MutableStateFlow(0)
@@ -74,6 +75,7 @@ class HomeViewModelTest {
         every { sortOrder } returns flowOf(SortOrder.SIZE_DESC)
         every { defaultLayoutGrid } returns flowOf(true)
         every { backupWarningShown } returns flowOf(false)
+        every { hasUnseenNews } returns this@HomeViewModelTest.hasUnseenNews
     }
     private val albumRepository = mockk<AlbumRepository>(relaxed = true) {
         coEvery { getAlbumsRaw() } returns rawAlbums
@@ -748,5 +750,39 @@ class HomeViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(98, vm.uiState.value.allAssetsCount)
+    }
+
+    @Test
+    fun `news shows after an update until it is closed`() = runTest(dispatcher) {
+        hasUnseenNews.value = true
+        val vm = createViewModel()
+        assertTrue(vm.uiState.value.showWhatsNew)
+        assertFalse(vm.uiState.value.withPastNews)
+
+        vm.closeWhatsNew()
+
+        assertFalse(vm.uiState.value.showWhatsNew)
+        coVerify { sessionRepository.markNewsSeen() }
+    }
+
+    @Test
+    fun `news waits for the albums, or for an error`() = runTest(dispatcher) {
+        hasUnseenNews.value = true
+        coEvery { albumRepository.getAlbumsRaw() } throws IOException("offline")
+
+        assertTrue(createViewModel().uiState.value.showWhatsNew)
+    }
+
+    @Test
+    fun `news that was seen only shows when it is asked for`() = runTest(dispatcher) {
+        val vm = createViewModel()
+        assertFalse(vm.uiState.value.showWhatsNew)
+
+        vm.toggleProfilePopup(visible = true)
+        vm.openWhatsNew()
+
+        assertTrue(vm.uiState.value.showWhatsNew)
+        assertTrue(vm.uiState.value.withPastNews)
+        assertFalse(vm.uiState.value.showProfilePopup)
     }
 }
