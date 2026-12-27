@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,6 +31,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
+import com.markvoronin.immichswipe.ui.theme.LocalFloatingSurfaces
+import com.markvoronin.immichswipe.ui.theme.PhotoZoom
 import kotlinx.coroutines.launch
 
 @Composable
@@ -71,6 +74,15 @@ fun ZoomableBox(
 
     LaunchedEffect(isZoomedIn) {
         onIsZoomedChanged?.invoke(isZoomedIn)
+    }
+
+    // On a card, the glass over the photo shows it as zoomed as it is.
+    val surfaces = LocalFloatingSurfaces.current
+    DisposableEffect(surfaces, resetOnRelease) {
+        surfaces?.photoZoom = {
+            if (resetOnRelease) PhotoZoom(animatedScale.value, animatedOffset.value) else PhotoZoom(scale, offset)
+        }
+        onDispose { surfaces?.photoZoom = { PhotoZoom.None } }
     }
 
     // Limits the offset so the scaled image (fitted by aspectRatio) never pans past its own edges.
