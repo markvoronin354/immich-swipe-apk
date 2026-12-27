@@ -5,8 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,9 +42,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.markvoronin.immichswipe.R
@@ -65,6 +65,8 @@ import com.markvoronin.immichswipe.feature.swipe.utils.rememberContinuousRotatio
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
 import com.markvoronin.immichswipe.ui.theme.LocalGlassColors
 import com.markvoronin.immichswipe.ui.theme.LocalReliefColors
+import com.markvoronin.immichswipe.ui.theme.LocalSurfaceSlide
+import com.markvoronin.immichswipe.ui.theme.SurfaceSlide
 import com.markvoronin.immichswipe.ui.theme.floating
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import kotlinx.coroutines.launch
@@ -87,8 +89,9 @@ fun ActionButtonsOverlay(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(MaterialTheme.motionScheme.slowEffectsSpec()),
-        exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()),
+        // Together, as a corner fading on its own would cut off its shadow.
+        enter = controlsFadeIn(),
+        exit = controlsFadeOut(),
         modifier = Modifier.fillMaxSize()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -244,6 +247,7 @@ fun ActionButtonsOverlay(
                 full = actionButtonSize(config.actionButtonSize)
             )
 
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             cornerButtons.forEach { (pos, buttons) ->
                 val alignment = when (pos) {
                     IconPosition.TOP_LEFT -> Alignment.TopStart
@@ -255,16 +259,24 @@ fun ActionButtonsOverlay(
                 if (buttons.isEmpty()) {
                     SideEffect { onCornerSizeChanged(pos, IntSize.Zero) }
                 } else {
+                    val slide = remember { SurfaceSlide() }
                     Box(
                         modifier = Modifier
                             .align(alignment)
                             .onSizeChanged { onCornerSizeChanged(pos, it) }
+                            .then(slide.restModifier)
+                            .animateEnterExit(
+                                enter = controlsSlideIn { pastCorner(it, pos, isRtl) },
+                                exit = controlsSlideOut { pastCorner(it, pos, isRtl) }
+                            )
+                            .then(slide.modifier)
                             .padding(cornerInset())
                     ) {
                         val merged = buttons.size > 1 && !separate
                         CompositionLocalProvider(
                             LocalSwipeActionButtonSize provides buttonSize,
-                            LocalSwipeActionButtonMerged provides merged
+                            LocalSwipeActionButtonMerged provides merged,
+                            LocalSurfaceSlide provides slide
                         ) {
                             // Several buttons in a corner touch edge to edge inside one pill.
                             val pill = if (merged && !hasTabs) {
