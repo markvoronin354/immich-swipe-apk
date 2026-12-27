@@ -97,7 +97,8 @@ private fun SyncAllDialog(
                         R.string.swipe_delete to pending.delete,
                         R.string.swipe_archive to pending.archive,
                         R.string.swipe_locked to pending.lock,
-                        R.string.swipe_keep to pending.keep
+                        R.string.swipe_keep to pending.keep,
+                        R.string.swipe_favorite to pending.favorite
                     ).filter { it.second > 0 }.forEach { (label, count) ->
                         Text(stringResource(R.string.home_sync_all_line, stringResource(label), count))
                     }

@@ -652,6 +652,82 @@ class SwipeViewModelTest {
         assertEquals(false to 2, result)
     }
 
+    /** Favorites saved in a pretend database, as the real one would keep them. */
+    private fun storeFavorites(saved: Map<String, Boolean> = emptyMap()) = MutableStateFlow(saved).also { store ->
+        every { swipeDecisionRepository.getPendingFavorites("u1") } returns store
+        coEvery { swipeDecisionRepository.savePendingFavorite(any(), "u1", any()) } answers {
+            store.value += firstArg<String>() to thirdArg<Boolean>()
+        }
+        coEvery { swipeDecisionRepository.removePendingFavorites(any(), "u1") } answers {
+            store.value -= firstArg<Collection<String>>().toSet()
+        }
+    }
+
+    @Test
+    fun `favorites are saved, and taken back when they are undone`() {
+        val store = storeFavorites()
+        val vm = openAlbum()
+
+        vm.toggleFavoriteFor("a3")
+        vm.performSwipeAction(SwipeAction.FAVORITE)
+        assertEquals(mapOf("a1" to true, "a3" to true), store.value)
+
+        vm.undo()
+        assertEquals(mapOf("a3" to true), store.value)
+    }
+
+    @Test
+    fun `switching a favorite on and off again leaves nothing to send`() {
+        val store = storeFavorites()
+        val vm = openAlbum()
+
+        vm.toggleFavorite()
+        vm.toggleFavorite()
+
+        assertTrue(store.value.isEmpty())
+        assertTrue(vm.uiState.value.localFavorites.isEmpty())
+    }
+
+    @Test
+    fun `favorites that were not sent are back after a restart, only in their own album`() {
+        storeFavorites(mapOf("a1" to true, "elsewhere" to true))
+
+        val vm = openAlbum()
+
+        assertEquals(mapOf("a1" to true), vm.uiState.value.localFavorites)
+        assertTrue(vm.uiState.value.isFavorite("a1"))
+    }
+
+    @Test
+    fun `a favorite sent from the home screen is no longer pending and stays a favorite`() {
+        val store = storeFavorites()
+        val vm = openAlbum()
+        vm.toggleFavorite()
+
+        assets = listOf(a1.copy(isFavorite = true), a2, a3, a4)
+        store.value = emptyMap()
+
+        assertTrue(vm.uiState.value.localFavorites.isEmpty())
+        assertTrue(vm.uiState.value.isFavorite("a1"))
+    }
+
+    @Test
+    fun `a favorite switched off while a sync sends it is still sent afterwards`() {
+        val store = storeFavorites()
+        val vm = openAlbum()
+        vm.toggleFavorite()
+        val sync = CompletableDeferred<ApplyResult>()
+        coEvery { applyUseCase(any(), any(), any(), any(), any(), any(), any(), any()) } coAnswers { sync.await() }
+        vm.applyChanges()
+
+        vm.toggleFavorite()
+        sync.complete(applyResult())
+        vm.await { !it.isSyncing }
+
+        assertEquals(mapOf("a1" to false), store.value)
+        assertEquals(mapOf("a1" to false), vm.uiState.value.localFavorites)
+    }
+
     @Test
     fun `the favorite swipe action favorites the current asset and keeps it`() {
         val vm = openAlbum()

@@ -39,7 +39,11 @@ class SyncAllViewModelTest {
         row("d", "album1", "DELETE", size = 5, isSynced = true)
     )
 
+    private val pendingFavorites = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
     private val swipeDecisionRepository = mockk<SwipeDecisionRepository> {
+        every { getPendingFavorites("u1") } returns pendingFavorites
+        coEvery { removePendingFavorites(any(), any()) } returns Unit
         every { getGlobalUnsyncedCount("u1") } returns MutableStateFlow(3)
         coEvery { getAllDecisionsForUserRaw("u1") } returns rows
         coEvery { removeDecisions(any(), any()) } returns Unit
@@ -104,6 +108,44 @@ class SyncAllViewModelTest {
         }
         assertNull(viewModel.uiState.value.pending)
         assertEquals(true, refreshed)
+    }
+
+    @Test
+    fun `counts and sends the favorites too`() {
+        stubSync(ApplySwipeDecisionsUseCase.ApplyResult(toDelete = emptyList(), toLock = emptyList()))
+        pendingFavorites.value = mapOf("c" to true, "x" to false)
+        val viewModel = viewModel()
+
+        viewModel.requestSync()
+        assertEquals(PendingChanges(delete = 1, archive = 1, keep = 1, favorite = 2), viewModel.uiState.value.pending)
+        viewModel.sync {}
+
+        coVerify {
+            applySwipeDecisions(any(), any(), any(), any(), mapOf("c" to true, "x" to false), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `drops the favorite of a photo gone from the server and sends the rest again`() {
+        pendingFavorites.value = mapOf("x" to true)
+        val failed = ApplySwipeDecisionsUseCase.ApplyResult(
+            toDelete = emptyList(),
+            toLock = emptyList(),
+            failedSteps = setOf(ApplySwipeDecisionsUseCase.SyncStep.FAVORITES)
+        )
+        coEvery { applySwipeDecisions(any(), any(), any(), any(), any(), any(), any(), any()) } returnsMany listOf(
+            failed,
+            failed.copy(failedSteps = emptySet())
+        )
+        coEvery { assetRepository.getAssetDetail(any()) } answers { Asset(firstArg(), "u1", "", "IMAGE") }
+        coEvery { assetRepository.getAssetDetail("x") } throws httpError(400)
+        val viewModel = viewModel()
+
+        viewModel.requestSync()
+        viewModel.sync {}
+
+        coVerify { swipeDecisionRepository.removePendingFavorites(listOf("x"), "u1") }
+        assertNull(viewModel.uiState.value.error)
     }
 
     private fun httpError(code: Int) = HttpException(Response.error<Unit>(code, "".toResponseBody()))

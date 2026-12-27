@@ -321,6 +321,8 @@ class DuplicatesViewModel @Inject constructor(
                         isFavorite = newFav
                     )
                 )
+                // An older favorite still waiting from an album would undo this one at the next sync.
+                sessionManager.getUserId()?.let { swipeDecisionRepository.removePendingFavorites(listOf(asset.id), it) }
             } catch (e: Exception) {
                 e.rethrowIfCancelled()
                 AppLogger.e("Duplicates", "Failed to update favorite status", e)

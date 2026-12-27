@@ -38,7 +38,8 @@ data class PendingChanges(
     val delete: Int = 0,
     val archive: Int = 0,
     val lock: Int = 0,
-    val keep: Int = 0
+    val keep: Int = 0,
+    val favorite: Int = 0
 )
 
 enum class SyncAllError { FAILED, PERMISSION_DENIED }
@@ -52,7 +53,7 @@ data class SyncAllUiState(
     val localDeleteIntent: PendingIntent? = null
 )
 
-/** Sends every unsynced decision of the signed-in account, whichever album it was made in. */
+/** Sends every unsynced decision and favorite of the signed-in account, whichever album it was made in. */
 @HiltViewModel
 class SyncAllViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
@@ -86,13 +87,15 @@ class SyncAllViewModel @Inject constructor(
         val userId = sessionManager.sessionConfig.value?.userId ?: return
         viewModelScope.launch {
             val decisions = unsyncedDecisions(userId).values
+            val favorites = pendingFavorites(userId)
             _uiState.update {
                 it.copy(
                     pending = PendingChanges(
                         delete = decisions.count { d -> d == SwipeDecision.DELETE },
                         archive = decisions.count { d -> d == SwipeDecision.ARCHIVE },
                         lock = decisions.count { d -> d == SwipeDecision.LOCK },
-                        keep = decisions.count { d -> d == SwipeDecision.KEEP }
+                        keep = decisions.count { d -> d == SwipeDecision.KEEP },
+                        favorite = favorites.size
                     ),
                     error = null
                 )
@@ -155,7 +158,7 @@ class SyncAllViewModel @Inject constructor(
             currentAssets = deletedFiles,
             decisions = decisions,
             localRotations = emptyMap(),
-            localFavorites = emptyMap(),
+            localFavorites = pendingFavorites(userId),
             deletedCount = toDelete.size,
             deletedSize = rows.filter { it.assetId in toDelete }.sumOf { it.fileSize ?: 0L },
             lockedCount = decisions.values.count { it == SwipeDecision.LOCK }
@@ -163,11 +166,11 @@ class SyncAllViewModel @Inject constructor(
     }
 
     /**
-     * Forgets the pending decisions on photos this account can no longer change: deleted from the server,
+     * Forgets the pending decisions and favorites on photos this account can no longer change: deleted from the server,
      * or someone else's. Returns whether there were any.
      */
     private suspend fun dropUnreachable(userId: String): Boolean {
-        val candidates = unsyncedDecisions(userId).filterValues { it != SwipeDecision.KEEP }.keys
+        val candidates = unsyncedDecisions(userId).filterValues { it != SwipeDecision.KEEP }.keys + pendingFavorites(userId).keys
         val unreachable = mutableListOf<String>()
         for (id in candidates) {
             val gone = isUnreachable(id, userId) ?: break
@@ -176,6 +179,7 @@ class SyncAllViewModel @Inject constructor(
         if (unreachable.isEmpty()) return false
         AppLogger.w("SyncAllViewModel", "Dropping decisions on ${unreachable.size} unreachable photos")
         swipeDecisionRepository.removeDecisions(unreachable, userId)
+        swipeDecisionRepository.removePendingFavorites(unreachable, userId)
         assetRepository.deleteLocalAssets(unreachable)
         return true
     }
@@ -222,6 +226,9 @@ class SyncAllViewModel @Inject constructor(
             null
         }
     }
+
+    private suspend fun pendingFavorites(userId: String): Map<String, Boolean> =
+        swipeDecisionRepository.getPendingFavorites(userId).first()
 
     private suspend fun unsyncedRows(userId: String): List<SwipeDecisionEntity> =
         swipeDecisionRepository.getAllDecisionsForUserRaw(userId).filter { !it.isSynced }
