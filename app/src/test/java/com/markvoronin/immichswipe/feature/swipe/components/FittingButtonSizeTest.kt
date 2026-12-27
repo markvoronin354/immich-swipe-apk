@@ -7,6 +7,7 @@ import com.markvoronin.immichswipe.core.IconPosition.BOTTOM_LEFT
 import com.markvoronin.immichswipe.core.IconPosition.TOP_LEFT
 import com.markvoronin.immichswipe.core.IconPosition.TOP_RIGHT
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -72,6 +73,32 @@ class FittingButtonSizeTest {
         assertEquals(48f, size(mapOf(TOP_LEFT to 7), horizontal = true, width = 360f, height = 500f), 0.01f)
         // Across the edge there are no gaps to pay for.
         assertEquals(48f, fittingButtonSize(mapOf(TOP_LEFT to 7), true, 500.dp, 100.dp, separate = true).value, 0.01f)
+    }
+
+    @Test
+    fun `a stack joins the other side when another button would not fit`() {
+        assertTrue(spansCard(count = 7, across = 0, length = 334.dp, buttonSize = 45.dp))
+        assertTrue(spansCard(count = 6, across = 0, length = 334.dp, buttonSize = 48.dp))
+        assertFalse(spansCard(count = 5, across = 0, length = 334.dp, buttonSize = 48.dp))
+    }
+
+    @Test
+    fun `a row too long even for the smallest buttons still spans the card`() {
+        assertTrue(spansCard(count = 8, across = 0, length = 300.dp, buttonSize = 40.dp))
+    }
+
+    @Test
+    fun `a stack leaves the other side to the buttons there`() {
+        assertFalse(spansCard(count = 6, across = 1, length = 334.dp, buttonSize = 45.dp))
+    }
+
+    @Test
+    fun `the corner across is on the same edge`() {
+        assertEquals(TOP_RIGHT, TOP_LEFT.across(horizontal = true))
+        assertEquals(BOTTOM_LEFT, TOP_LEFT.across(horizontal = false))
+        IconPosition.entries.forEach { corner ->
+            listOf(true, false).forEach { assertEquals(corner, corner.across(it).across(it)) }
+        }
     }
 
     @Test

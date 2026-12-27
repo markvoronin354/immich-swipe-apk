@@ -39,6 +39,25 @@ class CardTabTest {
     }
 
     @Test
+    fun `a row across the whole card runs past both of its sides`() {
+        val row = cardTab(IconPosition.BOTTOM_LEFT, horizontal = true, spans = true)
+        assertTrue(row.start < 0.dp && row.end < 0.dp && row.bottom < 0.dp)
+        assertTrue(row.top > 0.dp)
+
+        val column = cardTab(IconPosition.TOP_RIGHT, horizontal = false, spans = true)
+        assertTrue(column.top < 0.dp && column.bottom < 0.dp && column.end < 0.dp)
+        assertTrue(column.start > 0.dp)
+    }
+
+    @Test
+    fun `only the outer buttons of a row across the card reach its sides`() {
+        val row = List(3) { cardTab(IconPosition.BOTTOM_RIGHT, it, count = 3, horizontal = true, gap = 6.dp, spans = true) }
+
+        assertTrue(row.first().start < 0.dp && row.last().end < 0.dp)
+        assertEquals(listOf(3.dp, 3.dp), listOf(row[1].start, row[1].end))
+    }
+
+    @Test
     fun `a tab's relief fades out only at the sides on the card's edge`() {
         val fade = cardTab(IconPosition.BOTTOM_LEFT, index = 0, count = 2, gap = 6.dp).pastEdge()
 
