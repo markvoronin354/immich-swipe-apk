@@ -123,6 +123,7 @@ import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.isNeumorphic
 import com.markvoronin.immichswipe.ui.theme.photoCardColor
 import com.markvoronin.immichswipe.ui.theme.photoPane
+import com.markvoronin.immichswipe.ui.theme.photoPaneRim
 import com.markvoronin.immichswipe.ui.theme.pressed
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -155,7 +156,7 @@ internal fun cardPhotoCorner(): Dp = CardCorner - cardFrameWidth()
  * fades out short of the rim, which leaves the card's own edge unbroken.
  */
 @Composable
-private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.(FloatingSurfaces) -> Unit) {
+private fun PhotoWindow(controlsHidden: Boolean, cardAlpha: () -> Float, content: @Composable BoxScope.(FloatingSurfaces) -> Unit) {
     val reliefAlpha = animateFloatAsState(
         targetValue = if (controlsHidden) 0f else 1f,
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), // As the controls themselves.
@@ -172,6 +173,7 @@ private fun PhotoWindow(controlsHidden: Boolean, content: @Composable BoxScope.(
                 .then(surfaces.pageModifier)
                 // The inner shadow is temporarily disabled; uncomment to restore it.
                 // .pressed(shape)
+                .photoPaneRim(shape, cardAlpha)
                 .clip(shape)
                 .reliefOf(surfaces)
         ) {
@@ -776,7 +778,7 @@ fun SwipeCard(
             val photoAspectRatio = asset.exifInfo?.displayAspectRatio?.let { if (config.rotationAngle % 180 != 0) 1f / it else it }
             // As loaded: the metadata can be missing, or from before an edit.
             var photoSize by remember(asset.id) { mutableStateOf(Size.Unspecified) }
-            PhotoWindow(controlsHidden) { surfaces ->
+            PhotoWindow(controlsHidden, cardAlpha = { animatedAlpha }) { surfaces ->
                 if (isGlass) FrostEffect(surfaces, photo, cardColor, config.rotationAngle, corner = with(density) { photoCorner().toPx() })
                 // Everything inside is recorded live so the metadata panel can refract it.
                 Box(
