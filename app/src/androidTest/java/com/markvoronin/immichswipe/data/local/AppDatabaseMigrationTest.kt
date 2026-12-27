@@ -76,7 +76,7 @@ class AppDatabaseMigrationTest {
     @Test
     fun migrate14To15ClearsTheAssetCacheButKeepsDecisions() {
         helper.createDatabase(testDbName, 14).apply {
-            execSQL("INSERT INTO album_assets (albumId, assetId, userId) VALUES ('album', 'a1', 'u1')")
+            execSQL("INSERT INTO album_assets (albumId, assetId, userId, rotation) VALUES ('album', 'a1', 'u1', 0)")
             execSQL(
                 "INSERT INTO swipe_decisions (assetId, albumId, userId, decision, createdAt, isSynced, wasSyncedSkip) " +
                     "VALUES ('a1', 'album', 'u1', 'KEEP', 1, 0, 0)"
@@ -93,7 +93,7 @@ class AppDatabaseMigrationTest {
             assertEquals("KEEP", cursor.getString(0))
         }
         // The new column accepts a value.
-        db.execSQL("INSERT INTO album_assets (albumId, assetId, userId, livePhotoVideoId) VALUES ('album', 'a2', 'u1', 'clip')")
+        db.execSQL("INSERT INTO album_assets (albumId, assetId, userId, rotation, livePhotoVideoId) VALUES ('album', 'a2', 'u1', 0, 'clip')")
     }
 
     @Test
