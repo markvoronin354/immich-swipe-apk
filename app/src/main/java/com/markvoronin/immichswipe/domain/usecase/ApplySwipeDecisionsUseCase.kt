@@ -79,13 +79,35 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
             }
         }
 
+        // 0. Send the favorites first: Immich refuses to change a photo once it is locked. The ones on
+        // photos being deleted are not sent.
+        val failedFavorites = HashSet<String>()
+        val deleting = toDelete.toHashSet()
+        for (isFavorite in listOf(true, false)) {
+            val ids = localFavorites.filter { it.value == isFavorite && it.key !in deleting }.keys.toList()
+            if (ids.isEmpty()) continue
+            val sent = step(SyncStep.FAVORITES, emptyList()) { assetRepository.updateAssets(ids, isFavorite = isFavorite) }
+            if (sent) {
+                bestEffortLocal("clear sent favorites") {
+                    swipeDecisionRepository.markFavoritesAsSynced(ids, userId, isFavorite)
+                }
+            } else {
+                failedFavorites += ids
+            }
+        }
+
         // 1. Delete on server (and local cache via AssetRepository)
         val deleteOk = toDelete.isEmpty() || step(SyncStep.DELETE, toDelete) {
             assetRepository.deleteAssets(toDelete)
             // These decisions are no longer relevant once the assets are gone. The server step already
             // succeeded, so a local failure here is only logged.
             bestEffortLocal("remove delete decisions") { swipeDecisionRepository.removeDecisions(toDelete, userId) }
+            bestEffortLocal("remove favorites of deleted assets") {
+                swipeDecisionRepository.removePendingFavorites(toDelete, userId)
+            }
         }
+        // Still there, so their favorites are still waiting too.
+        if (!deleteOk) failedFavorites += localFavorites.keys.filter { it in deleting }
 
         // 1b. Sync archive decisions to Immich server
         val archiveOk = toArchive.isEmpty() || step(SyncStep.ARCHIVE, toArchive) {
@@ -143,19 +165,6 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
                 }
             }
         }
-
-        // 2c. Sync favorite changes to Immich server
-        val favsToAdd = localFavorites.filter { it.value }.keys.toList()
-        val favsToRemove = localFavorites.filter { !it.value }.keys.toList()
-        val failedFavorites = HashSet<String>()
-        if (favsToAdd.isNotEmpty() && !step(SyncStep.FAVORITES, emptyList()) {
-                assetRepository.updateAssets(favsToAdd, isFavorite = true)
-            }
-        ) failedFavorites += favsToAdd
-        if (favsToRemove.isNotEmpty() && !step(SyncStep.FAVORITES, emptyList()) {
-                assetRepository.updateAssets(favsToRemove, isFavorite = false)
-            }
-        ) failedFavorites += favsToRemove
 
         // 3. Save sync history, counting only what was really applied on the server. Kept items are
         // only counted once everything succeeded, matching when they are marked synced.

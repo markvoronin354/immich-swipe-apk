@@ -113,4 +113,26 @@ class AppDatabaseMigrationTest {
         }
         db.execSQL("INSERT INTO album_sync_state (albumId, userId, rawServerTotal, ownedCount) VALUES ('album', 'u1', 4, 3)")
     }
+
+    @Test
+    fun migrate16To17AddsAnEmptyFavoritesTableAndKeepsDecisions() {
+        helper.createDatabase(testDbName, 16).apply {
+            execSQL(
+                "INSERT INTO swipe_decisions (assetId, albumId, userId, decision, createdAt, isSynced, wasSyncedSkip) " +
+                    "VALUES ('a1', 'album', 'u1', 'DELETE', 1, 0, 0)"
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(testDbName, 17, true, AppDatabase.MIGRATION_16_17)
+        db.query("SELECT decision, isSynced FROM swipe_decisions WHERE assetId = 'a1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("DELETE", cursor.getString(0))
+            assertEquals(0, cursor.getInt(1))
+        }
+        db.query("SELECT COUNT(*) FROM pending_favorites").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.execSQL("INSERT INTO pending_favorites (assetId, userId, isFavorite) VALUES ('a1', 'u1', 1)")
+    }
 }

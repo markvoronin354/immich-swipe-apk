@@ -3,9 +3,11 @@ package com.markvoronin.immichswipe.data.repository
 import com.markvoronin.immichswipe.data.local.dao.AlbumDecisionCount
 import com.markvoronin.immichswipe.data.local.dao.DecisionCounts
 import com.markvoronin.immichswipe.data.local.dao.SwipeDecisionDao
+import com.markvoronin.immichswipe.data.local.entity.PendingFavoriteEntity
 import com.markvoronin.immichswipe.data.local.entity.SwipeDecisionEntity
 import com.markvoronin.immichswipe.data.local.entity.SyncHistoryEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -123,11 +125,30 @@ class SwipeDecisionRepository @Inject constructor(
     suspend fun clearAllData() {
         swipeDecisionDao.deleteAllDecisions()
         swipeDecisionDao.deleteAllSyncHistory()
+        swipeDecisionDao.deleteAllPendingFavorites()
     }
 
     suspend fun clearUserData(userId: String) {
         swipeDecisionDao.deleteAllDecisionsForUser(userId)
         swipeDecisionDao.deleteAllSyncHistoryForUser(userId)
+        swipeDecisionDao.deleteAllPendingFavoritesForUser(userId)
+    }
+
+    /** The favorites switched on (true) or off (false) that still have to be sent, by asset. */
+    fun getPendingFavorites(userId: String): Flow<Map<String, Boolean>> =
+        swipeDecisionDao.getPendingFavorites(userId).map { rows -> rows.associate { it.assetId to it.isFavorite } }
+
+    suspend fun savePendingFavorite(assetId: String, userId: String, isFavorite: Boolean) {
+        swipeDecisionDao.insertPendingFavorite(PendingFavoriteEntity(assetId, userId, isFavorite))
+    }
+
+    suspend fun removePendingFavorites(assetIds: Collection<String>, userId: String) {
+        assetIds.chunked(500).forEach { swipeDecisionDao.deletePendingFavorites(it, userId) }
+    }
+
+    /** Forgets the favorites the server now has, unless they were changed again after [isFavorite] was sent. */
+    suspend fun markFavoritesAsSynced(assetIds: Collection<String>, userId: String, isFavorite: Boolean) {
+        assetIds.chunked(500).forEach { swipeDecisionDao.deleteSyncedFavorites(it, userId, isFavorite) }
     }
 
     suspend fun getAllDecisionsRaw() = swipeDecisionDao.getAllDecisionsRaw()

@@ -37,8 +37,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -109,6 +111,9 @@ class SwipeViewModel @Inject constructor(
     // Every decision write goes through this queue: one consumer runs them in the order the user acted, so a
     // swipe followed by a quick undo can't reach the database the other way round.
     private val decisionWrites = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+
+    // Favorite writes and syncs still running. Until they are done, the screen is ahead of the database.
+    private val favoriteChangesRunning = MutableStateFlow(0)
 
     init {
         observeSettings()
@@ -323,6 +328,7 @@ class SwipeViewModel @Inject constructor(
                 isFetchingAssetsFlow.value = true
 
                 launch { fetchAssetsLoop(config.userId) }
+                launch { observeFavorites(config.userId) }
                 observeDecisionsAndAssets(config.userId)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -385,6 +391,8 @@ class SwipeViewModel @Inject constructor(
             val pending = swipeDecisionRepository.getUnsyncedAssetIds(userId).toHashSet()
             val stuck = assetIds.filter { it in pending }
             if (stuck.isNotEmpty()) swipeDecisionRepository.removeDecisions(stuck, userId)
+            val stuckFavorites = swipeDecisionRepository.getPendingFavorites(userId).first().keys.filter { it in assetIds }
+            if (stuckFavorites.isNotEmpty()) swipeDecisionRepository.removePendingFavorites(stuckFavorites, userId)
         } catch (e: Exception) {
             e.rethrowIfCancelled()
             AppLogger.w("SwipeViewModel", "Could not drop pending decisions on skipped photos: ${e.message}")
@@ -407,6 +415,46 @@ class SwipeViewModel @Inject constructor(
             e.rethrowIfCancelled()
             AppLogger.w("SwipeViewModel", "Could not record whether ${album.id} has anything to sort: ${e.message}")
         }
+    }
+
+    /** Keeps this album's unsent favorites in step with the saved ones, which "Sync all" on the home screen also sends. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun observeFavorites(userId: String) {
+        val savedFavorites = favoriteChangesRunning.flatMapLatest { running ->
+            flow {
+                emit(null)
+                // Read again after every change, so an answer from before it can't bring the old value back.
+                if (running == 0) emitAll(swipeDecisionRepository.getPendingFavorites(userId))
+            }
+        }
+        combine(savedFavorites, allAssetsFoundFlow, ::Pair).collect { (saved, assets) ->
+            if (saved == null || favoriteChangesRunning.value > 0) return@collect
+            val pending = if (saved.isEmpty()) saved else {
+                val albumIds = assets.mapTo(HashSet()) { it.id }
+                saved.filterKeys { it in albumIds }
+            }
+            val state = _uiState.value
+            if (pending == state.localFavorites) return@collect
+            _uiState.update { it.copy(localFavorites = pending) }
+            // Sent from the home screen: the photo itself still has the old value. The others are read when they come up.
+            val current = state.currentAsset?.id ?: return@collect
+            if (current in state.localFavorites && current !in pending) loadAssetDetail(current, state.currentIndex)
+        }
+    }
+
+    private fun setLocalFavorite(assetId: String, isFavorite: Boolean?) {
+        _uiState.update {
+            it.copy(
+                localFavorites = if (isFavorite == null) it.localFavorites - assetId
+                else it.localFavorites + (assetId to isFavorite)
+            )
+        }
+        val written = queueDecisionWrite { userId ->
+            if (isFavorite == null) swipeDecisionRepository.removePendingFavorites(listOf(assetId), userId)
+            else swipeDecisionRepository.savePendingFavorite(assetId, userId, isFavorite)
+        } ?: return
+        favoriteChangesRunning.update { it + 1 }
+        written.invokeOnCompletion { favoriteChangesRunning.update { it - 1 } }
     }
 
     private suspend fun observeDecisionsAndAssets(userId: String) {
@@ -578,10 +626,9 @@ class SwipeViewModel @Inject constructor(
     // Assets a favorite swipe favorited, with the local favorite flag they had before it (null: none), so undoing the swipe can put it back.
     private val swipeFavorites = mutableMapOf<String, Boolean?>()
 
-    private fun favoritesAfterUndoing(favorites: Map<String, Boolean>, assetId: String): Map<String, Boolean> {
-        if (assetId !in swipeFavorites) return favorites
-        val before = swipeFavorites[assetId]
-        return if (before == null) favorites - assetId else favorites + (assetId to before)
+    private fun undoSwipeFavorite(assetId: String) {
+        if (assetId !in swipeFavorites) return
+        setLocalFavorite(assetId, swipeFavorites.remove(assetId))
     }
 
     /** True when going from [before] to [after] sorts the last undecided photo; re-swiping a sorted album doesn't. */
@@ -646,9 +693,7 @@ class SwipeViewModel @Inject constructor(
                 val asset = state.currentAsset ?: return
                 // Sets rather than toggles, so swiping an asset that is already a favorite doesn't un-favorite it.
                 val newlyFavorited = !state.isFavorite(asset.id)
-                if (newlyFavorited) {
-                    _uiState.update { it.copy(localFavorites = it.localFavorites + (asset.id to true)) }
-                }
+                if (newlyFavorited) setLocalFavorite(asset.id, true)
                 onSwipe(SwipeDecision.KEEP)
                 if (newlyFavorited) swipeFavorites[asset.id] = state.localFavorites[asset.id]
             }
@@ -671,10 +716,9 @@ class SwipeViewModel @Inject constructor(
             history = newHistory,
             decisions = newDecisions,
             hasJustFinishedAlbum = false,
-            localFavorites = favoritesAfterUndoing(it.localFavorites, lastAssetId),
             isFullResolution = it.isFullResolution && it.keepFullResolution
         )}
-        swipeFavorites.remove(lastAssetId)
+        undoSwipeFavorite(lastAssetId)
 
         queueDecisionWrite { userId -> swipeDecisionRepository.removeDecision(lastAssetId, userId) }
     }
@@ -690,11 +734,10 @@ class SwipeViewModel @Inject constructor(
             newDecisions.remove(assetId)
             state.copy(
                 history = newHistory,
-                decisions = newDecisions,
-                localFavorites = favoritesAfterUndoing(state.localFavorites, assetId)
+                decisions = newDecisions
             )
         }
-        swipeFavorites.remove(assetId)
+        undoSwipeFavorite(assetId)
     }
 
     fun setSortOrder(order: SortOrder) {
@@ -709,11 +752,11 @@ class SwipeViewModel @Inject constructor(
 
     fun retryLoading() { loadAssetsAndDecisions() }
     fun toggleFavoriteFor(assetId: String) {
-        val current = _uiState.value.isFavorite(assetId)
-        val newFav = !current
-        val newFavs = _uiState.value.localFavorites.toMutableMap()
-        newFavs[assetId] = newFav
-        _uiState.update { it.copy(localFavorites = newFavs) }
+        val state = _uiState.value
+        val newFav = !state.isFavorite(assetId)
+        // Back to what the server has: nothing left to send. During a sync the server may just have been told otherwise.
+        val isServerValue = !state.isSyncing && state.assets.find { it.id == assetId }?.isFavorite == newFav
+        setLocalFavorite(assetId, if (isServerValue) null else newFav)
 
         if (newFav && _uiState.value.autoNextOnFav && assetId == _uiState.value.currentAsset?.id) {
             onSwipe(SwipeDecision.KEEP)
@@ -1132,6 +1175,8 @@ class SwipeViewModel @Inject constructor(
             }
             // The sync looks up in the database which decisions are pending, so the last swipes have to be in there.
             queueDecisionWrite {}?.await()
+            // The sent favorites leave the database before the photos here have their new value.
+            favoriteChangesRunning.update { it + 1 }
             val currentState = _uiState.value
             try {
                 val result = applySwipeDecisionsUseCase(
@@ -1250,6 +1295,8 @@ class SwipeViewModel @Inject constructor(
                 e.rethrowIfCancelled()
                 AppLogger.e("SwipeViewModel", "Error applying changes: ${e.message}", e)
                 _uiState.update { it.copy(isSyncing = false, isSummaryAnimating = false, error = e.message) }
+            } finally {
+                favoriteChangesRunning.update { it - 1 }
             }
         }
     }

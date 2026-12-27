@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.markvoronin.immichswipe.data.local.entity.PendingFavoriteEntity
 import com.markvoronin.immichswipe.data.local.entity.SwipeDecisionEntity
 import com.markvoronin.immichswipe.data.local.entity.SyncHistoryEntity
 import kotlinx.coroutines.flow.Flow
@@ -86,7 +87,11 @@ interface SwipeDecisionDao {
     @Query("SELECT COUNT(DISTINCT assetId) FROM swipe_decisions WHERE userId = :userId")
     fun getGlobalUniqueTreatedCount(userId: String): Flow<Int>
 
-    @Query("SELECT COUNT(DISTINCT assetId) FROM swipe_decisions WHERE userId = :userId AND isSynced = 0")
+    /** Everything "Sync all" would send: a photo that was both sorted and favorited counts as two changes. */
+    @Query("""
+        SELECT (SELECT COUNT(DISTINCT assetId) FROM swipe_decisions WHERE userId = :userId AND isSynced = 0)
+             + (SELECT COUNT(*) FROM pending_favorites WHERE userId = :userId)
+    """)
     fun getGlobalUnsyncedCount(userId: String): Flow<Int>
 
     @Query("""
@@ -160,6 +165,25 @@ interface SwipeDecisionDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSyncHistoryList(history: List<SyncHistoryEntity>)
+
+    @Query("SELECT * FROM pending_favorites WHERE userId = :userId")
+    fun getPendingFavorites(userId: String): Flow<List<PendingFavoriteEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPendingFavorite(favorite: PendingFavoriteEntity)
+
+    @Query("DELETE FROM pending_favorites WHERE assetId IN (:assetIds) AND userId = :userId")
+    suspend fun deletePendingFavorites(assetIds: List<String>, userId: String)
+
+    /** Only where the saved value still is the [isFavorite] that was sent: one changed during the sync stays pending. */
+    @Query("DELETE FROM pending_favorites WHERE assetId IN (:assetIds) AND userId = :userId AND isFavorite = :isFavorite")
+    suspend fun deleteSyncedFavorites(assetIds: List<String>, userId: String, isFavorite: Boolean)
+
+    @Query("DELETE FROM pending_favorites")
+    suspend fun deleteAllPendingFavorites()
+
+    @Query("DELETE FROM pending_favorites WHERE userId = :userId")
+    suspend fun deleteAllPendingFavoritesForUser(userId: String)
 }
 
 

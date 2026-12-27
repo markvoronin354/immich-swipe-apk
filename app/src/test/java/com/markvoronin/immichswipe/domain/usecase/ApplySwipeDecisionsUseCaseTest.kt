@@ -238,6 +238,54 @@ class ApplySwipeDecisionsUseCaseTest {
     }
 
     @Test
+    fun `sent favorites are no longer pending`() {
+        val env = Env()
+        apply(env, emptyMap(), favorites = mapOf("on" to true, "off" to false))
+
+        assertEquals(
+            setOf(listOf("on") to true, listOf("off") to false),
+            env.daoCalls("deleteSyncedFavorites").map { it.args[0] to it.args[2] }.toSet()
+        )
+    }
+
+    @Test
+    fun `failed favorites stay pending`() {
+        val env = Env(failingApi = setOf("updateAssets"))
+        apply(env, emptyMap(), favorites = mapOf("on" to true))
+
+        assertTrue(env.daoCalls("deleteSyncedFavorites").isEmpty())
+    }
+
+    @Test
+    fun `a photo is favorited before it is locked`() {
+        val env = Env()
+        apply(env, mapOf("a" to SwipeDecision.LOCK), favorites = mapOf("a" to true))
+
+        val requests = env.apiCalls("updateAssets").map { it.args[0] as UpdateAssetsRequest }
+        assertEquals(listOf(true, null), requests.map { it.isFavorite })
+        assertEquals("locked", requests.last().visibility)
+    }
+
+    @Test
+    fun `the favorite of a deleted photo is dropped instead of sent`() {
+        val env = Env()
+        val result = apply(env, mapOf("a" to SwipeDecision.DELETE), favorites = mapOf("a" to true))
+
+        assertTrue(env.apiCalls("updateAssets").isEmpty())
+        assertEquals(listOf("a"), env.daoCalls("deletePendingFavorites").single().args[0])
+        assertTrue(result.failedFavoriteIds.isEmpty())
+    }
+
+    @Test
+    fun `the favorite of a photo that could not be deleted keeps waiting`() {
+        val env = Env(failingApi = setOf("deleteAssets"))
+        val result = apply(env, mapOf("a" to SwipeDecision.DELETE), favorites = mapOf("a" to true))
+
+        assertEquals(setOf("a"), result.failedFavoriteIds)
+        assertTrue(env.daoCalls("deletePendingFavorites").isEmpty())
+    }
+
+    @Test
     fun `successful favorites are not reported as failed`() {
         val env = Env()
         val result = apply(env, mapOf("keep" to SwipeDecision.KEEP), favorites = mapOf("f1" to true))
