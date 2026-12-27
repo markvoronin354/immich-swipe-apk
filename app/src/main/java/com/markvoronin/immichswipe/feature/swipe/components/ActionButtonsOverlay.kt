@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -47,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.markvoronin.immichswipe.R
@@ -260,6 +263,12 @@ fun ActionButtonsOverlay(
                     SideEffect { onCornerSizeChanged(pos, IntSize.Zero) }
                 } else {
                     val slide = remember { SurfaceSlide() }
+                    val spans = hasTabs && spansCard(
+                        count = buttons.size,
+                        across = cornerButtons.getValue(pos.across(horizontal)).size,
+                        length = if (horizontal) maxWidth else maxHeight,
+                        buttonSize = buttonSize
+                    )
                     Box(
                         modifier = Modifier
                             .align(alignment)
@@ -297,18 +306,33 @@ fun ActionButtonsOverlay(
                                 Modifier
                             }
                             if (merged && hasTabs) {
-                                MergedTab(cardTab(pos), buttons.size, buttonSize, horizontal, Modifier.matchParentSize())
+                                MergedTab(
+                                    tab = cardTab(pos, horizontal = horizontal, spans = spans),
+                                    count = buttons.size,
+                                    buttonSize = buttonSize,
+                                    horizontal = horizontal,
+                                    modifier = Modifier.matchParentSize()
+                                )
                             }
-                            val stack = @Composable {
+                            // Each button of a stack that spans the card gets an equal share of the edge.
+                            val stack = @Composable { share: Modifier ->
                                 buttons.forEachIndexed { index, button ->
-                                    val tab = cardTab(pos, index, buttons.size, horizontal, gap = if (merged) 0.dp else TabGap)
-                                    CompositionLocalProvider(LocalCardTab provides tab, content = button)
+                                    val tab = cardTab(pos, index, buttons.size, horizontal, if (merged) 0.dp else TabGap, spans)
+                                    CompositionLocalProvider(LocalCardTab provides tab) {
+                                        Box(modifier = share, propagateMinConstraints = true) { button() }
+                                    }
                                 }
                             }
                             if (horizontal) {
-                                Row(modifier = pill, horizontalArrangement = Arrangement.spacedBy(gap)) { stack() }
+                                Row(
+                                    modifier = if (spans) pill.fillMaxWidth() else pill,
+                                    horizontalArrangement = Arrangement.spacedBy(gap)
+                                ) { stack(if (spans) Modifier.weight(1f) else Modifier) }
                             } else {
-                                Column(modifier = pill, verticalArrangement = Arrangement.spacedBy(gap)) { stack() }
+                                Column(
+                                    modifier = if (spans) pill.fillMaxHeight() else pill,
+                                    verticalArrangement = Arrangement.spacedBy(gap)
+                                ) { stack(if (spans) Modifier.weight(1f) else Modifier) }
                             }
                         }
                     }
@@ -327,8 +351,10 @@ private fun MergedTab(tab: CardTab, count: Int, buttonSize: Dp, horizontal: Bool
         modifier = modifier.cardTabSurface(tab).insideCard(tab).drawBehind {
             val line = 1.dp.toPx()
             val inset = buttonSize.toPx() / 3
-            // The seams lie between the touch targets, which start before the tab does.
-            val before = (if (horizontal) tab.start else tab.top).toPx().coerceAtLeast(0f)
+            // The seams lie between the touch targets, which start before the tab does and may end after it.
+            val before = (if (horizontal) tab.start else tab.top).coerceAtLeast(0.dp).toPx()
+            val after = (if (horizontal) tab.end else tab.bottom).coerceAtLeast(0.dp).toPx()
+            val target = ((if (horizontal) size.width else size.height) + before + after) / count
             val seam = when {
                 relief != null -> listOf(relief.shadow to -line / 2, relief.highlight to line / 2)
                 glass != null -> listOf(glass.rim[1] to 0f)
@@ -336,7 +362,7 @@ private fun MergedTab(tab: CardTab, count: Int, buttonSize: Dp, horizontal: Bool
             }
             for (i in 1 until count) {
                 seam.forEach { (color, shift) ->
-                    val at = buttonSize.toPx() * i - before + shift
+                    val at = target * i - before + shift
                     drawLine(
                         color = color,
                         start = if (horizontal) Offset(at, inset) else Offset(inset, at),
@@ -390,6 +416,21 @@ internal fun fittingButtonSize(
     }
     return fitting.dp.coerceIn(MinButtonSize, full)
 }
+
+/** The corner at the other end of the edge that a stack at this one runs along. */
+internal fun IconPosition.across(horizontal: Boolean): IconPosition = when (this) {
+    IconPosition.TOP_LEFT -> if (horizontal) IconPosition.TOP_RIGHT else IconPosition.BOTTOM_LEFT
+    IconPosition.TOP_RIGHT -> if (horizontal) IconPosition.TOP_LEFT else IconPosition.BOTTOM_RIGHT
+    IconPosition.BOTTOM_LEFT -> if (horizontal) IconPosition.BOTTOM_RIGHT else IconPosition.TOP_LEFT
+    IconPosition.BOTTOM_RIGHT -> if (horizontal) IconPosition.BOTTOM_LEFT else IconPosition.TOP_RIGHT
+}
+
+/**
+ * Whether a stack of [count] buttons, along an edge of [length], joins the other side of the card: it does when the space
+ * left there is too small for another button, and none are [across] from it.
+ */
+internal fun spansCard(count: Int, across: Int, length: Dp, buttonSize: Dp): Boolean =
+    count > 1 && across == 0 && length - buttonSize * count < buttonSize
 
 /** A glass action button whose content squashes and springs back when tapped or long-pressed. */
 @Composable

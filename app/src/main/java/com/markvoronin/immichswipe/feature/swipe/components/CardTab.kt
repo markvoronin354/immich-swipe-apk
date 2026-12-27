@@ -30,8 +30,18 @@ internal val LocalCardTab = compositionLocalOf { cardTab(IconPosition.TOP_LEFT) 
 // Enough to hide a tab's outer corners and the shadow around them.
 private val EdgeReach = 40.dp
 
-/** The tab of the button at [index] out of [count] in the stack at [corner], with [gap] between it and its neighbours. */
-internal fun cardTab(corner: IconPosition, index: Int = 0, count: Int = 1, horizontal: Boolean = false, gap: Dp = 0.dp): CardTab {
+/**
+ * The tab of the button at [index] out of [count] in the stack at [corner], with [gap] between it and its neighbours. The
+ * last one of a stack that [spans] the card grows out of the edge across from the corner as well.
+ */
+internal fun cardTab(
+    corner: IconPosition,
+    index: Int = 0,
+    count: Int = 1,
+    horizontal: Boolean = false,
+    gap: Dp = 0.dp,
+    spans: Boolean = false
+): CardTab {
     val atTop = corner == IconPosition.TOP_LEFT || corner == IconPosition.TOP_RIGHT
     val atStart = corner == IconPosition.TOP_LEFT || corner == IconPosition.BOTTOM_LEFT
     fun side(onEdge: Boolean, hasNeighbour: Boolean) = when {
@@ -42,10 +52,10 @@ internal fun cardTab(corner: IconPosition, index: Int = 0, count: Int = 1, horiz
     val hasPrevious = index > 0
     val hasNext = index < count - 1
     return CardTab(
-        start = side(atStart, horizontal && hasPrevious),
-        top = side(atTop, !horizontal && hasPrevious),
-        end = side(!atStart, horizontal && hasNext),
-        bottom = side(!atTop, !horizontal && hasNext)
+        start = side(atStart || spans && horizontal, horizontal && hasPrevious),
+        top = side(atTop || spans && !horizontal, !horizontal && hasPrevious),
+        end = side(!atStart || spans && horizontal, horizontal && hasNext),
+        bottom = side(!atTop || spans && !horizontal, !horizontal && hasNext)
     )
 }
 
