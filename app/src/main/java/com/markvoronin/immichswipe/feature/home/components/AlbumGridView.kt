@@ -53,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -294,7 +293,7 @@ fun AlbumGridItem(
             .fillMaxWidth()
             .aspectRatio(AlbumGridTileAspectRatio)
             .alpha(if (isUnavailable) UnavailableAlbumAlpha else 1f)
-            .raised(RoundedCornerShape(corner), ReliefDepth.MEDIUM)
+            .raised(RoundedCornerShape(corner), ReliefDepth.MEDIUM, alpha = coverSurfaceAlpha())
             .clip(RoundedCornerShape(corner))
             .then(if (isSelecting) Modifier.semantics { selected = isSelected } else Modifier)
             // The card's own onClick has no long press.
@@ -329,6 +328,7 @@ fun AlbumGridItem(
                         .sharedAlbumCover(album.id, coverOrder, GridCoverCorner, otherCorner = ListCoverCorner, isOnScreen)
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .coverScrim(isInGrid = true)
                         .then(if (isCompleted) Modifier.alpha(0.8f) else Modifier),
                     error = {
                         Box(
@@ -356,6 +356,8 @@ fun AlbumGridItem(
                             isOnScreen = isOnScreen
                         )
                         .fillMaxSize()
+                        // Special collections use light pastel gradients: skip the dark scrim and use dark text.
+                        .then(if (isVirtualCollection) Modifier else Modifier.coverScrim(isInGrid = true))
                         .virtualCollectionBackground(album.id, isInGrid = true)
                 )
                 // Same expressive shape as in list view, sized like the Settings item icons
@@ -382,23 +384,6 @@ fun AlbumGridItem(
                     .sharedAlbumLabel(album.id, coverOrder, isInGrid = true, isOnScreen)
                     .fillMaxSize()
             ) {
-                // Special collections use light pastel gradients: skip the dark scrim and use dark text.
-                if (!isVirtualCollection) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .fillMaxHeight(0.6f)
-                            .background(
-                                // Covers only the text area so the photo stays bright; tall enough for a two-line name.
-                                Brush.verticalGradient(
-                                    0f to Color.Transparent,
-                                    0.3f to Color.Black.copy(alpha = 0.5f),
-                                    1f to Color.Black.copy(alpha = 0.85f)
-                                )
-                            )
-                    )
-                }
                 val labelColor = if (isVirtualCollection) Color.Black.copy(alpha = 0.87f) else Color.White
 
                 // While selecting, the selection mark takes the badge's corner.
