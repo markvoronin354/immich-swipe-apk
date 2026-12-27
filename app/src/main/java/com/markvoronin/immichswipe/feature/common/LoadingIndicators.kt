@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -132,31 +131,4 @@ fun CookieLoadingIndicator(
             MaterialShapes.Cookie7Sided,
         ),
     )
-}
-
-/**
- * Morphing shape loader for spinners over photos/videos. Uses its own shape set so it reads
- * differently from the default one used by pull-to-refresh. Appears only after [MediaLoaderDelayMs]
- * and fades in, so quick loads show nothing.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun MediaLoadingIndicator(
-    modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-) {
-    DelayedVisibility(modifier) {
-        ContainedLoadingIndicator(
-            modifier = Modifier.size(size),
-            containerColor = containerColor,
-            indicatorColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            polygons = listOf(
-                MaterialShapes.Cookie6Sided,
-                MaterialShapes.Clover4Leaf,
-                MaterialShapes.Flower,
-                MaterialShapes.Gem,
-            ),
-        )
-    }
 }
