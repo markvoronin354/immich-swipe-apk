@@ -1,0 +1,6 @@
+- Two new app styles: soft Neumorphic, and frosted Glass over a background or your own photo
+- Sync all: send the changes of every album at once, including favorites
+- Press and hold albums on the home screen to delete them; your photos stay in Immich
+- Livelier swiping, and a size slider for the buttons on the card
+- What's new: browse the notes of past releases
+- Fixed changes and favorites that could get lost, and outdated album counts
