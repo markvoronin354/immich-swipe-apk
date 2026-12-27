@@ -9,6 +9,9 @@ import org.junit.runner.RunWith
 /**
  * Records which code the main journeys run, so release builds ship it precompiled.
  * Run with `./gradlew :app:generateReleaseBaselineProfile`; the result lands in app/src/release/generated/.
+ *
+ * Check that most methods start with H (hot): Android precompiles those. A tablet with Android 14 left it out for most
+ * of them, so the H was added to the generated rules afterwards; a phone with Android 16 sets it by itself.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -21,6 +24,6 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
         waitForHome()
-        fullJourney()
+        inEveryAppStyle { fullJourney() }
     }
 }

@@ -29,6 +29,8 @@ private const val SETTLE_MILLIS = 1_500L
 // Long enough for a card swipe, an undo or a small toggle animation to finish.
 private const val SHORT_SETTLE_MILLIS = 800L
 
+private val APP_STYLES = listOf("Standard", "Neumorphic", "Glass")
+
 val targetAppId: String
     get() = InstrumentationRegistry.getArguments().getString("targetAppId")
         ?.takeIf { it.isNotEmpty() }
@@ -38,6 +40,26 @@ fun MacrobenchmarkScope.waitForHome() {
     // The virtual albums' group exists on every account, once the album list has loaded.
     check(device.wait(Until.hasObject(By.text("Smart collections")), HOME_WAIT_MILLIS)) {
         "Album list not found. Sign in once in the benchmark build ($packageName) before running."
+    }
+}
+
+/**
+ * Runs [block] once in each app style, since each draws its surfaces with its own code. Starts and ends on the home
+ * screen; the style that was chosen comes last, so it is still chosen afterwards.
+ */
+fun MacrobenchmarkScope.inEveryAppStyle(block: MacrobenchmarkScope.() -> Unit) {
+    openSettings()
+    val chosen = APP_STYLES.first { device.hasObject(By.checked(true).hasDescendant(By.text(it))) }
+    device.pressBack()
+    waitForHome()
+    (APP_STYLES - chosen + chosen).forEach { style ->
+        openSettings()
+        tap(By.text(style))
+        SystemClock.sleep(SETTLE_MILLIS)
+        device.pressBack()
+        waitForHome()
+        SystemClock.sleep(SETTLE_MILLIS)
+        block()
     }
 }
 
@@ -80,8 +102,8 @@ private fun MacrobenchmarkScope.sortAlbumAndBack() {
     device.pressBack()
     SystemClock.sleep(SHORT_SETTLE_MILLIS)
 
-    // The progress pill in the header opens the sorting summary.
-    tap(By.text(Pattern.compile("\\d+%")))
+    // The progress bar in the header opens the sorting summary.
+    tap(By.text(Pattern.compile("[\\d,]+ left")))
     SystemClock.sleep(SETTLE_MILLIS)
     device.pressBack()
     SystemClock.sleep(SHORT_SETTLE_MILLIS)
@@ -92,6 +114,8 @@ private fun MacrobenchmarkScope.sortAlbumAndBack() {
 }
 
 private fun MacrobenchmarkScope.openDuplicatesAndBack() {
+    // Only listed when the account has duplicates.
+    if (!device.hasObject(By.text("Duplicates"))) return
     tap(By.text("Duplicates"))
     SystemClock.sleep(SETTLE_MILLIS)
     device.pressBack()
@@ -99,9 +123,14 @@ private fun MacrobenchmarkScope.openDuplicatesAndBack() {
     SystemClock.sleep(SETTLE_MILLIS)
 }
 
-private fun MacrobenchmarkScope.openSettingsSubmenusAndBack() {
+private fun MacrobenchmarkScope.openSettings() {
     tap(By.desc("Account"))
     tap(By.desc("Settings"))
+    check(device.wait(Until.hasObject(By.text("App style")), WAIT_MILLIS)) { "Settings never opened." }
+}
+
+private fun MacrobenchmarkScope.openSettingsSubmenusAndBack() {
+    openSettings()
     listOf("Interactions", "Swipe card action buttons").forEach { submenu ->
         tap(By.text(submenu))
         SystemClock.sleep(SETTLE_MILLIS)
