@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the "What's new" popup says about past releases. -->
+<resources>
+    <!-- 4.9.0 -->
+    <string name="notes_4_9_0_people_title">People in your photos</string>
+    <string name="notes_4_9_0_people_text">See who is in a photo, name them, and add or remove faces.</string>
+    <string name="notes_4_9_0_albums_title">A smarter album picker</string>
+    <string name="notes_4_9_0_albums_text">See which albums a photo is already in, and add it to them or take it out.</string>
+    <string name="notes_4_9_0_rotation_title">Rotation that fits in</string>
+    <string name="notes_4_9_0_rotation_text">Rotating a photo keeps the crops and mirrors you made in Immich.</string>
+    <string name="notes_4_9_0_speed_title">Faster big albums</string>
+    <string name="notes_4_9_0_speed_text">Unchanged albums open right away, and swiping through big ones is faster.</string>
+    <string name="notes_4_9_0_fixes_title">Right totals, kept settings</string>
+    <string name="notes_4_9_0_fixes_text">Album totals are correct, your settings survive a logout, and Best Shot no longer crashes the app.</string>
+    <!-- 4.8.0 -->
+    <string name="notes_4_8_0_live_title">Live photos</string>
+    <string name="notes_4_8_0_live_text">Play a photo\'s motion clip with the LIVE pill on the card.</string>
+    <string name="notes_4_8_0_rating_title">Star ratings</string>
+    <string name="notes_4_8_0_rating_text">Drop the card on one of five stars, or tap the stars in the details.</string>
+    <string name="notes_4_8_0_album_title">Drag to an album</string>
+    <string name="notes_4_8_0_album_text">Set swiping down to Album, then drop the card on the album you want.</string>
+    <string name="notes_4_8_0_settings_title">A page for swipe actions</string>
+    <string name="notes_4_8_0_settings_text">What each swipe does now has its own page in the settings.</string>
+    <!-- 4.7.0 -->
+    <string name="notes_4_7_0_actions_title">Your own swipe actions</string>
+    <string name="notes_4_7_0_actions_text">Choose what swiping left, right, up and down does.</string>
+    <string name="notes_4_7_0_album_title">New albums while you sort</string>
+    <string name="notes_4_7_0_album_text">Create an album right in the album picker. The ones you used last come first.</string>
+    <string name="notes_4_7_0_description_title">Photo descriptions</string>
+    <string name="notes_4_7_0_description_text">Add or edit a photo\'s description in its details.</string>
+    <string name="notes_4_7_0_servers_title">More servers can connect</string>
+    <string name="notes_4_7_0_servers_text">Servers behind a proxy or with a private certificate work too.</string>
+    <string name="notes_4_7_0_permissions_title">Missing permissions, by name</string>
+    <string name="notes_4_7_0_permissions_text">The app tells you which permissions your API key lacks.</string>
+    <!-- 4.6.0 -->
+    <string name="notes_4_6_0_transitions_title">Smoother page changes</string>
+    <string name="notes_4_6_0_transitions_text">Pages slide over each other, and an album\'s name flies into the title.</string>
+    <string name="notes_4_6_0_viewer_title">Fullscreen from the card</string>
+    <string name="notes_4_6_0_viewer_text">The viewer grows out of the card and shrinks back into it.</string>
+    <string name="notes_4_6_0_controls_title">Hide the buttons</string>
+    <string name="notes_4_6_0_controls_text">Press and hold the card to hide its buttons. Tap to bring them back.</string>
+    <string name="notes_4_6_0_duplicates_title">Duplicates, redesigned</string>
+    <string name="notes_4_6_0_duplicates_text">A new look, a better fullscreen preview and a filter for undecided groups.</string>
+    <string name="notes_4_6_0_speed_title">A faster start</string>
+    <string name="notes_4_6_0_speed_text">The app opens faster and moves more smoothly.</string>
+    <!-- 4.5.1 -->
+    <string name="notes_4_5_1_deck_title">No more reshuffling</string>
+    <string name="notes_4_5_1_deck_text">Photos stay in order while an album loads for the first time.</string>
+    <string name="notes_4_5_1_rotation_title">Rotating stays put</string>
+    <string name="notes_4_5_1_rotation_text">Rotating a photo you already sorted no longer jumps to the next one.</string>
+    <string name="notes_4_5_1_viewer_title">A cleaner viewer</string>
+    <string name="notes_4_5_1_viewer_text">One photo\'s error no longer flashes up on the next.</string>
+    <!-- 4.5.0 -->
+    <string name="notes_4_5_0_palettes_title">Color palettes</string>
+    <string name="notes_4_5_0_palettes_text">Pick one of five palettes, use your wallpaper\'s colors, or make your own.</string>
+    <string name="notes_4_5_0_toolbar_title">Arrange the toolbar</string>
+    <string name="notes_4_5_0_toolbar_text">Drag its buttons into the order you like, with a live preview.</string>
+    <string name="notes_4_5_0_labels_title">Button labels</string>
+    <string name="notes_4_5_0_labels_text">The toolbar\'s buttons have names, which you can turn off.</string>
+    <string name="notes_4_5_0_video_title">Tap to pause</string>
+    <string name="notes_4_5_0_video_text">Tap a video to pause it, and again to go on.</string>
+    <string name="notes_4_5_0_look_title">A fresh look</string>
+    <string name="notes_4_5_0_look_text">Material 3 Expressive across the app, drawn from edge to edge.</string>
+    <!-- 4.4.0 -->
+    <string name="notes_4_4_0_look_title">Springy controls</string>
+    <string name="notes_4_4_0_look_text">Buttons bounce, loading animations are new, and so is the sort menu.</string>
+    <string name="notes_4_4_0_glass_title">See-through buttons</string>
+    <string name="notes_4_4_0_glass_text">The buttons on the card and in the viewer share one glassy look.</string>
+    <string name="notes_4_4_0_details_title">Albums in the details</string>
+    <string name="notes_4_4_0_details_text">The details are on frosted glass and list the albums a photo is in.</string>
+    <string name="notes_4_4_0_raw_title">RAW photos upright</string>
+    <string name="notes_4_4_0_raw_text">RAW photos are shown the right way up.</string>
+    <!-- 4.3.1 -->
+    <string name="notes_4_3_1_resolution_title">Full resolution</string>
+    <string name="notes_4_3_1_resolution_text">See a photo in full resolution, and keep it on while you swipe.</string>
+    <string name="notes_4_3_1_zoom_title">Closer zoom</string>
+    <string name="notes_4_3_1_zoom_text">Pinch to zoom in up to 10x instead of 5x.</string>
+    <string name="notes_4_3_1_reset_title">A safer reset</string>
+    <string name="notes_4_3_1_reset_text">Resetting the duplicates only affects photos that have some.</string>
+    <!-- 4.3.0 -->
+    <string name="notes_4_3_0_undo_title">Swipe down to go back</string>
+    <string name="notes_4_3_0_undo_text">Swiping down brings back the last photo, and the card follows your finger.</string>
+    <string name="notes_4_3_0_timeline_title">A clearer timeline</string>
+    <string name="notes_4_3_0_timeline_text">The current photo is in the middle, and larger than the others.</string>
+    <string name="notes_4_3_0_bestshot_title">A better Best Shot</string>
+    <string name="notes_4_3_0_bestshot_text">It checks faces at full size, and every group has its own AI button.</string>
+    <string name="notes_4_3_0_rotation_title">Rotation syncs again</string>
+    <string name="notes_4_3_0_rotation_text">Rotating photos no longer fails to sync.</string>
+    <!-- 4.2.0 -->
+    <string name="notes_4_2_0_keys_title">Encrypted API keys</string>
+    <string name="notes_4_2_0_keys_text">Your keys are stored encrypted, and only ever sent to your own server.</string>
+    <string name="notes_4_2_0_http_title">A warning when it\'s unsafe</string>
+    <string name="notes_4_2_0_http_text">The app asks before it sends your key to a public server without encryption.</string>
+    <string name="notes_4_2_0_sync_title">Failed syncs aren\'t lost</string>
+    <string name="notes_4_2_0_sync_text">Changes that fail stay pending, and you get a warning.</string>
+    <string name="notes_4_2_0_albums_title">Big albums in full</string>
+    <string name="notes_4_2_0_albums_text">Albums with more than 5,000 photos are no longer cut short.</string>
+    <string name="notes_4_2_0_imports_title">Safer imports</string>
+    <string name="notes_4_2_0_imports_text">Importing a backup only touches the accounts in it.</string>
+    <!-- 4.1.1 -->
+    <string name="notes_4_1_1_tutorial_title">An updated tutorial</string>
+    <string name="notes_4_1_1_tutorial_text">It now matches the new duplicates screen.</string>
+    <!-- 4.1.0 -->
+    <string name="notes_4_1_0_bestshot_title">Best Shot</string>
+    <string name="notes_4_1_0_bestshot_text">AI picks the best photo of each group of duplicates.</string>
+    <string name="notes_4_1_0_duplicates_title">Duplicates, redesigned</string>
+    <string name="notes_4_1_0_duplicates_text">Their screen now looks and works like the one for swiping.</string>
+    <string name="notes_4_1_0_reminder_title">Cleanup reminders</string>
+    <string name="notes_4_1_0_reminder_text">A notification reminds you to tidy up, as often as you like.</string>
+    <string name="notes_4_1_0_storage_title">Storage at a glance</string>
+    <string name="notes_4_1_0_storage_text">The account menu shows how much space you use.</string>
+    <!-- 4.0.1 -->
+    <string name="notes_4_0_1_quality_title">Duplicates in original quality</string>
+    <string name="notes_4_0_1_quality_text">Fullscreen shows the original photos.</string>
+    <string name="notes_4_0_1_landscape_title">Landscape on tablets</string>
+    <string name="notes_4_0_1_landscape_text">The app turns along with your tablet.</string>
+    <string name="notes_4_0_1_fixes_title">Repairs</string>
+    <string name="notes_4_0_1_fixes_text">The locked folder works again, and photo counts are right.</string>
+    <!-- 4.0.0 -->
+    <string name="notes_4_0_0_duplicates_title">More for duplicates</string>
+    <string name="notes_4_0_0_duplicates_text">Keep or delete a whole group, move between groups, and see photos in fullscreen.</string>
+    <string name="notes_4_0_0_doubletap_title">Double tap your way</string>
+    <string name="notes_4_0_0_doubletap_text">Choose if it opens fullscreen or marks a favorite.</string>
+    <string name="notes_4_0_0_stacking_title">Stack the buttons</string>
+    <string name="notes_4_0_0_stacking_text">Buttons in the same corner line up horizontally or vertically.</string>
+    <string name="notes_4_0_0_login_title">A new login screen</string>
+    <string name="notes_4_0_0_login_text">Redesigned from scratch. The list and grid switch moved to the home screen.</string>
+    <string name="notes_4_0_0_network_title">Better on bad connections</string>
+    <string name="notes_4_0_0_network_text">The app tries again when a request fails.</string>
+</resources>

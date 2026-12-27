@@ -631,4 +631,23 @@
     <string name="people_create_named">Crear «%1$s»</string>
     <string name="people_error">No se pudo guardar el cambio. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="people_error_permission">A tu clave de API le falta el permiso %1$s.</string>
+
+    <!-- What's new: the texts of WHATS_NEW_RELEASE -->
+    <string name="whats_new_title">Novedades</string>
+    <string name="whats_new_version">Versión %1$s</string>
+    <string name="whats_new_past">Versiones anteriores</string>
+    <string name="whats_new_styles_title">Dos estilos nuevos</string>
+    <string name="whats_new_styles_text">Neumórfico es suave y con relieve. Cristal coloca paneles esmerilados sobre un fondo o sobre una foto tuya.</string>
+    <string name="whats_new_styles_action">Elegir un estilo</string>
+    <string name="whats_new_sync_title">Sincronizar todo</string>
+    <string name="whats_new_sync_text">Envía los cambios de todos los álbumes a la vez, incluidos los favoritos.</string>
+    <string name="whats_new_albums_title">Eliminar álbumes</string>
+    <string name="whats_new_albums_text">Mantén pulsados los álbumes en la pantalla de inicio para seleccionarlos. Las fotos se quedan en Immich.</string>
+    <string name="whats_new_swiping_title">Deslizar con más vida</string>
+    <string name="whats_new_swiping_text">Las fotos vuelan hacia los contadores de arriba y cada acción tiene su propia vibración.</string>
+    <string name="whats_new_buttons_title">Botones a tu medida</string>
+    <string name="whats_new_buttons_text">Haz más pequeños o más grandes los botones de la tarjeta en los ajustes.</string>
+    <string name="whats_new_fixes_title">Sincronización más segura</string>
+    <string name="whats_new_fixes_text">Los cambios hechos durante una sincronización ya no se pierden y los favoritos se conservan al cerrar la aplicación.</string>
+    <string name="whats_new_close">Entendido</string>
 </resources>

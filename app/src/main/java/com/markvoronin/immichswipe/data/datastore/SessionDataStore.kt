@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.markvoronin.immichswipe.core.SecretStore
+import com.markvoronin.immichswipe.core.whatsNewSeenAtStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -88,6 +89,7 @@ class SessionDataStore(private val context: Context) {
         private val KEY_INITIAL_INSTALL_PROCESSED = booleanPreferencesKey("initial_install_processed")
         private val KEY_HAS_COMPLETED_SWIPE_TUTORIAL = booleanPreferencesKey("has_completed_swipe_tutorial")
         private val KEY_HAS_COMPLETED_DUPLICATES_TUTORIAL = booleanPreferencesKey("has_completed_duplicates_tutorial")
+        private val KEY_WHATS_NEW_SEEN = stringPreferencesKey("whats_new_seen")
         private val KEY_SKIP_DEEP_ANALYZE_CONFIRMATION = booleanPreferencesKey("skip_deep_analyze_confirmation")
     }
 
@@ -464,8 +466,11 @@ class SessionDataStore(private val context: Context) {
 
     suspend fun initializeTutorialStateForInstallOrUpgrade() {
         context.dataStore.edit { prefs ->
+            val hasExistingAccount = prefs[KEY_BASE_URL] != null || prefs[KEY_API_KEY] != null
+            val usedBefore = hasExistingAccount || prefs[KEY_INITIAL_INSTALL_PROCESSED] == true
+            whatsNewSeenAtStart(prefs[KEY_WHATS_NEW_SEEN], usedBefore)?.let { prefs[KEY_WHATS_NEW_SEEN] = it }
+
             if (prefs[KEY_INITIAL_INSTALL_PROCESSED] != true) {
-                val hasExistingAccount = prefs[KEY_BASE_URL] != null || prefs[KEY_API_KEY] != null
                 if (prefs[KEY_HAS_COMPLETED_SWIPE_TUTORIAL] == null) {
                     prefs[KEY_HAS_COMPLETED_SWIPE_TUTORIAL] = hasExistingAccount
                 }
@@ -486,6 +491,9 @@ class SessionDataStore(private val context: Context) {
         prefs[KEY_HAS_COMPLETED_DUPLICATES_TUTORIAL] ?: (prefs[KEY_BASE_URL] != null || prefs[KEY_API_KEY] != null)
     }
     suspend fun setHasCompletedDuplicatesTutorial(completed: Boolean) { context.dataStore.edit { it[KEY_HAS_COMPLETED_DUPLICATES_TUTORIAL] = completed } }
+
+    fun getWhatsNewSeen(): Flow<String?> = context.dataStore.data.map { it[KEY_WHATS_NEW_SEEN] }
+    suspend fun saveWhatsNewSeen(release: String) { context.dataStore.edit { it[KEY_WHATS_NEW_SEEN] = release } }
 
     fun skipDeepAnalyzeConfirmation(): Flow<Boolean> = context.dataStore.data.map { prefs ->
         prefs[KEY_SKIP_DEEP_ANALYZE_CONFIRMATION] ?: false

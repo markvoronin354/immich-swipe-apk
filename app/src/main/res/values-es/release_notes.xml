@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the "What's new" popup says about past releases. -->
+<resources>
+    <!-- 4.9.0 -->
+    <string name="notes_4_9_0_people_title">Las personas de tus fotos</string>
+    <string name="notes_4_9_0_people_text">Mira quién sale en una foto, ponle nombre y añade o quita caras.</string>
+    <string name="notes_4_9_0_albums_title">Un selector de álbumes más listo</string>
+    <string name="notes_4_9_0_albums_text">Mira en qué álbumes está ya una foto, y añádela o quítala.</string>
+    <string name="notes_4_9_0_rotation_title">Rotación sin sorpresas</string>
+    <string name="notes_4_9_0_rotation_text">Al rotar una foto se conservan los recortes y los reflejos que hiciste en Immich.</string>
+    <string name="notes_4_9_0_speed_title">Álbumes grandes más rápidos</string>
+    <string name="notes_4_9_0_speed_text">Los álbumes sin cambios se abren al momento, y ordenar los grandes es más rápido.</string>
+    <string name="notes_4_9_0_fixes_title">Totales correctos, ajustes a salvo</string>
+    <string name="notes_4_9_0_fixes_text">Los totales de los álbumes son correctos, tus ajustes se conservan al cerrar sesión y Best Shot ya no cierra la aplicación.</string>
+    <!-- 4.8.0 -->
+    <string name="notes_4_8_0_live_title">Fotos en movimiento</string>
+    <string name="notes_4_8_0_live_text">Reproduce el clip de una foto con la etiqueta LIVE de la tarjeta.</string>
+    <string name="notes_4_8_0_rating_title">Valoración con estrellas</string>
+    <string name="notes_4_8_0_rating_text">Suelta la tarjeta sobre una de las cinco estrellas, o toca las estrellas en los detalles.</string>
+    <string name="notes_4_8_0_album_title">Arrastrar a un álbum</string>
+    <string name="notes_4_8_0_album_text">Elige Álbum para deslizar hacia abajo y suelta la tarjeta sobre el álbum que quieras.</string>
+    <string name="notes_4_8_0_settings_title">Una página para las acciones</string>
+    <string name="notes_4_8_0_settings_text">Lo que hace cada deslizamiento tiene ahora su propia página en los ajustes.</string>
+    <!-- 4.7.0 -->
+    <string name="notes_4_7_0_actions_title">Tus propias acciones</string>
+    <string name="notes_4_7_0_actions_text">Elige qué hace deslizar a la izquierda, a la derecha, hacia arriba y hacia abajo.</string>
+    <string name="notes_4_7_0_album_title">Álbumes nuevos mientras ordenas</string>
+    <string name="notes_4_7_0_album_text">Crea un álbum desde el propio selector. Los últimos que usaste salen primero.</string>
+    <string name="notes_4_7_0_description_title">Descripciones de fotos</string>
+    <string name="notes_4_7_0_description_text">Añade o edita la descripción de una foto en sus detalles.</string>
+    <string name="notes_4_7_0_servers_title">Más servidores compatibles</string>
+    <string name="notes_4_7_0_servers_text">También funcionan los servidores tras un proxy o con un certificado privado.</string>
+    <string name="notes_4_7_0_permissions_title">Permisos que faltan, por su nombre</string>
+    <string name="notes_4_7_0_permissions_text">La aplicación te dice qué permisos le faltan a tu clave de API.</string>
+    <!-- 4.6.0 -->
+    <string name="notes_4_6_0_transitions_title">Cambios de página más fluidos</string>
+    <string name="notes_4_6_0_transitions_text">Las páginas se deslizan una sobre otra y el nombre del álbum vuela hasta el título.</string>
+    <string name="notes_4_6_0_viewer_title">Pantalla completa desde la tarjeta</string>
+    <string name="notes_4_6_0_viewer_text">El visor crece desde la tarjeta y vuelve a ella.</string>
+    <string name="notes_4_6_0_controls_title">Ocultar los botones</string>
+    <string name="notes_4_6_0_controls_text">Mantén pulsada la tarjeta para ocultar sus botones. Toca para recuperarlos.</string>
+    <string name="notes_4_6_0_duplicates_title">Duplicados, rediseñados</string>
+    <string name="notes_4_6_0_duplicates_text">Nuevo aspecto, mejor vista en pantalla completa y un filtro para los grupos sin decidir.</string>
+    <string name="notes_4_6_0_speed_title">Un inicio más rápido</string>
+    <string name="notes_4_6_0_speed_text">La aplicación se abre antes y se mueve con más fluidez.</string>
+    <!-- 4.5.1 -->
+    <string name="notes_4_5_1_deck_title">Las fotos ya no se mezclan</string>
+    <string name="notes_4_5_1_deck_text">Las fotos mantienen su orden mientras un álbum se carga por primera vez.</string>
+    <string name="notes_4_5_1_rotation_title">Rotar no cambia de foto</string>
+    <string name="notes_4_5_1_rotation_text">Rotar una foto ya ordenada ya no salta a la siguiente.</string>
+    <string name="notes_4_5_1_viewer_title">Un visor más limpio</string>
+    <string name="notes_4_5_1_viewer_text">El error de una foto ya no aparece un instante en la siguiente.</string>
+    <!-- 4.5.0 -->
+    <string name="notes_4_5_0_palettes_title">Paletas de colores</string>
+    <string name="notes_4_5_0_palettes_text">Elige una de las cinco paletas, usa los colores de tu fondo de pantalla o crea la tuya.</string>
+    <string name="notes_4_5_0_toolbar_title">Organiza la barra</string>
+    <string name="notes_4_5_0_toolbar_text">Arrastra sus botones al orden que quieras, con una vista previa en directo.</string>
+    <string name="notes_4_5_0_labels_title">Botones con nombre</string>
+    <string name="notes_4_5_0_labels_text">Los botones de la barra tienen nombre, y puedes ocultarlo.</string>
+    <string name="notes_4_5_0_video_title">Toca para pausar</string>
+    <string name="notes_4_5_0_video_text">Toca un video para pausarlo, y otra vez para seguir.</string>
+    <string name="notes_4_5_0_look_title">Una cara nueva</string>
+    <string name="notes_4_5_0_look_text">Material 3 Expressive en toda la aplicación, de borde a borde.</string>
+    <!-- 4.4.0 -->
+    <string name="notes_4_4_0_look_title">Controles con rebote</string>
+    <string name="notes_4_4_0_look_text">Los botones rebotan, y las animaciones de carga y el menú de orden son nuevos.</string>
+    <string name="notes_4_4_0_glass_title">Botones transparentes</string>
+    <string name="notes_4_4_0_glass_text">Los botones de la tarjeta y del visor comparten el mismo aspecto de cristal.</string>
+    <string name="notes_4_4_0_details_title">Álbumes en los detalles</string>
+    <string name="notes_4_4_0_details_text">Los detalles están sobre cristal esmerilado e indican los álbumes de cada foto.</string>
+    <string name="notes_4_4_0_raw_title">Fotos RAW derechas</string>
+    <string name="notes_4_4_0_raw_text">Las fotos RAW se muestran en la orientación correcta.</string>
+    <!-- 4.3.1 -->
+    <string name="notes_4_3_1_resolution_title">Resolución completa</string>
+    <string name="notes_4_3_1_resolution_text">Mira una foto en resolución completa, y mantenla activada al deslizar.</string>
+    <string name="notes_4_3_1_zoom_title">Más zoom</string>
+    <string name="notes_4_3_1_zoom_text">Pellizca para ampliar hasta 10x en lugar de 5x.</string>
+    <string name="notes_4_3_1_reset_title">Un restablecimiento más seguro</string>
+    <string name="notes_4_3_1_reset_text">Restablecer los duplicados solo afecta a las fotos que los tienen.</string>
+    <!-- 4.3.0 -->
+    <string name="notes_4_3_0_undo_title">Desliza hacia abajo para volver</string>
+    <string name="notes_4_3_0_undo_text">Deslizar hacia abajo recupera la última foto, y la tarjeta sigue tu dedo.</string>
+    <string name="notes_4_3_0_timeline_title">Una línea de tiempo más clara</string>
+    <string name="notes_4_3_0_timeline_text">La foto actual está en el centro y es más grande que las demás.</string>
+    <string name="notes_4_3_0_bestshot_title">Un Best Shot mejor</string>
+    <string name="notes_4_3_0_bestshot_text">Analiza las caras a tamaño completo, y cada grupo tiene su botón de IA.</string>
+    <string name="notes_4_3_0_rotation_title">La rotación se sincroniza</string>
+    <string name="notes_4_3_0_rotation_text">Las fotos rotadas ya no fallan al sincronizarse.</string>
+    <!-- 4.2.0 -->
+    <string name="notes_4_2_0_keys_title">Claves de API cifradas</string>
+    <string name="notes_4_2_0_keys_text">Tus claves se guardan cifradas y solo se envían a tu servidor.</string>
+    <string name="notes_4_2_0_http_title">Un aviso si no es seguro</string>
+    <string name="notes_4_2_0_http_text">La aplicación pregunta antes de enviar tu clave sin cifrar a un servidor público.</string>
+    <string name="notes_4_2_0_sync_title">Los fallos no se pierden</string>
+    <string name="notes_4_2_0_sync_text">Los cambios que fallan quedan pendientes y recibes un aviso.</string>
+    <string name="notes_4_2_0_albums_title">Álbumes grandes al completo</string>
+    <string name="notes_4_2_0_albums_text">Los álbumes de más de 5000 fotos ya no se cortan.</string>
+    <string name="notes_4_2_0_imports_title">Importaciones más seguras</string>
+    <string name="notes_4_2_0_imports_text">Importar una copia solo afecta a las cuentas que contiene.</string>
+    <!-- 4.1.1 -->
+    <string name="notes_4_1_1_tutorial_title">Un tutorial al día</string>
+    <string name="notes_4_1_1_tutorial_text">Ahora coincide con la nueva pantalla de duplicados.</string>
+    <!-- 4.1.0 -->
+    <string name="notes_4_1_0_bestshot_title">Best Shot</string>
+    <string name="notes_4_1_0_bestshot_text">La IA elige la mejor foto de cada grupo de duplicados.</string>
+    <string name="notes_4_1_0_duplicates_title">Duplicados rediseñados</string>
+    <string name="notes_4_1_0_duplicates_text">Su pantalla ahora se parece a la de deslizar.</string>
+    <string name="notes_4_1_0_reminder_title">Recordatorios de limpieza</string>
+    <string name="notes_4_1_0_reminder_text">Una notificación te recuerda hacer limpieza, tan a menudo como quieras.</string>
+    <string name="notes_4_1_0_storage_title">El almacenamiento de un vistazo</string>
+    <string name="notes_4_1_0_storage_text">El menú de la cuenta muestra cuánto espacio usas.</string>
+    <!-- 4.0.1 -->
+    <string name="notes_4_0_1_quality_title">Duplicados en calidad original</string>
+    <string name="notes_4_0_1_quality_text">La pantalla completa muestra las fotos originales.</string>
+    <string name="notes_4_0_1_landscape_title">Horizontal en tabletas</string>
+    <string name="notes_4_0_1_landscape_text">La aplicación gira con tu tableta.</string>
+    <string name="notes_4_0_1_fixes_title">Reparaciones</string>
+    <string name="notes_4_0_1_fixes_text">La carpeta bloqueada vuelve a funcionar y el número de fotos es correcto.</string>
+    <!-- 4.0.0 -->
+    <string name="notes_4_0_0_duplicates_title">Más opciones para duplicados</string>
+    <string name="notes_4_0_0_duplicates_text">Conserva o elimina un grupo entero, pasa de un grupo a otro y mira las fotos en pantalla completa.</string>
+    <string name="notes_4_0_0_doubletap_title">Doble toque a tu manera</string>
+    <string name="notes_4_0_0_doubletap_text">Elige si abre la pantalla completa o marca como favorita.</string>
+    <string name="notes_4_0_0_stacking_title">Apila los botones</string>
+    <string name="notes_4_0_0_stacking_text">Los botones de una misma esquina se alinean en horizontal o en vertical.</string>
+    <string name="notes_4_0_0_login_title">Nueva pantalla de inicio de sesión</string>
+    <string name="notes_4_0_0_login_text">Rediseñada por completo. El cambio entre lista y cuadrícula pasó al inicio.</string>
+    <string name="notes_4_0_0_network_title">Mejor con mala conexión</string>
+    <string name="notes_4_0_0_network_text">La aplicación vuelve a intentarlo cuando falla una petición.</string>
+</resources>

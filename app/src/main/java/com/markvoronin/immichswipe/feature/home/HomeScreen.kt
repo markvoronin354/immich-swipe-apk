@@ -93,6 +93,7 @@ import com.markvoronin.immichswipe.feature.home.components.albumSectionSizes
 import com.markvoronin.immichswipe.feature.home.components.alignHiddenAlbumLayout
 import com.markvoronin.immichswipe.feature.home.components.sharedAlbumName
 import com.markvoronin.immichswipe.feature.home.components.StatsPopup
+import com.markvoronin.immichswipe.feature.home.components.WhatsNewPopup
 import com.markvoronin.immichswipe.feature.settings.SettingsScreen
 import com.markvoronin.immichswipe.feature.settings.SettingsViewModel
 import com.markvoronin.immichswipe.feature.swipe.SwipeScreen
@@ -503,6 +504,19 @@ fun HomeScreen(
         )
     }
 
+    if (uiState.showWhatsNew && !uiState.showBackupWarning) {
+        WhatsNewPopup(
+            withPastNews = uiState.withPastNews,
+            onChooseStyle = {
+                if (currentTopKey !is NavKey.Settings) {
+                    backStack.add(NavKey.Settings)
+                }
+                viewModel.closeWhatsNew()
+            },
+            onClose = { viewModel.closeWhatsNew() }
+        )
+    }
+
     uiState.albumDeletion?.let { deletion ->
         DeleteAlbumsDialog(
             albums = uiState.selectedAlbums,
@@ -529,7 +543,8 @@ fun HomeScreen(
             onSwitchAccount = { viewModel.switchAccount(it) },
             onRemoveAccount = { viewModel.removeAccount(it) },
             onAddAccount = { viewModel.startAddAccount() },
-            onLogout = { viewModel.logout() }
+            onLogout = { viewModel.logout() },
+            onWhatsNewClick = { viewModel.openWhatsNew() }
         )
     }
 

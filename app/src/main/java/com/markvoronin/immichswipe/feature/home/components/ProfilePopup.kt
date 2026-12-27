@@ -98,7 +98,8 @@ fun ProfilePopup(
     onSwitchAccount: (String) -> Unit,
     onRemoveAccount: (String) -> Unit,
     onAddAccount: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onWhatsNewClick: () -> Unit
 ) {
     val context = LocalContext.current
     val baseUrlClean = baseUrl.removeSuffix("/")
@@ -463,14 +464,18 @@ fun ProfilePopup(
                     )
                 }
 
-                // Application version
+                // Application version, which leads to what is new in it
                 Text(
-                    text = "v${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-                    modifier = Modifier.cascadeIn(7).padding(top = 8.dp)
+                    text = "v${BuildConfig.VERSION_NAME} · ${stringResource(R.string.whats_new_title)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .cascadeIn(7)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onWhatsNewClick)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(16.dp))
             }
         }
     }

@@ -52,6 +52,9 @@ data class HomeUiState(
     val savedAccounts: List<AccountSummary> = emptyList(),
     val isLoggingInToAnotherAccount: Boolean = false,
     val showBackupWarning: Boolean = false,
+    val showWhatsNew: Boolean = false,
+    // Whether the "What's new" popup shows the notes of past releases from the start, without tapping a button.
+    val withPastNews: Boolean = false,
     val selectedAlbumIds: Set<String> = emptySet(),
     // Non-null while the dialog to delete the selected albums is open.
     val albumDeletion: AlbumDeletion? = null
