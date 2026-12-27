@@ -192,9 +192,9 @@ fun SwipeCard(
     providedPlayer: ExoPlayer? = null,
     isMuted: Boolean = false,
     topCardSwipeOffset: Float = 0f,
-    // Set by a long press and kept after release; the next tap brings the controls back.
-    controlsHidden: Boolean = false,
-    onControlsHiddenChange: (Boolean) -> Unit = {},
+    controls: CardControlsState = remember { CardControlsState() },
+    // Whether the corner buttons only come up for a few seconds after a tap.
+    autoHideButtons: Boolean = false,
     config: SwipeCardConfig,
     actions: SwipeCardActions
 ) {
@@ -231,6 +231,11 @@ fun SwipeCard(
     val isMetadataOpen by remember { derivedStateOf { panelProgress.value > 0f } }
     BackHandler(enabled = isMetadataOpen && !isNext && !isFullscreenOpen) {
         scope.launch { panelProgress.animateTo(0f, motionScheme.fastSpatialSpec()) }
+    }
+    DisposableEffect(controls, isMetadataOpen, isNext) {
+        val isOpenOnTop = isMetadataOpen && !isNext
+        if (isOpenOnTop) controls.isPanelOpen = true
+        onDispose { if (isOpenOnTop) controls.isPanelOpen = false }
     }
     LaunchedEffect(asset.id, isMetadataOpen) {
         val wantsAlbumNames = config.showAlbums && !isNext && albumNames == null
@@ -287,7 +292,14 @@ fun SwipeCard(
     // Far enough that a card pulled down or up leaves the window, wherever the card sits in it.
     val currentWindowHeight by rememberUpdatedState(LocalWindowInfo.current.containerSize.height.toFloat())
     var ignoreNextTap by remember(asset.id) { mutableStateOf(value = false) }
-    val currentControlsHidden by rememberUpdatedState(controlsHidden)
+    val controlsHidden = controls.allHidden
+    val buttonsHidden = controls.buttonsHidden(autoHideButtons)
+    // Buttons that hide by themselves leave their room to the pills, which move back out of the way when they come up.
+    val buttonPresence = animateFloatAsState(
+        targetValue = if (autoHideButtons && buttonsHidden) 0f else 1f,
+        animationSpec = motionScheme.slowSpatialSpec(), // As the buttons themselves.
+        label = "ButtonPresence"
+    )
     var topStartButtons by remember { mutableStateOf(IntSize.Zero) }
     var topEndButtons by remember { mutableStateOf(IntSize.Zero) }
     var bottomStartButtons by remember { mutableStateOf(IntSize.Zero) }
@@ -416,7 +428,8 @@ fun SwipeCard(
     )
 
     // Shared by the photo and the video. A tap closes an open metadata panel; otherwise, with tap-to-swipe on, a tap near
-    // either edge swipes. A long press hides the controls until the next tap. Videos only pause from their time pill.
+    // either edge swipes. A long press hides the controls until the next tap. Buttons that hide by themselves come up with a
+    // tap that does nothing else, once it can't become a double tap. Videos only pause from their time pill.
     val haptic = LocalHapticFeedback.current
     val onMediaTap: (Offset, IntSize) -> Unit = { offset, size ->
         if (panelProgress.value > 0.1f) {
@@ -426,6 +439,10 @@ fun SwipeCard(
             when {
                 config.tapToSwipeEnabled && offset.x < width * 0.3f -> actions.onSwipe(config.swipeLeftAction)
                 config.tapToSwipeEnabled && offset.x > width * 0.7f -> actions.onSwipe(config.swipeRightAction)
+                autoHideButtons -> {
+                    controls.togglePeek()
+                    haptic.performHapticFeedback(if (controls.isPeeking) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                }
             }
         }
         ignoreNextTap = false
@@ -440,8 +457,8 @@ fun SwipeCard(
         if (wasReleased == true) {
             val width = size.width.toFloat()
             when {
-                currentControlsHidden -> {
-                    onControlsHiddenChange(false)
+                controls.allHidden -> {
+                    controls.showAll()
                     haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
                     ignoreNextTap = true
                 }
@@ -465,8 +482,8 @@ fun SwipeCard(
             ignoreNextTap = true
             isHoldingByPress = true
             wasHoldDetected = true
-            if (!currentControlsHidden) {
-                onControlsHiddenChange(true)
+            if (!controls.allHidden) {
+                controls.hideAll()
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             }
             try {
@@ -838,6 +855,7 @@ fun SwipeCard(
                             backdrop = glassBackdrop,
                             bottomStartObstacle = bottomStartButtons,
                             bottomEndObstacle = bottomEndButtons,
+                            obstaclePresence = { buttonPresence.value },
                             onIndicatorsHeightChange = { timePillHeight = it },
                             videoSurfaceWrapper = { surface ->
                                 ZoomableBox(
@@ -964,7 +982,7 @@ fun SwipeCard(
                             // First, so it measures the pill together with the shift past the corner buttons.
                             modifier = Modifier
                                 .onSizeChanged { sizePillHeight = it.height }
-                                .clearOfCornerButtons(topStartButtons, topEndButtons, fromTop = true)
+                                .clearOfCornerButtons(topStartButtons, topEndButtons, fromTop = true) { buttonPresence.value }
                         ) {
                             GlassPill(formatSize(asset.exifInfo?.fileSizeInBytes ?: 0L), glassBackdrop, isOnCard = true)
                         }
@@ -983,7 +1001,7 @@ fun SwipeCard(
                             visible = !controlsHidden,
                             enter = controlsFadeIn() + controlsSlideIn { pastEdge(it, atTop = false) },
                             exit = controlsFadeOut() + controlsSlideOut { pastEdge(it, atTop = false) },
-                            modifier = Modifier.clearOfCornerButtons(bottomStartButtons, bottomEndButtons, fromTop = false)
+                            modifier = Modifier.clearOfCornerButtons(bottomStartButtons, bottomEndButtons, fromTop = false) { buttonPresence.value }
                         ) {
                             LivePhotoPill(glassBackdrop, onClick = { isLivePhotoPlaying = !isLivePhotoPlaying }, isOnCard = true)
                         }
@@ -991,7 +1009,7 @@ fun SwipeCard(
                 }
 
                 ActionButtonsOverlay(
-                    visible = !controlsHidden,
+                    visible = !buttonsHidden,
                     isNext = isNext,
                     asset = asset,
                     config = config,

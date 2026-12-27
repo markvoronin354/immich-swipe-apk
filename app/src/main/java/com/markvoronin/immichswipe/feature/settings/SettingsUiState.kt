@@ -7,6 +7,7 @@ import com.markvoronin.immichswipe.core.PaletteStyle
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
+import com.markvoronin.immichswipe.core.CornerButtonVisibility
 import com.markvoronin.immichswipe.core.DoubleTapAction
 import com.markvoronin.immichswipe.core.GlassBackground
 import com.markvoronin.immichswipe.core.IconPosition
@@ -52,6 +53,7 @@ data class SettingsUiState(
     val peopleButtonPosition: IconPosition = IconPosition.TOP_LEFT,
     val buttonStackOrientation: ButtonStackOrientation = ButtonStackOrientation.VERTICAL,
     val buttonStackStyle: ButtonStackStyle = ButtonStackStyle.CONNECTED,
+    val buttonVisibility: CornerButtonVisibility = CornerButtonVisibility.SHOWN,
     val actionButtonSize: Int = ActionButtonSize.DEFAULT,
     val showFullscreenButton: Boolean = true,
     val showImmichButton: Boolean = false,

@@ -194,6 +194,11 @@
     <string name="settings_action_buttons_label">Swipe card action buttons</string>
     <string name="settings_action_buttons_desc">Customize visibility and position of overlay buttons</string>
     <string name="settings_action_buttons_dialog_title">Action Buttons</string>
+    <string name="settings_button_visibility_label">Button visibility</string>
+    <string name="settings_button_visibility_shown">Shown</string>
+    <string name="settings_button_visibility_hidden">Hidden</string>
+    <string name="settings_button_visibility_shown_desc">Long press the photo to hide everything on it, and tap to bring it back</string>
+    <string name="settings_button_visibility_hidden_desc">Tap the middle of the photo to show the buttons for a few seconds. Long press to hide everything on it</string>
     <string name="settings_button_size_label">Button size</string>
     <string name="settings_button_stacking_label">Button stacking</string>
     <string name="settings_button_stacking_desc">How buttons behave when placed in the same corner position</string>

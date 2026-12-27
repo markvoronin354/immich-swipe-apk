@@ -90,6 +90,12 @@ fun ActionButtonsOverlay(
     // Size of each corner's button group (zero when empty), so the video time pill can move out of their way.
     onCornerSizeChanged: (IconPosition, IntSize) -> Unit = { _, _ -> }
 ) {
+    // The buttons can go while the pills stay, so their relief on the card fades on its own.
+    val reliefAlpha = animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(), // As the buttons themselves.
+        label = "buttonsRelief"
+    )
     AnimatedVisibility(
         visible = visible,
         // Together, as a corner fading on its own would cut off its shadow.
@@ -262,7 +268,7 @@ fun ActionButtonsOverlay(
                 if (buttons.isEmpty()) {
                     SideEffect { onCornerSizeChanged(pos, IntSize.Zero) }
                 } else {
-                    val slide = remember { SurfaceSlide() }
+                    val slide = remember(reliefAlpha) { SurfaceSlide(reliefAlpha) }
                     val spans = hasTabs && spansCard(
                         count = buttons.size,
                         across = cornerButtons.getValue(pos.across(horizontal)).size,

@@ -11,6 +11,7 @@ import com.markvoronin.immichswipe.core.ButtonPositions
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
 import com.markvoronin.immichswipe.core.ButtonVisibility
+import com.markvoronin.immichswipe.core.CornerButtonVisibility
 import com.markvoronin.immichswipe.core.DoubleTapAction
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.ImmichOpenMode
@@ -172,6 +173,10 @@ class SessionRepository @Inject constructor(
 
     val buttonStackStyle: Flow<ButtonStackStyle> = dataStore.getButtonStackStyle().map {
         it?.let { try { ButtonStackStyle.valueOf(it) } catch(_: Exception) { ButtonStackStyle.CONNECTED } } ?: ButtonStackStyle.CONNECTED
+    }
+
+    val buttonVisibility: Flow<CornerButtonVisibility> = dataStore.getButtonVisibility().map {
+        it?.let { try { CornerButtonVisibility.valueOf(it) } catch(_: Exception) { CornerButtonVisibility.SHOWN } } ?: CornerButtonVisibility.SHOWN
     }
 
     val actionButtonSize: Flow<Int> = dataStore.getActionButtonSize().map {
@@ -339,6 +344,10 @@ class SessionRepository @Inject constructor(
 
     suspend fun saveButtonStackStyle(style: ButtonStackStyle) {
         dataStore.saveButtonStackStyle(style.name)
+    }
+
+    suspend fun saveButtonVisibility(visibility: CornerButtonVisibility) {
+        dataStore.saveButtonVisibility(visibility.name)
     }
 
     suspend fun saveActionButtonSize(percent: Int) {

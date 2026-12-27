@@ -95,6 +95,7 @@ import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.viewerPane
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 
@@ -154,6 +155,7 @@ fun SharedVideoPlayer(
     controlsOffset: Dp = 0.dp,
     bottomStartObstacle: IntSize = IntSize.Zero,
     bottomEndObstacle: IntSize = IntSize.Zero,
+    obstaclePresence: () -> Float = { 1f },
     onIndicatorsHeightChange: (Int) -> Unit = {},
     // Lets the caller record the video surface (without these controls) into a backdrop it owns.
     backdrop: LayerBackdrop? = null,
@@ -350,6 +352,7 @@ fun SharedVideoPlayer(
                     fileSize = fileSize,
                     bottomStartObstacle = bottomStartObstacle,
                     bottomEndObstacle = bottomEndObstacle,
+                    obstaclePresence = obstaclePresence,
                     onIndicatorsHeightChange = onIndicatorsHeightChange,
                     isPlaying = isPlayWhenReady && isCorrectMediaBound,
                     onTogglePlay = { player.togglePlayPause() },
@@ -396,8 +399,15 @@ fun SharedVideoPlayer(
 /**
  * Moves a horizontally centred element (8dp from the card's top or bottom edge) past the corner button groups it would
  * overlap. `start`/`end` are the groups' sizes including their 8dp inset; `sideInset` is the container's horizontal padding.
+ * `presence` goes from 0, while the buttons are away and the element can have their place, to 1.
  */
-internal fun Modifier.clearOfCornerButtons(start: IntSize, end: IntSize, fromTop: Boolean, sideInset: Dp = 0.dp): Modifier =
+internal fun Modifier.clearOfCornerButtons(
+    start: IntSize,
+    end: IntSize,
+    fromTop: Boolean,
+    sideInset: Dp = 0.dp,
+    presence: () -> Float = { 1f }
+): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         val cardWidth = constraints.maxWidth + 2 * sideInset.roundToPx()
@@ -406,7 +416,8 @@ internal fun Modifier.clearOfCornerButtons(start: IntSize, end: IntSize, fromTop
             start.takeIf { left < it.width },
             end.takeIf { left + placeable.width > cardWidth - it.width }
         )
-        val shift = overlapped.maxOfOrNull { it.height - 8.dp.roundToPx() }?.coerceAtLeast(0) ?: 0
+        val whole = overlapped.maxOfOrNull { it.height - 8.dp.roundToPx() } ?: 0
+        val shift = (whole * presence()).roundToInt().coerceAtLeast(0)
         layout(placeable.width, placeable.height + shift) { placeable.place(0, if (fromTop) shift else 0) }
     }
 
@@ -478,6 +489,7 @@ internal fun VideoControls(
     // The card's bottom corner button groups; the pills move up above any they would overlap.
     bottomStartObstacle: IntSize = IntSize.Zero,
     bottomEndObstacle: IntSize = IntSize.Zero,
+    obstaclePresence: () -> Float = { 1f },
     // How far the controls reach up from the card's bottom edge, past any corner buttons the pill moved clear of.
     onIndicatorsHeightChange: (Int) -> Unit = {},
 ) {
@@ -499,7 +511,13 @@ internal fun VideoControls(
             if (!isFullscreen) Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.clearOfCornerButtons(bottomStartObstacle, bottomEndObstacle, fromTop = false, sideInset = 16.dp)
+                modifier = Modifier.clearOfCornerButtons(
+                    bottomStartObstacle,
+                    bottomEndObstacle,
+                    fromTop = false,
+                    sideInset = 16.dp,
+                    presence = obstaclePresence
+                )
             ) {
                 if (durationMs > 0) {
                     PlayPauseTimePill(

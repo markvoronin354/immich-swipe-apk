@@ -47,8 +47,8 @@ import androidx.compose.ui.unit.toSize
 
 /**
  * The surfaces [floating] over a photo and the page behind it. The light they catch is painted on that page, so the photo
- * covers it and it only shows beside the photo. It fades with the surfaces, by [alpha]. The page is the inside of a raised
- * card, whose rim is [rim] wide.
+ * covers it and it only shows beside the photo. It fades with the surfaces, by [alpha] or by their slide's own. The page is
+ * the inside of a raised card, whose rim is [rim] wide.
  */
 @Stable
 internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
@@ -106,10 +106,11 @@ internal data class FloatingSurface(val shape: Shape, val bounds: Rect, val fade
 
 /**
  * For surfaces that slide away together. They are slow to draw, so they are drawn once, as they look at rest, and only
- * moved while they slide. [restModifier] is for a container that stays, and [modifier] for the one in it that slides.
+ * moved while they slide. [restModifier] is for a container that stays, and [modifier] for the one in it that slides. With
+ * an [alpha], their light fades by that instead of with the other surfaces on the page.
  */
 @Stable
-internal class SurfaceSlide {
+internal class SurfaceSlide(val alpha: State<Float>? = null) {
     private var resting: LayoutCoordinates? = null
     private var sliding: LayoutCoordinates? = null
 
@@ -165,10 +166,9 @@ internal fun Modifier.reliefOf(surfaces: FloatingSurfaces?): Modifier {
             }
         }
         onDrawBehind {
-            val alpha = surfaces.alpha.value.coerceIn(0f, 1f)
             highlights.forEach { (surface, highlight) ->
                 val position = surface.bounds.topLeft + (surface.slide?.offset ?: Offset.Zero)
-                highlight.alpha = alpha
+                highlight.alpha = (surface.slide?.alpha ?: surfaces.alpha).value.coerceIn(0f, 1f)
                 translate(position.x, position.y) { drawLayer(highlight) }
             }
         }

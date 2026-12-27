@@ -202,6 +202,11 @@
     <string name="settings_action_buttons_label">Boutons d\'action à l\'écran</string>
     <string name="settings_action_buttons_desc">Personnaliser la visibilité et la position des boutons superposés</string>
     <string name="settings_action_buttons_dialog_title">Boutons d\'Action</string>
+    <string name="settings_button_visibility_label">Visibilité des boutons</string>
+    <string name="settings_button_visibility_shown">Visibles</string>
+    <string name="settings_button_visibility_hidden">Masqués</string>
+    <string name="settings_button_visibility_shown_desc">Appuyez longuement sur la photo pour masquer tout ce qui la recouvre, puis touchez-la pour le réafficher</string>
+    <string name="settings_button_visibility_hidden_desc">Touchez le centre de la photo pour afficher les boutons quelques secondes. Appuyez longuement pour masquer tout ce qui la recouvre</string>
     <string name="settings_button_size_label">Taille des boutons</string>
     <string name="settings_button_stacking_label">Empilement des boutons</string>
     <string name="settings_button_stacking_desc">Comment se comportent les boutons situés dans la même position</string>

@@ -186,6 +186,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            sessionRepository.buttonVisibility.collect { visibility ->
+                _uiState.value = _uiState.value.copy(buttonVisibility = visibility)
+            }
+        }
+        viewModelScope.launch {
             sessionRepository.actionButtonSize.collect { percent ->
                 _uiState.value = _uiState.value.copy(actionButtonSize = percent)
             }
@@ -423,6 +428,12 @@ class SettingsViewModel @Inject constructor(
     fun setButtonStackOrientation(orientation: com.markvoronin.immichswipe.core.ButtonStackOrientation) {
         viewModelScope.launch {
             sessionRepository.saveButtonStackOrientation(orientation)
+        }
+    }
+
+    fun setButtonVisibility(visibility: com.markvoronin.immichswipe.core.CornerButtonVisibility) {
+        viewModelScope.launch {
+            sessionRepository.saveButtonVisibility(visibility)
         }
     }
 

@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.markvoronin.immichswipe.core.IconPosition
 
-/** How a card's controls come and go when a long press hides them: they slide past the card's edge, to where [away] says. */
+/** How a card's controls come and go: they slide past the card's edge, to where [away] says. */
 @Composable
 internal fun controlsSlideIn(away: (IntSize) -> IntOffset): EnterTransition =
     slideIn(MaterialTheme.motionScheme.slowSpatialSpec(), away)

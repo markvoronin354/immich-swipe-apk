@@ -44,6 +44,8 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -81,6 +83,7 @@ import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.ActionButtonSize
 import com.markvoronin.immichswipe.core.ButtonStackOrientation
 import com.markvoronin.immichswipe.core.ButtonStackStyle
+import com.markvoronin.immichswipe.core.CornerButtonVisibility
 import com.markvoronin.immichswipe.core.IconPosition
 import com.markvoronin.immichswipe.core.ImmichOpenMode
 import com.markvoronin.immichswipe.feature.common.AppAlertDialog
@@ -158,6 +161,11 @@ fun ActionButtonsScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            ButtonVisibilityCard(
+                visibility = uiState.buttonVisibility,
+                onVisibilitySelected = { viewModel.setButtonVisibility(it) }
+            )
+
             ButtonSizeCard(
                 percent = uiState.actionButtonSize,
                 onPercentSelected = { viewModel.setActionButtonSize(it) }
@@ -653,6 +661,63 @@ fun BetaBadge(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
+    }
+}
+
+/** Whether the corner buttons stay on the card or come with a tap, with a line on what the taps then do. */
+@Composable
+private fun ButtonVisibilityCard(visibility: CornerButtonVisibility, onVisibilitySelected: (CornerButtonVisibility) -> Unit) {
+    val isHidden = visibility == CornerButtonVisibility.HIDDEN
+    SettingsCard {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SettingsItemIcon(
+                    if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    size = 38.dp,
+                    iconSize = 20.dp
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_button_visibility_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(
+                            if (isHidden) R.string.settings_button_visibility_hidden_desc
+                            else R.string.settings_button_visibility_shown_desc
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            SettingsToggleRow {
+                ThemeModeButton(
+                    text = stringResource(R.string.settings_button_visibility_shown),
+                    icon = Icons.Default.Visibility,
+                    selected = !isHidden,
+                    onClick = { onVisibilitySelected(CornerButtonVisibility.SHOWN) },
+                    modifier = Modifier.weight(1f),
+                    index = 0, count = 2
+                )
+                ThemeModeButton(
+                    text = stringResource(R.string.settings_button_visibility_hidden),
+                    icon = Icons.Default.VisibilityOff,
+                    selected = isHidden,
+                    onClick = { onVisibilitySelected(CornerButtonVisibility.HIDDEN) },
+                    modifier = Modifier.weight(1f),
+                    index = 1, count = 2
+                )
+            }
+        }
     }
 }
 

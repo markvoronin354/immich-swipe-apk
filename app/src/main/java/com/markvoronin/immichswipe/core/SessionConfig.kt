@@ -33,6 +33,12 @@ enum class ButtonStackStyle {
     SEPARATE
 }
 
+/** Whether the buttons in the card's corners are always there, or only for a moment after a tap. */
+enum class CornerButtonVisibility {
+    SHOWN,
+    HIDDEN
+}
+
 /** The size of the buttons on the card, in percent of their normal size. */
 object ActionButtonSize {
     const val DEFAULT = 100

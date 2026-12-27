@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.ExoPlayer
 import com.markvoronin.immichswipe.R
+import com.markvoronin.immichswipe.core.CornerButtonVisibility
 import com.markvoronin.immichswipe.core.DoubleTapAction
 import com.markvoronin.immichswipe.core.SwipeAction
 import com.markvoronin.immichswipe.core.SortOrder
@@ -47,14 +47,15 @@ internal fun SwipeCardDeck(
     modifier: Modifier = Modifier,
     onTopCardSwipeOffsetChanged: (Float) -> Unit = {}
 ) {
-    // Shared by every card, so controls hidden by a long press stay hidden on the cards that follow.
-    var controlsHidden by rememberSaveable { mutableStateOf(false) }
+    // A screen reader can't reach hidden buttons, so they stay with one on.
+    val autoHideButtons = uiState.buttonVisibility == CornerButtonVisibility.HIDDEN && !isTouchExplorationOn()
+    val controls = rememberCardControls(autoHideButtons)
     val context = LocalContext.current
     val albumResultMessage = rememberAddToAlbumMessage()
     val ratingResultMessage = rememberRatingMessage()
 
     Box(
-        modifier = modifier,
+        modifier = modifier.reportTouches(controls),
         contentAlignment = Alignment.Center
     ) {
         if (uiState.isLoading && uiState.assets.isEmpty()) {
@@ -117,8 +118,8 @@ internal fun SwipeCardDeck(
                         providedPlayer = if (!isNextCard && !uiState.isFullscreenMode) sharedPlayer else null,
                         isMuted = uiState.isMuted,
                         topCardSwipeOffset = if (isNextCard) topCardOffsetX else 0f,
-                        controlsHidden = controlsHidden,
-                        onControlsHiddenChange = { controlsHidden = it },
+                        controls = controls,
+                        autoHideButtons = autoHideButtons,
                         config = SwipeCardConfig(
                             baseUrl = uiState.baseUrl,
                             playbackBehavior = uiState.playbackBehavior,
