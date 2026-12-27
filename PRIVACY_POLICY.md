@@ -71,4 +71,4 @@ We may update our Privacy Policy from time to time. Any changes will be publishe
 
 If you have any questions or suggestions regarding this Privacy Policy, please open an issue or contact the maintainers via the project repository:
 
-* **GitHub Repository:** [https://github.com/markvoronin354/immich-swipe-android](https://github.com/markvoronin354/immich-swipe-android)
+* **GitHub Repository:** [https://github.com/markvoronin354/immich-swipe-apk](https://github.com/markvoronin354/immich-swipe-apk)

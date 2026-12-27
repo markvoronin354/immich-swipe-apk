@@ -645,14 +645,14 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_privacy_policy_label),
                     subtitle = stringResource(R.string.settings_privacy_policy_desc),
                     icon = Icons.Default.PrivacyTip,
-                    onClick = { uriHandler.openUri("https://github.com/markvoronin354/immich-swipe-android/blob/HEAD/PRIVACY_POLICY.md") }
+                    onClick = { uriHandler.openUri("https://github.com/markvoronin354/immich-swipe-apk/blob/HEAD/PRIVACY_POLICY.md") }
                 )
                 SettingsItemGap()
                 SettingsClickableItem(
                     title = stringResource(R.string.settings_source_code_label),
                     subtitle = stringResource(R.string.settings_source_code_desc),
                     icon = Icons.Default.Code,
-                    onClick = { uriHandler.openUri("https://github.com/markvoronin354/immich-swipe-android") }
+                    onClick = { uriHandler.openUri("https://github.com/markvoronin354/immich-swipe-apk") }
                 )
                 SettingsItemGap()
                 SettingsClickableItem(

@@ -1,7 +1,7 @@
 # Immich Swipe
 
-![GitHub release (latest by date)](https://img.shields.io/github/v/release/markvoronin354/immich-swipe-android)
-![GitHub License](https://img.shields.io/github/license/markvoronin354/immich-swipe-android)
+![GitHub release (latest by date)](https://img.shields.io/github/v/release/markvoronin354/immich-swipe-apk)
+![GitHub License](https://img.shields.io/github/license/markvoronin354/immich-swipe-apk)
 ![Kotlin](https://img.shields.io/badge/language-Kotlin-purple)
 ![Android](https://img.shields.io/badge/platform-Android-green)
 
@@ -103,9 +103,9 @@ Optional permissions, needed only for the feature named:
 
 ## 📦 Installation
 
-|                                                                                                                       **Orion Store**                                                                                                                        |   **Direct Download**   |     **Play Store**     |
-|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:-------------------------:|:----------------------:|
-| [<img src="https://github.com/RookieEnough/Orion-Store/blob/main/assets/orion-badge.png?raw=true"  alt="Get it on Orion Store" height="50">](https://rookieenough.github.io/Orion-Data/redirect.html?id=immich-swipe-android) | [<img src="https://img.shields.io/badge/Direct%20Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the latest APK" height="50">](https://github.com/markvoronin354/immich-swipe-android/releases) | [<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="75">](https://play.google.com/store/apps/details?id=com.markvoronin.immichswipe) |
+| **Orion Store** | **Direct Download** | **Obtainium** | **Play Store** |
+| :-: | :-: | :-: | :-: |
+| [<img src="https://github.com/RookieEnough/Orion-Store/blob/main/assets/orion-badge.png?raw=true"  alt="Get it on Orion Store" height="50">](https://rookieenough.github.io/Orion-Data/redirect.html?id=immich-swipe-android) | [<img src="https://img.shields.io/badge/Direct%20Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the latest APK" height="50">](https://github.com/markvoronin354/immich-swipe-apk/releases) | [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="50">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/markvoronin354/immich-swipe-apk) | [<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="75">](https://play.google.com/store/apps/details?id=com.markvoronin.immichswipe) |
 
 ## 🛠️ Build
 

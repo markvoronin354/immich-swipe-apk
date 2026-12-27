@@ -442,7 +442,7 @@ fun ProfilePopup(
                         .clickable {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
-                                "https://github.com/markvoronin354/immich-swipe-android".toUri()
+                                "https://github.com/markvoronin354/immich-swipe-apk".toUri()
                             )
                             context.startActivity(intent)
                         }
