@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -26,10 +27,12 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -57,6 +60,9 @@ internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
     /** A small blurred copy of the page with its photo, which glass surfaces show. Null until then, and for a video. */
     var frost by mutableStateOf<ImageBitmap?>(null)
 
+    /** How far the photo is zoomed in right now, for glass surfaces to show the part of it they are over. */
+    var photoZoom by mutableStateOf<() -> PhotoZoom>({ PhotoZoom.None })
+
     val all: Collection<FloatingSurface> get() = placed.values
 
     /** For the page, which the surfaces are positioned in. */
@@ -81,6 +87,17 @@ internal class FloatingSurfaces(val alpha: State<Float>, private val rim: Dp) {
 
     fun remove(key: Any) {
         placed.remove(key)
+    }
+}
+
+/** A photo drawn [scale] times as large about the center of its page, and then moved by [offset]. */
+@Immutable
+internal data class PhotoZoom(val scale: Float, val offset: Offset) {
+    /** Where all of a page of [size] ends up. */
+    fun placed(size: Size): Rect = Rect(size.center * (1f - scale) + offset, size * scale)
+
+    companion object {
+        val None = PhotoZoom(1f, Offset.Zero)
     }
 }
 
@@ -191,32 +208,43 @@ internal fun Modifier.floating(shape: Shape, fade: EdgeFade = EdgeFade.None): Mo
 }
 
 /**
- * A glass surface over a photo. It shows a blurred copy of the card where the card itself is, so the two line up. With a
- * [fade], its rim runs into the card's own, in the same light.
+ * A glass surface over a photo. It shows a blurred copy of the card where the card itself is, so the two line up, also while
+ * the photo is zoomed in or the surface slides away. With a [fade], its rim runs into the card's own, in the same light.
  */
 @Composable
 private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade): Modifier {
     val palette = remember(colors) { GlassPalette(colors) }
     val surfaces = LocalFloatingSurfaces.current
+    val slide = LocalSurfaceSlide.current
     val key = remember { Any() }
     return trackedBy(surfaces, key, shape, fade)
         .drawWithCache {
             val pane = GlassPane(shape, size, layoutDirection, this, ReliefDepth.MEDIUM, palette)
             val frost = surfaces?.frost
             val origin = surfaces?.pageOrigin(key)
-            val hasFrost = frost != null && origin != null
             val card = if (fade != EdgeFade.None) surfaces?.cardAround(key, this) else null
             val cover = colors.page[1].copy(alpha = VideoCoverAlpha)
-            drawBehind(fade, pane.area) {
-                clipPath(pane.path) {
-                    if (hasFrost) {
-                        translate(origin.x, origin.y) {
+            // Drawn anew for every move, unlike the rest of the surface, which stays the same.
+            val behind: (DrawScope.() -> Unit)? = if (frost != null && origin != null) {
+                {
+                    val zoom = surfaces.photoZoom()
+                    val position = origin - (slide?.offset ?: Offset.Zero) + zoom.placed(surfaces.pageSize.toSize()).topLeft
+                    clipPath(pane.path) {
+                        // Zoomed out, the photo's page no longer reaches the edges of the card.
+                        if (zoom.scale < 1f) drawRect(colors.face[1].compositeOver(colors.page[1]))
+                        withTransform({
+                            translate(position.x, position.y)
+                            scale(zoom.scale, zoom.scale, pivot = Offset.Zero)
+                        }) {
                             drawImage(frost, dstSize = surfaces.pageSize, filterQuality = FilterQuality.High)
                         }
-                    } else {
-                        drawRect(cover)
                     }
                 }
+            } else {
+                null
+            }
+            drawBehind(fade, pane.area, behind) {
+                if (behind == null) clipPath(pane.path) { drawRect(cover) }
                 with(pane) { drawFace() }
                 faded(fade, pane.area, pane.size) { with(pane) { drawShadowAround() } }
                 with(pane) { drawRim(whole = card) }
@@ -225,13 +253,20 @@ private fun Modifier.frosted(colors: GlassColors, shape: Shape, fade: EdgeFade):
 }
 
 /**
- * Draws a surface that covers [area] behind the content. The mask of one with a [fade] is slow to draw, and there are four
- * of those on a card, so it is kept for the card to be dragged smoothly.
+ * Draws a surface that covers [area] behind the content, over what is [behind] it. The mask of one with a [fade] is slow to
+ * draw, and there are four of those on a card, so it is kept for the card to be dragged smoothly.
  */
-private fun CacheDrawScope.drawBehind(fade: EdgeFade, area: Rect, surface: DrawScope.() -> Unit): DrawResult {
-    if (fade == EdgeFade.None) return onDrawBehind(surface)
-    val kept = kept(area, surface)
-    return onDrawBehind { drawLayer(kept) }
+private fun CacheDrawScope.drawBehind(
+    fade: EdgeFade,
+    area: Rect,
+    behind: (DrawScope.() -> Unit)? = null,
+    surface: DrawScope.() -> Unit
+): DrawResult {
+    val kept = if (fade != EdgeFade.None) kept(area, surface) else null
+    return onDrawBehind {
+        behind?.invoke(this)
+        if (kept != null) drawLayer(kept) else surface()
+    }
 }
 
 /** Draws [content], which covers [area] around a surface of [size], through a mask that takes it out towards the sides in [fade]. */
