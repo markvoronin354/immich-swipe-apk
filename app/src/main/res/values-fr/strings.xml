@@ -187,7 +187,7 @@
     <string name="settings_interactions_dialog_title">Interactions</string>
     <string name="settings_interactions_reset_label">Rétablir les valeurs par défaut</string>
     <string name="settings_interactions_reset_title">Réinitialiser les interactions ?</string>
-    <string name="settings_interactions_reset_msg">La barre d\'outils, les gestes tactiles et les photos volantes reviendront à leurs valeurs par défaut.</string>
+    <string name="settings_interactions_reset_msg">La barre d\'outils et les gestes tactiles reviendront à leurs valeurs par défaut.</string>
     <string name="settings_interactions_reset_confirm">Réinitialiser</string>
     <string name="settings_toolbar_preview">Aperçu de la barre</string>
     <string name="settings_toolbar_reorder_hint">Appuyez longuement et faites glisser pour réorganiser les boutons</string>
@@ -458,8 +458,6 @@
     <string name="settings_clear_cache_confirm_msg">Cela supprimera tous les fichiers temporaires et les images en cache. Ils seront re-téléchargés depuis le serveur si nécessaire. Voulez-vous continuer ?</string>
     <string name="settings_tap_to_swipe_label">Appuyer pour trier</string>
     <string name="settings_tap_to_swipe_desc">Appuyez sur le tiers gauche pour swiper à gauche, et le tiers droit pour swiper à droite. Le tiers central reste pour les contrôles.</string>
-    <string name="settings_flying_photos_label">Photos volantes</string>
-    <string name="settings_flying_photos_desc">Les photos triées s\'envolent vers le compteur des photos supprimées ou conservées, en haut.</string>
     <string name="settings_privacy_policy_label">Politique de confidentialité</string>
     <string name="settings_privacy_policy_desc">Lire notre politique de confidentialité concernant les données et permissions</string>
     <string name="settings_section_about">À propos et Légal</string>
@@ -646,7 +644,7 @@
     <string name="whats_new_albums_title">Supprimer des albums</string>
     <string name="whats_new_albums_text">Appuyez longuement sur des albums de l\'accueil pour les sélectionner. Les photos restent dans Immich.</string>
     <string name="whats_new_swiping_title">Un tri plus vivant</string>
-    <string name="whats_new_swiping_text">Les photos s\'envolent vers les compteurs en haut, et chaque action a sa propre vibration.</string>
+    <string name="whats_new_swiping_text">Les photos s\'inclinent selon l\'endroit où vous les saisissez, et chaque action a sa propre vibration.</string>
     <string name="whats_new_buttons_title">Des boutons à votre taille</string>
     <string name="whats_new_buttons_text">Réduisez ou agrandissez les boutons de la carte dans les paramètres.</string>
     <string name="whats_new_fixes_title">Une synchronisation plus sûre</string>

@@ -61,7 +61,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -425,8 +424,8 @@ fun SwipeCard(
         } else if (!ignoreNextTap) {
             val width = size.width.toFloat()
             when {
-                config.tapToSwipeEnabled && offset.x < width * 0.3f -> actions.onSwipe(config.swipeLeftAction, null)
-                config.tapToSwipeEnabled && offset.x > width * 0.7f -> actions.onSwipe(config.swipeRightAction, null)
+                config.tapToSwipeEnabled && offset.x < width * 0.3f -> actions.onSwipe(config.swipeLeftAction)
+                config.tapToSwipeEnabled && offset.x > width * 0.7f -> actions.onSwipe(config.swipeRightAction)
             }
         }
         ignoreNextTap = false
@@ -453,12 +452,12 @@ fun SwipeCard(
                 }
 
                 config.tapToSwipeEnabled && offset.x < width * 0.3f -> {
-                    actions.onSwipe(config.swipeLeftAction, null)
+                    actions.onSwipe(config.swipeLeftAction)
                     ignoreNextTap = true
                 }
 
                 config.tapToSwipeEnabled && offset.x > width * 0.7f -> {
-                    actions.onSwipe(config.swipeRightAction, null)
+                    actions.onSwipe(config.swipeRightAction)
                     ignoreNextTap = true
                 }
             }
@@ -497,7 +496,6 @@ fun SwipeCard(
                     var startProgress = 0f
                     var startTouchPos = Offset.Zero
                     val velocityTracker = VelocityTracker()
-                    fun cardCenter() = Offset(size.width / 2f + offsetX.value, size.height / 2f + offsetY.value)
 
                     detectDragGestures(
                         onDragStart = { offset ->
@@ -543,7 +541,7 @@ fun SwipeCard(
                                         }
                                     } else if (isPullDown && currentSwipeDown != SwipeAction.UNDO) {
                                         offsetY.animateTo(currentWindowHeight, tween(150))
-                                        actions.onSwipe(currentSwipeDown, cardCenter())
+                                        actions.onSwipe(currentSwipeDown)
                                     } else if (currentCanUndo && isPullDown) {
                                         offsetY.animateTo(1500f, tween(150))
                                         actions.onUndo()
@@ -553,15 +551,15 @@ fun SwipeCard(
                                         offsetY.snapTo(0f)
                                     } else if (isPullUp) {
                                         offsetY.animateTo(-currentWindowHeight, tween(150))
-                                        actions.onSwipe(currentSwipeUp, cardCenter())
+                                        actions.onSwipe(currentSwipeUp)
                                     } else if (currentX > 250 || isFlickRight) {
                                         flungFrom = currentX
                                         offsetX.animateTo(FlingDistance, tween(150))
-                                        actions.onSwipe(currentSwipeRight, cardCenter())
+                                        actions.onSwipe(currentSwipeRight)
                                     } else if (currentX < -250 || isFlickLeft) {
                                         flungFrom = currentX
                                         offsetX.animateTo(-FlingDistance, tween(150))
-                                        actions.onSwipe(currentSwipeLeft, cardCenter())
+                                        actions.onSwipe(currentSwipeLeft)
                                     } else {
                                         launch { offsetY.animateTo(0f, motionScheme.fastSpatialSpec()) }
                                         offsetX.animateTo(0f, motionScheme.fastSpatialSpec())
