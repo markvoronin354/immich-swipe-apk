@@ -190,6 +190,7 @@ fun SwipeCard(
     isFullscreenOpen: Boolean,
     enterFromBelow: Boolean = false,
     onEnterFinished: () -> Unit = {},
+    onPhotoShown: () -> Unit = {},
     providedPlayer: ExoPlayer? = null,
     isMuted: Boolean = false,
     topCardSwipeOffset: Float = 0f,
@@ -849,7 +850,7 @@ fun SwipeCard(
                     }
 
                     // Render base thumbnail until video is ready to prevent flicker when transitioning cards or loading
-                    if (!isVideoReady) {
+                    if (!isVideoReady || exoPlayer == null) {
                         SubcomposeAsyncImage(
                             model = placeholderRequest,
                             contentDescription = null,
@@ -859,7 +860,10 @@ fun SwipeCard(
                                 .graphicsLayer { rotationZ = animatedRotation }
                                 .rotateLayout(config.rotationAngle)
                                 .photoCorners(photoSize),
-                            onSuccess = { photoSize = it.painter.intrinsicSize },
+                            onSuccess = {
+                                photoSize = it.painter.intrinsicSize
+                                onPhotoShown()
+                            },
                             error = {
                                 AssetErrorView(
                                     isOnCard = true,
@@ -955,6 +959,7 @@ fun SwipeCard(
                                 isFullSizeLoaded = true
                                 photoSize = it.painter.intrinsicSize
                                 onPhotoLoaded(it.result)
+                                onPhotoShown()
                             },
                             // Fall back to the preview rather than an error view when the original fails.
                             onError = { if (config.isFullSize) actions.onToggleFullSize() },
