@@ -677,7 +677,12 @@ class SwipeViewModel @Inject constructor(
         }
     }
 
-    fun performSwipeAction(action: SwipeAction) {
+    /**
+     * [assetId] is the photo that was swiped, for a card that flies off before its swipe counts. If an undo or a jump has
+     * made another photo the current one by then, the swipe is dropped rather than landing on that photo.
+     */
+    fun performSwipeAction(action: SwipeAction, assetId: String? = null) {
+        if (assetId != null && assetId != _uiState.value.currentAsset?.id) return
         when (action) {
             SwipeAction.KEEP -> onSwipe(SwipeDecision.KEEP)
             SwipeAction.DELETE -> onSwipe(SwipeDecision.DELETE)

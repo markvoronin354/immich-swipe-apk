@@ -226,8 +226,10 @@ fun FullscreenViewer(
             // Swiped by a tap rather than a drag.
             if (swipeX.value == 0f) tilt = 1f
             val targetX = if (toRight) 2000f else -2000f
+            // Taken before the flight, so the swipe stays with the photo it started on.
+            val onSwiped = currentOnSwipe
             flyAway(swipeX, swipeY, targetX, velocity)
-            currentOnSwipe(if (toRight) currentSwipeRight else currentSwipeLeft)
+            onSwiped(if (toRight) currentSwipeRight else currentSwipeLeft)
             swipeX.snapTo(0f)
             swipeY.snapTo(0f)
         }
@@ -267,8 +269,9 @@ fun FullscreenViewer(
                 launch { swipeX.animateTo(0f, motionScheme.fastSpatialSpec()) }
                 swipeY.animateTo(0f, motionScheme.fastSpatialSpec())
             } else {
+                val onSwiped = currentOnSwipe
                 flyAway(swipeY, swipeX, currentWindowHeight, velocity)
-                currentOnSwipe(currentSwipeDown)
+                onSwiped(currentSwipeDown)
                 swipeX.snapTo(0f)
                 swipeY.snapTo(0f)
             }

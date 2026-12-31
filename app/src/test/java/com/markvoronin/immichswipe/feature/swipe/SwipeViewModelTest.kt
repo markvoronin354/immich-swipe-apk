@@ -612,6 +612,19 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `a swipe that ends after an undo does not land on the restored photo`() {
+        val vm = openAlbum()
+        vm.performSwipeAction(SwipeAction.KEEP, "a1")
+
+        // The card of a2 is still flying off when a1 comes back.
+        vm.undo()
+        vm.performSwipeAction(SwipeAction.DELETE, "a2")
+
+        assertTrue(vm.decisions().isEmpty())
+        assertEquals("a1", vm.uiState.value.currentAsset?.id)
+    }
+
+    @Test
     fun `the undo swipe action takes back the last decision`() {
         val vm = openAlbum()
         vm.performSwipeAction(SwipeAction.KEEP)

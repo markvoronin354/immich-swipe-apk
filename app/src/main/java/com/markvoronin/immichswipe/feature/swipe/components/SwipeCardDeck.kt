@@ -220,7 +220,7 @@ internal fun SwipeCardDeck(
                                 showAlbums = uiState.albumId != Album.VIRTUAL_ORPHANS_ID
                             ),
                             actions = SwipeCardActions(
-                                onSwipe = { viewModel.performSwipeAction(it) },
+                                onSwipe = { viewModel.performSwipeAction(it, asset.id) },
                                 onUndo = {
                                     undoneAssetId = uiState.history.lastOrNull()
                                     heldNextIndex = nextUnprocessedIndex

@@ -246,6 +246,16 @@ fun SwipeCard(
         }
     }
 
+    // An undo or a jump can put this card back behind another one while it flies off. Moving it back also ends the flight,
+    // and with it the swipe.
+    LaunchedEffect(isNext) {
+        if (isNext) {
+            flungFrom = null
+            offsetX.snapTo(0f)
+            offsetY.snapTo(0f)
+        }
+    }
+
     LaunchedEffect(offsetY) {
         if (isEnteringFromBelow) {
             try {
@@ -535,6 +545,14 @@ fun SwipeCard(
                         }
                     }
 
+                    // The deck drops a swiped card, which cancels this. A card that is still here has to come back into view.
+                    suspend fun returnIfKept() {
+                        delay(500.milliseconds)
+                        flungFrom = null
+                        offsetX.snapTo(0f)
+                        offsetY.snapTo(0f)
+                    }
+
                     detectDragGestures(
                         onDragStart = onDragStart@{ offset ->
                             isIgnored = isFlying
@@ -586,24 +604,25 @@ fun SwipeCard(
                                     } else if (isPullDown && currentSwipeDown != SwipeAction.UNDO) {
                                         fly(offsetY, currentWindowHeight, cardVelocityY, offsetX, cardVelocityX)
                                         actions.onSwipe(currentSwipeDown)
+                                        returnIfKept()
                                     } else if (currentCanUndo && isPullDown) {
                                         fly(offsetY, maxOf(1500f, currentY), cardVelocityY)
                                         actions.onUndo()
-                                        // The deck drops this card (cancelling this scope) once undo takes effect; only reset if it is still here.
-                                        delay(500.milliseconds)
-                                        offsetX.snapTo(0f)
-                                        offsetY.snapTo(0f)
+                                        returnIfKept()
                                     } else if (isPullUp) {
                                         fly(offsetY, -currentWindowHeight, cardVelocityY, offsetX, cardVelocityX)
                                         actions.onSwipe(currentSwipeUp)
+                                        returnIfKept()
                                     } else if (currentX > 250 || isFlickRight) {
                                         flungFrom = currentX
                                         fly(offsetX, maxOf(FlingDistance, currentX), cardVelocityX, offsetY, cardVelocityY)
                                         actions.onSwipe(currentSwipeRight)
+                                        returnIfKept()
                                     } else if (currentX < -250 || isFlickLeft) {
                                         flungFrom = currentX
                                         fly(offsetX, minOf(-FlingDistance, currentX), cardVelocityX, offsetY, cardVelocityY)
                                         actions.onSwipe(currentSwipeLeft)
+                                        returnIfKept()
                                     } else {
                                         launch { offsetY.animateTo(0f, motionScheme.fastSpatialSpec()) }
                                         offsetX.animateTo(0f, motionScheme.fastSpatialSpec())

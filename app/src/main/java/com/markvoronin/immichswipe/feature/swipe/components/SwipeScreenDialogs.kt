@@ -55,7 +55,7 @@ fun SwipeScreenDialogs(
             nextAsset = nextAsset,
             isFavorite = uiState.isFavorite(currentAsset.id),
             isNextFavorite = nextAsset?.let { uiState.isFavorite(it.id) } ?: false,
-            onSwipe = { viewModel.performSwipeAction(it) },
+            onSwipe = { viewModel.performSwipeAction(it, currentAsset.id) },
             onUndo = { viewModel.undo() },
             onToggleFavorite = { viewModel.toggleFavorite() },
             onToggleFavoriteNext = { nextAsset?.let { viewModel.toggleFavoriteFor(it.id) } },
