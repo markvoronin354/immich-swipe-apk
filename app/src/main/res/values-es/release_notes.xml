@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the "What's new" popup says about past releases. -->
+<!-- What the "What's new" popup says about the releases. 5.0.0 is in strings.xml. -->
 <resources>
+    <!-- 5.1.0 -->
+    <string name="notes_5_1_0_buttons_title">Botones que no estorban</string>
+    <string name="notes_5_1_0_buttons_text">Oculta los botones de la tarjeta hasta que toques. Actívalo en los ajustes de los botones de acción.</string>
+    <string name="notes_5_1_0_resolution_title">Resolución completa fija</string>
+    <string name="notes_5_1_0_resolution_text">Mantén pulsado su botón para dejarla activada mientras recorres un álbum.</string>
+    <string name="notes_5_1_0_swiping_title">Deslizar con impulso</string>
+    <string name="notes_5_1_0_swiping_text">Las fotos salen volando a la velocidad de tu dedo: rápido con un toque veloz, suave con uno lento.</string>
+    <string name="notes_5_1_0_motion_title">Pantallas más fluidas</string>
+    <string name="notes_5_1_0_motion_text">La ventana de la cuenta se transforma en los ajustes, y las pantallas aparecen con suavidad.</string>
+    <string name="notes_5_1_0_fixes_title">Menos sorpresas</string>
+    <string name="notes_5_1_0_fixes_text">Deshacer funciona mientras la foto aún sale volando, y los favoritos que no se sincronizaron se vuelven a enviar.</string>
+    <string name="notes_5_1_0_server_title">Immich 1.135 o posterior</string>
+    <string name="notes_5_1_0_server_text">La app lo necesita ahora, porque los servidores más antiguos pueden mostrar fotos equivocadas en un álbum.</string>
     <!-- 4.9.0 -->
     <string name="notes_4_9_0_people_title">Las personas de tus fotos</string>
     <string name="notes_4_9_0_people_text">Mira quién sale en una foto, ponle nombre y añade o quita caras.</string>

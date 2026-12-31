@@ -63,6 +63,15 @@ internal class ReleaseNotes(val version: String, vararg val items: NewsItem, val
 /** The releases that the "What's new" popup tells about, the newest first. */
 internal val AllReleaseNotes = listOf(
     ReleaseNotes(
+        "5.1.0",
+        NewsItem(Icons.Default.VisibilityOff, R.string.notes_5_1_0_buttons_title, R.string.notes_5_1_0_buttons_text),
+        NewsItem(Icons.Default.Hd, R.string.notes_5_1_0_resolution_title, R.string.notes_5_1_0_resolution_text),
+        NewsItem(Icons.Default.Swipe, R.string.notes_5_1_0_swiping_title, R.string.notes_5_1_0_swiping_text),
+        NewsItem(Icons.Default.Animation, R.string.notes_5_1_0_motion_title, R.string.notes_5_1_0_motion_text),
+        NewsItem(Icons.Default.BugReport, R.string.notes_5_1_0_fixes_title, R.string.notes_5_1_0_fixes_text),
+        NewsItem(Icons.Default.Dns, R.string.notes_5_1_0_server_title, R.string.notes_5_1_0_server_text)
+    ),
+    ReleaseNotes(
         "5.0.0",
         NewsItem(Icons.Default.Palette, R.string.whats_new_styles_title, R.string.whats_new_styles_text, leadsToStyles = true),
         NewsItem(Icons.Default.CloudSync, R.string.whats_new_sync_title, R.string.whats_new_sync_text),

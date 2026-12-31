@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the "What's new" popup says about past releases. -->
+<!-- What the "What's new" popup says about the releases. 5.0.0 is in strings.xml. -->
 <resources>
+    <!-- 5.1.0 -->
+    <string name="notes_5_1_0_buttons_title">Buttons out of the way</string>
+    <string name="notes_5_1_0_buttons_text">Keep the buttons on the card hidden until you tap. Turn it on in the action button settings.</string>
+    <string name="notes_5_1_0_resolution_title">Full resolution that stays on</string>
+    <string name="notes_5_1_0_resolution_text">Press and hold its button to keep it on while you swipe through an album.</string>
+    <string name="notes_5_1_0_swiping_title">Swipes with momentum</string>
+    <string name="notes_5_1_0_swiping_text">Photos fly off at the speed of your finger: a flick is quick, a slow swipe glides away.</string>
+    <string name="notes_5_1_0_motion_title">Smoother screens</string>
+    <string name="notes_5_1_0_motion_text">The account popup grows into the settings, and screens rise and fade into place.</string>
+    <string name="notes_5_1_0_fixes_title">Fewer surprises</string>
+    <string name="notes_5_1_0_fixes_text">Undo works while a photo still flies off, and favorites that failed to sync are sent again.</string>
+    <string name="notes_5_1_0_server_title">Immich 1.135 or newer</string>
+    <string name="notes_5_1_0_server_text">The app now needs it, as older servers can show the wrong photos in an album.</string>
     <!-- 4.9.0 -->
     <string name="notes_4_9_0_people_title">People in your photos</string>
     <string name="notes_4_9_0_people_text">See who is in a photo, name them, and add or remove faces.</string>
