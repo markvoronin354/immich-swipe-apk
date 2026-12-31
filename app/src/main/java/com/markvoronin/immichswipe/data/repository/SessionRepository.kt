@@ -201,6 +201,9 @@ class SessionRepository @Inject constructor(
     val showFavoriteButton: Flow<Boolean> = dataStore.isShowFavorite()
     val autoNextOnFav: Flow<Boolean> = dataStore.isAutoNextOnFav()
     val includeArchived: Flow<Boolean> = dataStore.isIncludeArchived()
+
+    /** Whether shared albums also show the photos of the other accounts saved in the app. */
+    val sortOthersPhotos: Flow<Boolean> = dataStore.isSortOthersPhotos()
     val showSwipeButtons: Flow<Boolean> = dataStore.isShowSwipeButtons()
     val showArchiveButton: Flow<Boolean> = dataStore.isShowArchiveButton()
     val showLockButton: Flow<Boolean> = dataStore.isShowLockButton()
@@ -377,6 +380,7 @@ class SessionRepository @Inject constructor(
     suspend fun saveShowFavorite(show: Boolean) { dataStore.saveShowFavorite(show) }
     suspend fun saveAutoNextOnFav(autoNextOnFav: Boolean) { dataStore.saveAutoNextOnFav(autoNextOnFav) }
     suspend fun saveIncludeArchived(include: Boolean) { dataStore.saveIncludeArchived(include) }
+    suspend fun saveSortOthersPhotos(sort: Boolean) { dataStore.saveSortOthersPhotos(sort) }
     suspend fun saveShowSwipeButtons(show: Boolean) { dataStore.saveShowSwipeButtons(show) }
     suspend fun saveShowArchiveButton(show: Boolean) { dataStore.saveShowArchiveButton(show) }
     suspend fun saveShowLockButton(show: Boolean) { dataStore.saveShowLockButton(show) }

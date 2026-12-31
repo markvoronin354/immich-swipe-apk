@@ -29,6 +29,7 @@ import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.domain.model.ExifInfo
 import com.markvoronin.immichswipe.domain.usecase.ApplySwipeDecisionsUseCase
 import com.markvoronin.immichswipe.domain.usecase.ApplySwipeDecisionsUseCase.ApplyResult
+import com.markvoronin.immichswipe.testutil.FakeOtherOwners
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -112,6 +113,7 @@ class SwipeViewModelTest {
         every { this@mockk.sessionConfig } returns this@SwipeViewModelTest.sessionConfig
         every { connectionStatus } returns MutableStateFlow(ConnectionStatus())
     }
+    private val otherOwners = FakeOtherOwners(emptyMap())
     private val applyUseCase = mockk<ApplySwipeDecisionsUseCase>()
     private val localMediaRepository = mockk<LocalMediaRepository>(relaxed = true)
 
@@ -156,7 +158,7 @@ class SwipeViewModelTest {
     private fun openAlbum(expectedAssets: Int = assets.size): SwipeViewModel {
         val vm = SwipeViewModel(
             assetRepository, sessionRepository, swipeDecisionRepository, albumRepository,
-            sessionManager, applyUseCase, localMediaRepository
+            sessionManager, applyUseCase, localMediaRepository, otherOwners
         )
         // Sort on the test's dispatcher, so every step runs in order on this thread.
         vm.sortDispatcher = dispatcher
@@ -1916,5 +1918,26 @@ class SwipeViewModelTest {
         assertNull(vm.uiState.value.error)
         assertNull(vm.uiState.value.localDeletePendingIntent)
         assertFalse(vm.uiState.value.isSyncing)
+    }
+
+    // --- photos of other accounts ---
+
+    @Test
+    fun `another account's photo is named and rated as its owner, but not added to albums`() {
+        otherOwners.names.value = mapOf("o2" to "Bea")
+        assets = listOf(a1.copy(ownerId = "o2"), a2)
+        val vm = openAlbum()
+
+        assertEquals("Bea", vm.uiState.value.otherOwnerName(assets[0]))
+        assertNull(vm.uiState.value.otherOwnerName(assets[1]))
+
+        vm.rateCurrentAsset(4) { _, _, _ -> }
+        coVerify { assetRepository.updateAssets(listOf("a1"), rating = 4, ownerId = "o2") }
+
+        assertFalse(vm.addCurrentAssetToAlbum(album) { _, _, _ -> })
+        vm.createAlbumWithCurrentAsset("New") { _, _, _ -> }
+        coVerify(exactly = 0) { albumRepository.addAssetToAlbum(any(), any()) }
+        coVerify(exactly = 0) { albumRepository.createAlbum(any(), any()) }
+        runBlocking { withTimeout(1_000.milliseconds) { vm.albumAddRefusedSignal.first() } }
     }
 }

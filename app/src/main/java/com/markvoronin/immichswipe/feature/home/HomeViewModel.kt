@@ -11,6 +11,7 @@ import com.markvoronin.immichswipe.data.local.dao.DecisionCounts
 import com.markvoronin.immichswipe.data.repository.AccountRepository
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
 import com.markvoronin.immichswipe.data.repository.AssetRepository
+import com.markvoronin.immichswipe.data.repository.OtherOwners
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.data.repository.UserRepository
@@ -30,6 +31,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -48,7 +51,8 @@ class HomeViewModel @Inject constructor(
     private val assetRepository: AssetRepository,
     private val accountRepository: AccountRepository,
     private val userRepository: UserRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val otherOwners: OtherOwners
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -73,6 +77,19 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(includeArchived = include) }
                 if (index > 0) refreshAlbums()
             }
+        }
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        viewModelScope.launch {
+            // Which photos of shared albums count depends on whose can be sorted. Here too, the session's load uses the
+            // first value.
+            sessionManager.sessionConfig
+                .map { it?.userId }
+                .distinctUntilChanged()
+                .flatMapLatest { userId ->
+                    if (userId == null) emptyFlow()
+                    else otherOwners.names(userId).map { it.keys }.distinctUntilChanged().drop(1)
+                }.collect { refreshAlbums() }
         }
 
         viewModelScope.launch {
@@ -351,6 +368,11 @@ class HomeViewModel @Inject constructor(
         val changeCount = changeCount()
         // Read the setting itself: the state may not have its first value yet.
         val includeArchived = sessionRepository.includeArchived.first()
+
+        // Without their owner's key, changes to other people's photos could never be sent and would stay pending forever.
+        val otherOwnerIds = otherOwners.names(userId).first().keys
+        runCatchingCancellable { swipeDecisionRepository.forgetOthersPhotos(userId, otherOwnerIds) }
+            .onFailure { AppLogger.w("Home", "Could not forget the decisions on other people's photos: ${it.message}") }
 
         coroutineScope {
             val allCountDeferred = async { assetRepository.getTotalAssetCount(includeArchived) }

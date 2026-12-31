@@ -20,6 +20,7 @@ import com.markvoronin.immichswipe.data.repository.UserRepository
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.domain.model.ApiKeyPermissions
 import com.markvoronin.immichswipe.domain.model.User
+import com.markvoronin.immichswipe.testutil.FakeOtherOwners
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -97,6 +98,7 @@ class HomeViewModelTest {
     private val accountRepository = mockk<AccountRepository>(relaxed = true) {
         every { allAccounts } returns accounts
     }
+    private val otherOwners = FakeOtherOwners(emptyMap())
     private val userRepository = mockk<UserRepository>(relaxed = true) {
         coEvery { getCurrentUser() } returns user
     }
@@ -116,7 +118,7 @@ class HomeViewModelTest {
     private fun createViewModel(): HomeViewModel {
         val vm = HomeViewModel(
             sessionRepository, albumRepository, swipeDecisionRepository,
-            assetRepository, accountRepository, userRepository, sessionManager
+            assetRepository, accountRepository, userRepository, sessionManager, otherOwners
         )
         dispatcher.scheduler.advanceUntilIdle()
         return vm
@@ -810,5 +812,19 @@ class HomeViewModelTest {
         assertTrue(vm.uiState.value.showWhatsNew)
         assertTrue(vm.uiState.value.withPastNews)
         assertFalse(vm.uiState.value.showProfilePopup)
+    }
+
+    @Test
+    fun `the albums reload and decisions that can't be sent are forgotten when the other owners change`() {
+        otherOwners.names.value = mapOf("u2" to "Bea")
+        createViewModel()
+        coVerify(exactly = 1) { albumRepository.getAlbumsRaw() }
+        coVerify(exactly = 1) { swipeDecisionRepository.forgetOthersPhotos("u1", setOf("u2")) }
+
+        otherOwners.names.value = emptyMap()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 2) { albumRepository.getAlbumsRaw() }
+        coVerify(exactly = 1) { swipeDecisionRepository.forgetOthersPhotos("u1", emptySet()) }
     }
 }

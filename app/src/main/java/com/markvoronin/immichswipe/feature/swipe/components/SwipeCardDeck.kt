@@ -214,6 +214,7 @@ internal fun SwipeCardDeck(
                                 swipeDownAction = uiState.swipeDownAction,
                                 canUndo = !isBulk && uiState.history.isNotEmpty(),
                                 showSizeIndicator = (uiState.sortOrder == SortOrder.SIZE_DESC) || (uiState.sortOrder == SortOrder.SIZE_ASC),
+                                ownerName = uiState.otherOwnerName(asset),
                                 rotationAngle = uiState.getRotation(asset.id),
                                 isFullSize = uiState.isFullResolution && !isNextCard && asset.supportsFullResolution,
                                 isFullSizeLocked = uiState.staysFullResolution,
@@ -255,7 +256,10 @@ internal fun SwipeCardDeck(
                                         Toast.makeText(context, ratingResultMessage(success, stars, missingPermission), Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                                onEditPeople = { viewModel.openPeopleDialog() },
+                                // The people in a photo are its owner's.
+                                onEditPeople = if (uiState.otherOwnerName(asset) == null) {
+                                    { viewModel.openPeopleDialog() }
+                                } else null,
                                 onSwipeOffsetChanged = { offset ->
                                     if (!isNextCard && !isOutgoing) {
                                         topCardOffsetX = offset
@@ -294,11 +298,11 @@ internal fun SwipeCardDeck(
                                         }
                                         album == null -> false
                                         else -> {
-                                            viewModel.addCurrentAssetToAlbum(album) { success, albumName, missingPermission ->
+                                            val isAdding = viewModel.addCurrentAssetToAlbum(album) { success, albumName, missingPermission ->
                                                 Toast.makeText(context, albumResultMessage(success, albumName, missingPermission), Toast.LENGTH_SHORT).show()
                                             }
-                                            viewModel.performSwipeAction(SwipeAction.KEEP)
-                                            true
+                                            if (isAdding) viewModel.performSwipeAction(SwipeAction.KEEP)
+                                            isAdding
                                         }
                                     }
                                 }

@@ -389,6 +389,12 @@ fun SwipeScreen(
     }
 
     LaunchedEffect(Unit) {
+        viewModel.albumAddRefusedSignal.collect {
+            Toast.makeText(context, R.string.swipe_album_add_not_owner, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    LaunchedEffect(Unit) {
         viewModel.imagesChangedSignal.collect { ids ->
             evictAssetImages(context.applicationContext, baseUrl, ids)
         }

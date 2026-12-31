@@ -265,6 +265,10 @@
     <string name="settings_sync_local_deletion_desc">Cuando eliminas una foto de Immich, también intenta eliminar el archivo local de tu dispositivo para evitar que se vuelva a subir.</string>
     <string name="settings_include_archived_label">Incluir archivados externos</string>
     <string name="settings_include_archived_desc">Mostrar y ordenar las fotos ya archivadas en Immich (fuera de Immich Swipe)</string>
+    <string name="settings_sort_others_photos_label">Ordenar fotos de otras cuentas</string>
+    <string name="settings_sort_others_photos_desc">En los álbumes compartidos, mostrar también las fotos de tus otras cuentas en esta aplicación. Deben haber iniciado sesión con la misma dirección de servidor. Al eliminar una de esas fotos, se elimina de la biblioteca de su propietario.</string>
+    <string name="swipe_photo_owner">De %1$s</string>
+    <string name="swipe_album_add_not_owner">Solo el propietario puede añadir esta foto a un álbum</string>
     <string name="swipe_rotate_asset">Rotar recurso 90°</string>
     <string name="swipe_rotate_edited_warning">Esta foto ya se editó en Immich, así que no se puede rotar aquí</string>
 

@@ -68,6 +68,7 @@ data class SettingsUiState(
     val showFavoriteButton: Boolean = true,
     val autoNextOnFav: Boolean = false,
     val includeArchived: Boolean = false,
+    val sortOthersPhotos: Boolean = false,
     val sortOrder: SortOrder = SortOrder.CHRONOLOGICAL_DESC,
     val showLogsDialog: Boolean = false,
     val showSwipeButtons: Boolean = false,

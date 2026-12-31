@@ -135,4 +135,24 @@ class AppDatabaseMigrationTest {
         }
         db.execSQL("INSERT INTO pending_favorites (assetId, userId, isFavorite) VALUES ('a1', 'u1', 1)")
     }
+
+    @Test
+    fun migrate17To18AddsTheOwnersAndKeepsTheCache() {
+        helper.createDatabase(testDbName, 17).apply {
+            execSQL("INSERT INTO album_assets (albumId, assetId, userId, rotation) VALUES ('album', 'a1', 'u1', 90)")
+            execSQL("INSERT INTO album_sync_state (albumId, userId, rawServerTotal, ownedCount) VALUES ('album', 'u1', 4, 3)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(testDbName, 18, true, AppDatabase.MIGRATION_17_18)
+        db.query("SELECT rotation, ownerId FROM album_assets WHERE assetId = 'a1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(90, cursor.getInt(0))
+            assertTrue(cursor.isNull(1))
+        }
+        db.query("SELECT ownedCount, otherOwners FROM album_sync_state").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(3, cursor.getInt(0))
+            assertEquals("", cursor.getString(1))
+        }
+    }
 }

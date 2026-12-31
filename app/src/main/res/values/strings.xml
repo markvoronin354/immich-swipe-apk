@@ -258,6 +258,10 @@
     <string name="settings_sync_local_deletion_desc">When you delete a photo from Immich, also attempt to delete the local file from your device storage to prevent re-uploading.</string>
     <string name="settings_include_archived_label">Include external archives</string>
     <string name="settings_include_archived_desc">View and sort photos that have been archived in Immich (outside of Immich Swipe)</string>
+    <string name="settings_sort_others_photos_label">Sort other accounts\' photos</string>
+    <string name="settings_sort_others_photos_desc">In shared albums, also show the photos of your other accounts in this app. They must be signed in with the same server address. Deleting such a photo deletes it from its owner\'s library.</string>
+    <string name="swipe_photo_owner">Owned by %1$s</string>
+    <string name="swipe_album_add_not_owner">Only the owner can add this photo to an album</string>
     <string name="swipe_rotate_asset">Rotate asset 90° clockwise</string>
     <string name="swipe_rotate_edited_warning">This photo was already edited in Immich, so it can\'t be rotated here</string>
 

@@ -4,7 +4,9 @@ import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.data.local.dao.AlbumAssetDao
 import com.markvoronin.immichswipe.data.repository.AlbumRepository
 import com.markvoronin.immichswipe.data.repository.AssetRepository
+import com.markvoronin.immichswipe.data.repository.OtherOwners
 import com.markvoronin.immichswipe.data.repository.PeopleRepository
+import com.markvoronin.immichswipe.data.repository.SavedOtherOwners
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,9 +24,12 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideAlbumRepository(sessionManager: SessionManager): AlbumRepository {
-        return AlbumRepository(sessionManager = sessionManager)
+    fun provideAlbumRepository(sessionManager: SessionManager, otherOwners: OtherOwners): AlbumRepository {
+        return AlbumRepository(sessionManager = sessionManager, otherOwners = otherOwners)
     }
+
+    @Provides
+    fun provideOtherOwners(savedOtherOwners: SavedOtherOwners): OtherOwners = savedOtherOwners
 
     @Provides
     @Singleton
@@ -36,8 +41,9 @@ object RepositoryModule {
     @Singleton
     fun provideAssetRepository(
         sessionManager: SessionManager,
-        albumAssetDao: AlbumAssetDao
+        albumAssetDao: AlbumAssetDao,
+        otherOwners: OtherOwners
     ): AssetRepository {
-        return AssetRepository(sessionManager = sessionManager, albumAssetDao = albumAssetDao)
+        return AssetRepository(sessionManager = sessionManager, albumAssetDao = albumAssetDao, otherOwners = otherOwners)
     }
 }

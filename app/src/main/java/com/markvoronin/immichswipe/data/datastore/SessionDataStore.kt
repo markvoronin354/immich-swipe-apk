@@ -60,6 +60,7 @@ class SessionDataStore(private val context: Context) {
         private val KEY_SHOW_FAVORITE = booleanPreferencesKey("show_favorite")
         private val KEY_AUTO_NEXT_ON_FAV = booleanPreferencesKey("auto_next_on_fav")
         private val KEY_INCLUDE_ARCHIVED = booleanPreferencesKey("include_archived")
+        private val KEY_SORT_OTHERS_PHOTOS = booleanPreferencesKey("sort_others_photos")
         private val KEY_SORT_ORDER = stringPreferencesKey("sort_order")
         private val KEY_SHOW_SWIPE_BUTTONS = booleanPreferencesKey("show_swipe_buttons")
         private val KEY_SHOW_ARCHIVE = booleanPreferencesKey("show_archive")
@@ -392,6 +393,9 @@ class SessionDataStore(private val context: Context) {
 
     fun isIncludeArchived(): Flow<Boolean> = context.dataStore.data.map { it[KEY_INCLUDE_ARCHIVED] ?: true }
     suspend fun saveIncludeArchived(include: Boolean) { context.dataStore.edit { it[KEY_INCLUDE_ARCHIVED] = include } }
+
+    fun isSortOthersPhotos(): Flow<Boolean> = context.dataStore.data.map { it[KEY_SORT_OTHERS_PHOTOS] ?: false }
+    suspend fun saveSortOthersPhotos(sort: Boolean) { context.dataStore.edit { it[KEY_SORT_OTHERS_PHOTOS] = sort } }
 
     fun getSortOrder(): Flow<String?> = context.dataStore.data.map { it[KEY_SORT_ORDER] }
     suspend fun saveSortOrder(order: String) { context.dataStore.edit { it[KEY_SORT_ORDER] = order } }

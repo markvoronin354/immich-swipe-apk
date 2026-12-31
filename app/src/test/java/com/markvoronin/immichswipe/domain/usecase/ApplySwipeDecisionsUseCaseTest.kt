@@ -1,20 +1,27 @@
 package com.markvoronin.immichswipe.domain.usecase
 
+import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.data.api.AssetEditsResponse
+import com.markvoronin.immichswipe.data.api.DeleteAssetsRequest
 import com.markvoronin.immichswipe.data.api.EditAssetRequest
 import com.markvoronin.immichswipe.data.api.ImmichApi
 import com.markvoronin.immichswipe.data.api.UpdateAssetsRequest
 import com.markvoronin.immichswipe.data.local.dao.AlbumAssetDao
 import com.markvoronin.immichswipe.data.local.dao.SwipeDecisionDao
+import com.markvoronin.immichswipe.data.local.entity.AlbumAssetEntity
 import com.markvoronin.immichswipe.data.local.entity.SyncHistoryEntity
 import com.markvoronin.immichswipe.data.repository.AssetRepository
+import com.markvoronin.immichswipe.data.repository.OtherOwners
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.domain.usecase.ApplySwipeDecisionsUseCase.SyncStep
 import com.markvoronin.immichswipe.feature.swipe.SwipeDecision
+import com.markvoronin.immichswipe.testutil.FakeOtherOwners
 import com.markvoronin.immichswipe.testutil.RecordedCall
 import com.markvoronin.immichswipe.testutil.fake
 import com.markvoronin.immichswipe.testutil.testSessionManager
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -33,8 +40,12 @@ class ApplySwipeDecisionsUseCaseTest {
     private class Env(
         failingApi: Set<String> = emptySet(),
         failingDecisionDao: Set<String> = emptySet(),
-        apiError: (String) -> Exception = { RuntimeException("$it failed") }
+        apiError: (String) -> Exception = { RuntimeException("$it failed") },
+        /** Photos of the account "other", which has its own API. */
+        private val othersPhotos: Set<String> = emptySet(),
+        failingOtherApi: Set<String> = emptySet()
     ) {
+        val otherApi = mutableListOf<RecordedCall>()
         val api = mutableListOf<RecordedCall>()
         val decisionDao = mutableListOf<RecordedCall>()
         val albumAssetDao = mutableListOf<RecordedCall>()
@@ -52,8 +63,23 @@ class ApplySwipeDecisionsUseCaseTest {
                     else -> Unit
                 }
             }
-            val sessionManager = testSessionManager()
-            val assets = AssetRepository(sessionManager, fakeApi, fake<AlbumAssetDao>(albumAssetDao))
+            val fakeOtherApi = fake<ImmichApi>(otherApi) { name, _ ->
+                when (name) {
+                    in failingOtherApi -> throw apiError(name)
+                    "getAssetEdits" -> AssetEditsResponse(edits = emptyList())
+                    else -> Unit
+                }
+            }
+            val hasOthers = othersPhotos.isNotEmpty()
+            val sessionManager = if (hasOthers) mockk<SessionManager> { every { getUserId() } returns "u" } else testSessionManager()
+            val dao = fake<AlbumAssetDao>(albumAssetDao) { name, args ->
+                if (name != "getAssetsByIds") Unit
+                else (args[1] as List<*>).map {
+                    AlbumAssetEntity("album", it as String, "u", ownerId = if (it in othersPhotos) "other" else "u")
+                }
+            }
+            val owners = if (hasOthers) FakeOtherOwners(mapOf("other" to "Bea"), mapOf("other" to fakeOtherApi)) else OtherOwners.None
+            val assets = AssetRepository(sessionManager, fakeApi, dao, owners)
             val decisions = SwipeDecisionRepository(fake<SwipeDecisionDao>(decisionDao) { name, _ ->
                 when (name) {
                     in failingDecisionDao -> throw RuntimeException("$name failed")
@@ -370,5 +396,56 @@ class ApplySwipeDecisionsUseCaseTest {
         assertTrue(env.apiCalls("getAssetEdits").isEmpty())
         assertEquals(setOf("keep"), result.syncedRotationIds)
         assertEquals(mapOf("keep" to 0), env.storedRotations())
+    }
+
+    private fun List<RecordedCall>.deletedIds() =
+        filter { it.name == "deleteAssets" }.flatMap { (it.args[0] as DeleteAssetsRequest).ids }
+
+    private fun List<RecordedCall>.updatedIds() =
+        filter { it.name == "updateAssets" }.map { (it.args[0] as UpdateAssetsRequest).ids }
+
+    @Test
+    fun `each photo is changed with its owner's key`() {
+        val env = Env(othersPhotos = setOf("theirDel", "theirArc", "theirLock", "theirRot"))
+        val result = apply(
+            env,
+            mapOf(
+                "del" to SwipeDecision.DELETE, "theirDel" to SwipeDecision.DELETE,
+                "arc" to SwipeDecision.ARCHIVE, "theirArc" to SwipeDecision.ARCHIVE,
+                "theirLock" to SwipeDecision.LOCK
+            ),
+            favorites = mapOf("arc" to true, "theirArc" to true),
+            rotations = mapOf("theirRot" to 90)
+        )
+
+        assertFalse(result.hasFailures)
+        assertEquals(listOf("del", "theirDel"), result.toDelete)
+        assertEquals(listOf("del"), env.api.deletedIds())
+        assertEquals(listOf("theirDel"), env.otherApi.deletedIds())
+        // Favorites, then the archive; the lock is only the other account's.
+        assertEquals(listOf(listOf("arc"), listOf("arc")), env.api.updatedIds())
+        assertEquals(listOf(listOf("theirArc"), listOf("theirArc"), listOf("theirLock")), env.otherApi.updatedIds())
+        assertTrue(env.otherApi.any { it.name == "editAsset" })
+        assertFalse(env.api.any { it.name == "editAsset" })
+    }
+
+    @Test
+    fun `a failure on one owner's photos only keeps those pending`() {
+        val env = Env(othersPhotos = setOf("theirDel", "theirArc"), failingOtherApi = setOf("deleteAssets"))
+        val result = apply(
+            env,
+            mapOf(
+                "del" to SwipeDecision.DELETE, "theirDel" to SwipeDecision.DELETE,
+                "theirArc" to SwipeDecision.ARCHIVE, "keep" to SwipeDecision.KEEP
+            )
+        )
+
+        assertEquals(setOf(SyncStep.DELETE), result.failedSteps)
+        assertEquals(listOf("del"), result.toDelete)
+        assertEquals(listOf("del"), result.deletedAssets.map { it.id })
+        assertEquals(listOf("del"), env.daoCalls("deleteDecisions").flatMap { it.args[0] as List<*> })
+        assertEquals(listOf("theirArc"), env.syncedIds())
+        assertEquals(1, env.history().deletedCount)
+        assertEquals(1, env.history().archivedCount)
     }
 }

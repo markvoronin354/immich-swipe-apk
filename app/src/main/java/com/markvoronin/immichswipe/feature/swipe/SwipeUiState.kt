@@ -72,6 +72,8 @@ data class SwipeUiState(
     val connectionStatus: ConnectionStatus = ConnectionStatus(),
     val baseUrl: String = "",
     val includeArchived: Boolean = false,
+    // The names of the other accounts whose photos can be sorted here, by user id.
+    val otherOwnerNames: Map<String, String> = emptyMap(),
     val sortCategory: com.markvoronin.immichswipe.core.SortCategory = com.markvoronin.immichswipe.core.SortCategory.TIME,
     val sortOrder: SortOrder = SortOrder.CHRONOLOGICAL_DESC,
     val localFavorites: Map<String, Boolean> = emptyMap(),
@@ -131,6 +133,9 @@ data class SwipeUiState(
 
     val currentAsset: Asset? get() = assets.getOrNull(bulkLastIndex ?: currentIndex)
 
+
+    /** The name of the account that owns this photo, or null if it is the user's own. */
+    fun otherOwnerName(asset: Asset): String? = otherOwnerNames[asset.ownerId]
 
     fun getRotation(assetId: String): Int {
         return localRotations[assetId] ?: assets.find { it.id == assetId }?.rotation ?: 0

@@ -67,6 +67,22 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
             }
         }
 
+        // Immich only lets a photo's owner change it, so each owner's photos are sent apart, with that
+        // owner's key (null is the active account). One owner failing doesn't hold back the others.
+        val owners = assetRepository.otherOwnersOf(
+            (toDelete + toArchive + toLock + localFavorites.keys + localRotations.keys).distinct(), userId
+        )
+
+        // Returns the ids that were sent.
+        suspend fun stepPerOwner(
+            kind: SyncStep,
+            ids: List<String>,
+            keepsPending: Boolean = true,
+            block: suspend (List<String>, String?) -> Unit
+        ): List<String> = ids.groupBy { owners[it] }.flatMap { (ownerId, owned) ->
+            if (step(kind, if (keepsPending) owned else emptyList()) { block(owned, ownerId) }) owned else emptyList()
+        }
+
         // Local bookkeeping that follows a successful server call. Its failure must not turn the
         // already applied server change into a reported failure (and a pointless retry).
         suspend fun bestEffortLocal(what: String, block: suspend () -> Unit) {
@@ -86,46 +102,50 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         for (isFavorite in listOf(true, false)) {
             val ids = localFavorites.filter { it.value == isFavorite && it.key !in deleting }.keys.toList()
             if (ids.isEmpty()) continue
-            val sent = step(SyncStep.FAVORITES, emptyList()) { assetRepository.updateAssets(ids, isFavorite = isFavorite) }
-            if (sent) {
-                bestEffortLocal("clear sent favorites") {
-                    swipeDecisionRepository.markFavoritesAsSynced(ids, userId, isFavorite)
-                }
-            } else {
-                failedFavorites += ids
+            val sent = stepPerOwner(SyncStep.FAVORITES, ids, keepsPending = false) { owned, ownerId ->
+                assetRepository.updateAssets(owned, isFavorite = isFavorite, ownerId = ownerId)
             }
+            if (sent.isNotEmpty()) {
+                bestEffortLocal("clear sent favorites") {
+                    swipeDecisionRepository.markFavoritesAsSynced(sent, userId, isFavorite)
+                }
+            }
+            failedFavorites += ids - sent.toHashSet()
         }
 
         // 1. Delete on server (and local cache via AssetRepository)
-        val deleteOk = toDelete.isEmpty() || step(SyncStep.DELETE, toDelete) {
-            assetRepository.deleteAssets(toDelete)
+        val deleted = stepPerOwner(SyncStep.DELETE, toDelete) { owned, ownerId ->
+            assetRepository.deleteAssets(owned, ownerId)
             // These decisions are no longer relevant once the assets are gone. The server step already
             // succeeded, so a local failure here is only logged.
-            bestEffortLocal("remove delete decisions") { swipeDecisionRepository.removeDecisions(toDelete, userId) }
+            bestEffortLocal("remove delete decisions") { swipeDecisionRepository.removeDecisions(owned, userId) }
             bestEffortLocal("remove favorites of deleted assets") {
-                swipeDecisionRepository.removePendingFavorites(toDelete, userId)
+                swipeDecisionRepository.removePendingFavorites(owned, userId)
             }
         }
+        val deletedIds = deleted.toHashSet()
+        val deleteOk = deleted.size == toDelete.size
         // Still there, so their favorites are still waiting too.
-        if (!deleteOk) failedFavorites += localFavorites.keys.filter { it in deleting }
+        failedFavorites += localFavorites.keys.filter { it in deleting && it !in deletedIds }
 
         // 1b. Sync archive decisions to Immich server
-        val archiveOk = toArchive.isEmpty() || step(SyncStep.ARCHIVE, toArchive) {
-            assetRepository.updateAssets(toArchive, visibility = "archive")
+        val archived = stepPerOwner(SyncStep.ARCHIVE, toArchive) { owned, ownerId ->
+            assetRepository.updateAssets(owned, visibility = "archive", ownerId = ownerId)
         }
 
         // 1c. Sync lock decisions to Immich server (Immich API expects "locked" for locked/hidden assets)
-        val lockOk = toLock.isEmpty() || step(SyncStep.LOCK, toLock) {
-            assetRepository.updateAssets(toLock, visibility = "locked")
+        val locked = stepPerOwner(SyncStep.LOCK, toLock) { owned, ownerId ->
+            assetRepository.updateAssets(owned, visibility = "locked", ownerId = ownerId)
             bestEffortLocal("clean up locked assets") {
-                assetRepository.deleteLocalAssets(toLock)
-                swipeDecisionRepository.removeDecisions(toLock, userId)
+                assetRepository.deleteLocalAssets(owned)
+                swipeDecisionRepository.removeDecisions(owned, userId)
             }
         }
 
         // 2. Mark decisions as synced only when their server step succeeded (KEEP, ARCHIVE). Kept items
         // have no server step, so they wait until everything succeeded and are counted by the retry.
-        val allServerStepsOk = deleteOk && archiveOk && lockOk
+        val lockOk = locked.size == toLock.size
+        val allServerStepsOk = deleteOk && archived.size == toArchive.size && lockOk
         val toMarkSynced = allSwipedIds.filter {
             it !in leaving && it !in failedIds &&
                 (allServerStepsOk || decisions[it] != SwipeDecision.KEEP)
@@ -153,7 +173,7 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
             if (!editsSupported) return@forEach
             var outcome: AssetRepository.RotationSync? = null
             val ok = step(SyncStep.ROTATION, listOf(assetId)) {
-                outcome = assetRepository.syncAssetRotationToServer(assetId, rot)
+                outcome = assetRepository.syncAssetRotationToServer(assetId, rot, owners[assetId])
             }
             when {
                 !ok -> failedRotations += assetId
@@ -169,26 +189,21 @@ class ApplySwipeDecisionsUseCase @Inject constructor(
         // 3. Save sync history, counting only what was really applied on the server. Kept items are
         // only counted once everything succeeded, matching when they are marked synced.
         val keptForHistory = if (allServerStepsOk) keptCount else 0
-        val anyApplied = (toDelete.isNotEmpty() && deleteOk) || (toLock.isNotEmpty() && lockOk) ||
-            (toArchive.isNotEmpty() && archiveOk) || keptForHistory > 0
-        if (anyApplied) {
+        val deletedAssets = currentAssets.filter { it.id in deletedIds }
+        if (deleted.size + locked.size + archived.size + keptForHistory > 0) {
             swipeDecisionRepository.saveSyncHistory(
                 userId = userId,
-                deletedCount = if (deleteOk) deletedCount else 0,
-                bytesSaved = if (deleteOk) deletedSize else 0,
+                deletedCount = if (deleteOk) deletedCount else deleted.size,
+                bytesSaved = if (deleteOk) deletedSize else deletedAssets.sumOf { it.exifInfo?.fileSizeInBytes ?: 0L },
                 keptCount = keptForHistory,
-                archivedCount = if (archiveOk) toArchive.size else 0,
-                lockedCount = if (lockOk) lockedCount else 0
+                archivedCount = archived.size,
+                lockedCount = if (lockOk) lockedCount else locked.size
             )
         }
 
-        val succeededDelete = if (deleteOk) toDelete else emptyList()
-        val succeededDeleteIds = succeededDelete.toHashSet()
-        val deletedAssets = currentAssets.filter { it.id in succeededDeleteIds }
-
         return@withContext ApplyResult(
-            toDelete = succeededDelete,
-            toLock = if (lockOk) toLock else emptyList(),
+            toDelete = deleted,
+            toLock = locked,
             deletedAssets = deletedAssets,
             failedSteps = failedSteps,
             failedFavoriteIds = failedFavorites,

@@ -109,7 +109,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
-/** Keeps the KEEP/DELETE badge below the top bar, which spans 40dp to 104dp from the top. */
+/** Keeps the KEEP/DELETE badge and the owner's name below the top bar, which spans 40dp to 104dp from the top. */
 private val FullscreenBadgeTopPadding = 110.dp
 
 /** A photo's file size and, for a live photo, its LIVE pill, centred above the bottom toolbar; a video shows its size in its own controls. */
@@ -159,6 +159,8 @@ fun FullscreenViewer(
     swipeDownUsesAction: Boolean = false,
     providedPlayer: ExoPlayer? = null,
     showSizeIndicator: Boolean = false,
+    // Whose photo it is, for one of another account.
+    ownerName: String? = null,
     isMuted: Boolean = false,
     onToggleMute: () -> Unit = {},
     showMuteButton: Boolean = true,
@@ -883,6 +885,17 @@ fun FullscreenViewer(
                     size = 40.dp,
                     delayed = true
                 )
+            }
+
+            if (ownerName != null) {
+                AnimatedVisibility(
+                    visible = controlsVisible && !isHoldingByPress && !wasHoldDetected,
+                    enter = fadeIn(MaterialTheme.motionScheme.slowEffectsSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.slowEffectsSpec()),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = FullscreenBadgeTopPadding)
+                ) {
+                    OwnerPill(ownerName, mediaBackdrop)
+                }
             }
 
             if ((showSizeIndicator || asset.isLivePhoto) && asset.type != "VIDEO") {

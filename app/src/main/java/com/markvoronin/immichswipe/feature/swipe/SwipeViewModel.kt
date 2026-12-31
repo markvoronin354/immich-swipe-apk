@@ -16,6 +16,7 @@ import com.markvoronin.immichswipe.data.repository.AlbumRepository
 import com.markvoronin.immichswipe.data.repository.AssetBatch
 import com.markvoronin.immichswipe.data.repository.AssetRepository
 import com.markvoronin.immichswipe.data.repository.LocalMediaRepository
+import com.markvoronin.immichswipe.data.repository.OtherOwners
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.data.repository.SwipeDecisionRepository
 import com.markvoronin.immichswipe.domain.model.Album
@@ -55,7 +56,8 @@ class SwipeViewModel @Inject constructor(
     private val albumRepository: AlbumRepository,
     private val sessionManager: SessionManager,
     private val applySwipeDecisionsUseCase: ApplySwipeDecisionsUseCase,
-    private val localMediaRepository: LocalMediaRepository
+    private val localMediaRepository: LocalMediaRepository,
+    private val otherOwners: OtherOwners
 ) : ViewModel() {
 
     // Where the deck is sorted. Tests swap in their own dispatcher, so the sort doesn't finish on a real
@@ -103,6 +105,10 @@ class SwipeViewModel @Inject constructor(
 
     private val _syncIssueChannel = Channel<SyncIssue>(Channel.BUFFERED)
     val syncIssueSignal = _syncIssueChannel.receiveAsFlow()
+
+    // An album was picked for another account's photo, which only its owner can add to albums.
+    private val _albumAddRefusedChannel = Channel<Unit>(Channel.BUFFERED)
+    val albumAddRefusedSignal = _albumAddRefusedChannel.receiveAsFlow()
 
     // Assets whose server image changed (a rotation was saved): the screen drops their cached images.
     private val _imagesChangedChannel = Channel<Set<String>>(Channel.BUFFERED)
@@ -344,11 +350,13 @@ class SwipeViewModel @Inject constructor(
             // These settings come from DataStore, which emits again after ANY write (a recent album, say), even
             // when the value is the same. Without this, such a write reloaded the photos and jumped the deck back
             // to the first unprocessed one.
-            combine(sessionRepository.sortOrder, sessionRepository.includeArchived, ::Pair).distinctUntilChanged().flatMapLatest { (sortOrder, includeArchived) ->
+            combine(
+                sessionRepository.sortOrder, sessionRepository.includeArchived, otherOwners.names(userId), ::Triple
+            ).distinctUntilChanged().flatMapLatest { (sortOrder, includeArchived, otherOwnerNames) ->
                 pendingJumpToFirstUnprocessed = true
                 isAssetsLoadingFlow.value = true
                 isFetchingAssetsFlow.value = true
-                _uiState.update { it.copy(includeArchived = includeArchived) }
+                _uiState.update { it.copy(includeArchived = includeArchived, otherOwnerNames = otherOwnerNames) }
                 assetRepository.getAssetsByAlbum(
                     albumId = _uiState.value.albumId,
                     includeArchived = includeArchived,
@@ -803,7 +811,8 @@ class SwipeViewModel @Inject constructor(
 
     /** Saves the description on the server, then mirrors it into the deck. False when the request failed. */
     suspend fun saveDescription(assetId: String, description: String): Boolean = try {
-        assetRepository.updateAssetDescription(assetId, description)
+        val asset = _uiState.value.assets.find { it.id == assetId } ?: masterWorkPile.find { it.id == assetId }
+        assetRepository.updateAssetDescription(assetId, description, asset?.let(::otherOwnerId))
         fun Asset.withDescription() =
             copy(exifInfo = (exifInfo ?: ExifInfo()).copy(description = description))
         val masterIndex = masterWorkPile.indexOfFirst { it.id == assetId }
@@ -901,12 +910,25 @@ class SwipeViewModel @Inject constructor(
         _uiState.update { it.copy(showPeopleDialog = false) }
     }
 
+    /** The owner of a photo of another account, or null for the user's own. */
+    private fun otherOwnerId(asset: Asset): String? = asset.ownerId.takeIf { it in _uiState.value.otherOwnerNames }
+
+    /**
+     * Whether the user may add [asset] to albums, telling the screen if not. Immich doesn't let anyone but the owner, and
+     * answers such a request as if it had worked.
+     */
+    private fun checkCanAddToAlbum(asset: Asset): Boolean {
+        val isAllowed = otherOwnerId(asset) == null
+        if (!isAllowed) _albumAddRefusedChannel.trySend(Unit)
+        return isAllowed
+    }
+
     // onResult gets the permission the API key lacks when the server refused the request for that.
     fun rateCurrentAsset(rating: Int, onResult: (Boolean, Int, String?) -> Unit) {
         val asset = _uiState.value.currentAsset ?: return
         viewModelScope.launch {
             try {
-                assetRepository.updateAssets(listOf(asset.id), rating = rating)
+                assetRepository.updateAssets(listOf(asset.id), rating = rating, ownerId = otherOwnerId(asset))
                 mirrorRating(asset.id, rating)
                 onResult(true, rating, null)
             } catch (e: Exception) {
@@ -917,8 +939,10 @@ class SwipeViewModel @Inject constructor(
     }
 
     // onResult gets the permission the API key lacks when the server refused the request for that.
-    fun addCurrentAssetToAlbum(targetAlbum: Album, onResult: (Boolean, String, String?) -> Unit) {
-        val asset = _uiState.value.currentAsset ?: return
+    // False when the photo can't be added to albums, in which case onResult isn't called.
+    fun addCurrentAssetToAlbum(targetAlbum: Album, onResult: (Boolean, String, String?) -> Unit): Boolean {
+        val asset = _uiState.value.currentAsset ?: return false
+        if (!checkCanAddToAlbum(asset)) return false
         viewModelScope.launch {
             try {
                 val result = albumRepository.addAssetToAlbum(targetAlbum.id, asset.id)
@@ -930,6 +954,7 @@ class SwipeViewModel @Inject constructor(
                 onResult(false, targetAlbum.albumName, null)
             }
         }
+        return true
     }
 
     /**
@@ -943,6 +968,7 @@ class SwipeViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isLoadingAlbumMembership || targetAlbum.id in state.albumIdsInFlight) return
         val removing = targetAlbum.id in state.albumIdsContainingAsset
+        if (!removing && !checkCanAddToAlbum(asset)) return
         val session = albumDialogSession
         _uiState.update { it.copy(albumIdsInFlight = it.albumIdsInFlight + targetAlbum.id) }
         viewModelScope.launch {
@@ -1009,6 +1035,7 @@ class SwipeViewModel @Inject constructor(
 
     fun createAlbumWithCurrentAsset(albumName: String, onResult: (Boolean, String, String?) -> Unit) {
         val asset = _uiState.value.albumDialogAsset ?: _uiState.value.currentAsset ?: return
+        if (!checkCanAddToAlbum(asset)) return
         val session = albumDialogSession
         viewModelScope.launch {
             try {

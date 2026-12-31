@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PhonelinkErase
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SettingsSuggest
@@ -464,6 +465,16 @@ fun SettingsScreen(
                     checked = uiState.includeArchived,
                     onCheckedChange = { viewModel.setIncludeArchived(it) },
                     icon = Icons.Default.Archive
+                )
+
+                SettingsItemGap()
+
+                SettingsToggleItem(
+                    title = stringResource(R.string.settings_sort_others_photos_label),
+                    subtitle = stringResource(R.string.settings_sort_others_photos_desc),
+                    checked = uiState.sortOthersPhotos,
+                    onCheckedChange = { viewModel.setSortOthersPhotos(it) },
+                    icon = Icons.Default.People
                 )
 
                 SettingsItemGap()

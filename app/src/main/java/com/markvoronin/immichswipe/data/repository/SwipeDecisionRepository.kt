@@ -94,6 +94,13 @@ class SwipeDecisionRepository @Inject constructor(
     }
 
 
+    /** Forgets the pending changes and decisions on other people's photos, except those of [keptOwners]. */
+    suspend fun forgetOthersPhotos(userId: String, keptOwners: Collection<String>) {
+        swipeDecisionDao.deleteDecisionsOnOthersPhotos(userId, keptOwners.toList())
+        swipeDecisionDao.deletePendingFavoritesOnOthersPhotos(userId, keptOwners.toList())
+    }
+
+
     suspend fun deleteDecisionsForAlbum(albumId: String, userId: String) {
         swipeDecisionDao.deleteDecisionsForAlbum(albumId, userId)
     }

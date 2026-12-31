@@ -261,6 +261,11 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            sessionRepository.sortOthersPhotos.collect { sort ->
+                _uiState.value = _uiState.value.copy(sortOthersPhotos = sort)
+            }
+        }
+        viewModelScope.launch {
             sessionRepository.sortOrder.collect { order ->
                 _uiState.update { it.copy(sortOrder = order) }
             }
@@ -604,6 +609,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.saveToolbarButtonOrder(order)
         }
+    }
+
+    fun setSortOthersPhotos(sort: Boolean) {
+        viewModelScope.launch { sessionRepository.saveSortOthersPhotos(sort) }
     }
 
     fun setIncludeArchived(include: Boolean) {

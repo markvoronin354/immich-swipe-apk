@@ -26,5 +26,7 @@ data class AlbumAssetEntity(
     val imageWidth: Int? = null,
     val imageHeight: Int? = null,
     val rotation: Int = 0,
-    val livePhotoVideoId: String? = null
+    val livePhotoVideoId: String? = null,
+    // Whose photo it is. Null on rows from before this was stored, which are all the user's own.
+    val ownerId: String? = null
 )

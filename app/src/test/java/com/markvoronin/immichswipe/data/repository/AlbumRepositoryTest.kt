@@ -4,6 +4,9 @@ import com.markvoronin.immichswipe.data.api.ImmichApi
 import com.markvoronin.immichswipe.data.api.SearchStatisticsResponse
 import com.markvoronin.immichswipe.data.api.TimeBucket
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.domain.model.AlbumMember
+import com.markvoronin.immichswipe.domain.model.AlbumUser
+import com.markvoronin.immichswipe.testutil.FakeOtherOwners
 import com.markvoronin.immichswipe.testutil.RecordedCall
 import com.markvoronin.immichswipe.testutil.fake
 import com.markvoronin.immichswipe.testutil.testSessionManager
@@ -136,5 +139,28 @@ class AlbumRepositoryTest {
         val refined = repo.refineAlbumCounts(listOf(shared), "u1", includeArchived = false)
         assertEquals(RefinedAlbums(listOf(shared.copy(assetCount = 3))), refined)
         assertEquals(4, repo.refineAlbumCounts(listOf(shared), "u1", includeArchived = true).albums.single().assetCount)
+    }
+
+    @Test
+    fun `album counts add the photos of other accounts in the album, asked for with their own key`() = runBlocking {
+        val ownCalls = mutableListOf<RecordedCall>()
+        val theirCalls = mutableListOf<RecordedCall>()
+        val owners = FakeOtherOwners(
+            mapOf("u2" to "Bea", "u3" to "Not in the album", "u4" to "Failing"),
+            mapOf(
+                "u2" to fake<ImmichApi>(theirCalls) { _, _ -> listOf(TimeBucket(3)) },
+                "u3" to fake<ImmichApi> { _, _ -> listOf(TimeBucket(50)) },
+                "u4" to fake<ImmichApi> { _, _ -> throw java.io.IOException("offline") }
+            )
+        )
+        val repo = AlbumRepository(testSessionManager(), fake<ImmichApi>(ownCalls) { _, _ -> listOf(TimeBucket(0)) }, owners)
+        val album = shared.copy(ownerId = "u2", albumUsers = listOf(AlbumUser(AlbumMember("u1")), AlbumUser(AlbumMember("u4"))))
+
+        val refined = repo.refineAlbumCounts(listOf(album), "u1", includeArchived = false)
+
+        assertEquals(3, refined.albums.single().assetCount)
+        assertEquals(mapOf("s1" to false), refined.nothingToSort)
+        assertEquals(listOf("s1", "u1", "timeline"), ownCalls.single().args)
+        assertEquals(listOf("s1", "u2", "timeline"), theirCalls.single().args)
     }
 }

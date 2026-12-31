@@ -52,6 +52,7 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 
 **Accounts & connectivity**
 - Switch between saved accounts from the profile popup instead of signing out and back in.
+- Optionally sort the photos of your other saved accounts in shared albums too (same server address, off by default).
 - API keys are encrypted with the Android Keystore.
 - Per-account custom request headers, support for user-installed certificate authorities, and retry with exponential backoff.
 - Clear messages naming the API key permissions that are missing, and a warning when the server is too old to save rotations.

@@ -16,5 +16,7 @@ data class AlbumSyncStateEntity(
     val albumId: String,
     val userId: String,
     val rawServerTotal: Int,
-    val ownedCount: Int
+    val ownedCount: Int,
+    // The other accounts whose photos were kept too, sorted and joined by commas. With others, the cache is incomplete.
+    val otherOwners: String = ""
 )

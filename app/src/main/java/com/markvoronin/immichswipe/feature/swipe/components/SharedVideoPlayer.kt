@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -64,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -430,9 +432,17 @@ internal fun GlassPill(text: String, backdrop: Backdrop?, modifier: Modifier = M
             color = badgeContentColor(isOnCard),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
         )
     }
+}
+
+/** Tells whose photo it is, for one of another account. */
+@Composable
+internal fun OwnerPill(ownerName: String, backdrop: Backdrop?, modifier: Modifier = Modifier, isOnCard: Boolean = false) {
+    GlassPill(stringResource(R.string.swipe_photo_owner, ownerName), backdrop, modifier.widthIn(max = 220.dp), isOnCard)
 }
 
 /** The card's video time pill with a play/pause button. */

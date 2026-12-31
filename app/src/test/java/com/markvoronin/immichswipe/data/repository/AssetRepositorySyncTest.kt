@@ -13,6 +13,7 @@ import com.markvoronin.immichswipe.data.local.entity.AlbumAssetEntity
 import com.markvoronin.immichswipe.data.local.entity.AlbumSyncStateEntity
 import com.markvoronin.immichswipe.domain.model.Album
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.testutil.FakeOtherOwners
 import com.markvoronin.immichswipe.testutil.RecordedCall
 import com.markvoronin.immichswipe.testutil.fake
 import io.mockk.every
@@ -284,5 +285,57 @@ class AssetRepositorySyncTest {
         assertEquals(3, second.last().total)
         val pagesFetched = apiCalls.filter { it.name == "searchAssets" }.map { (it.args[0] as SearchAssetsRequest).page }
         assertEquals(listOf(1), pagesFetched)
+    }
+
+    /** A shared album with a photo of the user, of the other account "other", and of the unknown "stranger". */
+    private fun sharedAlbumRepo(db: MutableMap<String, AlbumAssetEntity>, owners: OtherOwners): AssetRepository {
+        @Suppress("UNCHECKED_CAST")
+        val dao = fake<AlbumAssetDao> { name, args ->
+            when (name) {
+                "getAssetsChronologicalDesc" -> db.values.toList()
+                "getAssetCountForAlbum" -> db.size
+                "insertAlbumAssets" -> (args[0] as List<AlbumAssetEntity>).forEach { db[it.assetId] = it }
+                "deleteAlbumAssets" -> (args[2] as List<String>).forEach { db.remove(it) }
+                "getAssetsByIds" -> db.values.filter { it.assetId in args[1] as List<String> }
+                else -> Unit
+            }
+        }
+        val api = fake<ImmichApi> { name, args ->
+            when (name) {
+                "getAlbumDetail" -> AlbumDetailResponse(
+                    id = "shared", albumName = "Shared",
+                    assets = listOf(asset("mine"), asset("theirs", "other"), asset("strange", "stranger"))
+                )
+                "getAssetDetail" -> asset(args[0] as String, "other")
+                else -> Unit
+            }
+        }
+        return AssetRepository(mockk<SessionManager> { every { getUserId() } returns "u" }, api, dao, owners)
+    }
+
+    @Test
+    fun `a shared album keeps the photos of the user's other accounts and remembers whose they are`() = runBlocking {
+        val db = linkedMapOf<String, AlbumAssetEntity>()
+        val repo = sharedAlbumRepo(db, FakeOtherOwners(mapOf("other" to "Bea")))
+
+        val last = repo.getAssetsByAlbum("shared", userId = "u").toList().last()
+
+        assertEquals(mapOf("mine" to "u", "theirs" to "other"), last.assets.associate { it.id to it.ownerId })
+        assertEquals(setOf("strange"), last.foreignAssetIds)
+        assertEquals(mapOf("mine" to "u", "theirs" to "other"), db.mapValues { it.value.ownerId })
+        // One from the cache, one only the server knows.
+        assertEquals(mapOf("theirs" to "other", "uncached" to "other"), repo.otherOwnersOf(listOf("mine", "theirs", "uncached"), "u"))
+    }
+
+    @Test
+    fun `cached photos of an account that can't be used any more are dropped at once`() = runBlocking {
+        val db = linkedMapOf(
+            "mine" to AlbumAssetEntity("shared", "mine", "u"),
+            "theirs" to AlbumAssetEntity("shared", "theirs", "u", ownerId = "other")
+        )
+        val batches = sharedAlbumRepo(db, OtherOwners.None).getAssetsByAlbum("shared", userId = "u").toList()
+
+        batches.forEach { batch -> assertEquals(listOf("mine"), batch.assets.map { it.id }) }
+        assertEquals(setOf("mine"), db.keys)
     }
 }

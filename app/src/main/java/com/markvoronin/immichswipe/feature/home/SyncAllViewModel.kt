@@ -187,7 +187,8 @@ class SyncAllViewModel @Inject constructor(
     // Null when the server can't be asked, which says nothing about the photo: keep the decision.
     private suspend fun isUnreachable(assetId: String, userId: String): Boolean? =
         try {
-            assetRepository.getAssetDetail(assetId).ownerId != userId
+            val ownerId = assetRepository.getAssetDetail(assetId).ownerId
+            ownerId != userId && !assetRepository.canSortPhotosOf(ownerId, userId)
         } catch (e: HttpException) {
             // Immich answers 400 for a photo that doesn't exist or isn't accessible.
             if (e.code() == HTTP_BAD_REQUEST) true else null

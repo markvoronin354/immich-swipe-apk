@@ -67,6 +67,7 @@ fun SwipeScreenDialogs(
             swipeDownUsesAction = uiState.fullscreenSwipeDownUsesAction,
             providedPlayer = sharedPlayer,
             showSizeIndicator = uiState.sortOrder == SortOrder.SIZE_DESC || uiState.sortOrder == SortOrder.SIZE_ASC,
+            ownerName = uiState.otherOwnerName(currentAsset),
             isMuted = uiState.isMuted,
             onToggleMute = { viewModel.toggleMute() },
             showMuteButton = true, // Mute button is always shown in fullscreen for videos

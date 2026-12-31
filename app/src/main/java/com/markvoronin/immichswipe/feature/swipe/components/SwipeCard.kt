@@ -1019,7 +1019,7 @@ fun SwipeCard(
                 }
 
                 // Outside the captured box: glass buttons sample that backdrop and must not be part of it.
-                if (config.showSizeIndicator && !isNext) {
+                if ((config.showSizeIndicator || config.ownerName != null) && !isNext) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -1036,7 +1036,15 @@ fun SwipeCard(
                                 .onSizeChanged { sizePillHeight = it.height }
                                 .clearOfCornerButtons(topStartButtons, topEndButtons, fromTop = true) { buttonPresence.value }
                         ) {
-                            GlassPill(formatSize(asset.exifInfo?.fileSizeInBytes ?: 0L), glassBackdrop, isOnCard = true)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (config.ownerName != null) OwnerPill(config.ownerName, glassBackdrop, isOnCard = true)
+                                if (config.showSizeIndicator) {
+                                    GlassPill(formatSize(asset.exifInfo?.fileSizeInBytes ?: 0L), glassBackdrop, isOnCard = true)
+                                }
+                            }
                         }
                     }
                 }
@@ -1196,7 +1204,7 @@ fun SwipeCard(
                     val currentY = offsetY.value
 
                     // Each badge keeps its usual spot unless a pill, pushed in by a row of corner buttons, reaches it: then 12dp past the pill.
-                    val sizePillBottom = if (config.showSizeIndicator && !controlsHidden) 8.dp + with(density) { sizePillHeight.toDp() } else 0.dp
+                    val sizePillBottom = if ((config.showSizeIndicator || config.ownerName != null) && !controlsHidden) 8.dp + with(density) { sizePillHeight.toDp() } else 0.dp
                     val badgeTop = maxOf(60.dp, sizePillBottom + 12.dp)
 
                     val swipeDownAvailable = config.canUndo || config.swipeDownAction != SwipeAction.UNDO

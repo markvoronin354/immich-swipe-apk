@@ -37,6 +37,9 @@ data class Album(
         return role.equals("owner", ignoreCase = true)
     }
 
+    /** Whether [userId] owns this album or is one of its members. */
+    fun hasMember(userId: String): Boolean = ownerId == userId || albumUsers.orEmpty().any { it.user?.id == userId }
+
     /** Whether anyone besides [userId] is in this album. */
     fun isSharedByUser(userId: String): Boolean = albumUsers.orEmpty().any { it.user?.id != null && it.user.id != userId }
 

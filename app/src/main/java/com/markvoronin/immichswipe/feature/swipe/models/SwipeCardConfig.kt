@@ -43,6 +43,8 @@ data class SwipeCardConfig(
     val swipeDownAction: SwipeAction = SwipeAction.UNDO,
     val canUndo: Boolean = false,
     val showSizeIndicator: Boolean = false,
+    // Whose photo it is, for one of another account.
+    val ownerName: String? = null,
     val rotationAngle: Int = 0,
     val isFullSize: Boolean = false,
     // Whether full resolution stays on for the next photos.

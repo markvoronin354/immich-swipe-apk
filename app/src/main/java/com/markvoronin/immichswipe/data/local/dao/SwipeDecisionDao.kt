@@ -84,8 +84,34 @@ interface SwipeDecisionDao {
     @Query("SELECT * FROM sync_history WHERE userId = :userId ORDER BY timestamp DESC")
     fun getSyncHistory(userId: String): Flow<List<SyncHistoryEntity>>
 
-    @Query("SELECT COUNT(DISTINCT assetId) FROM swipe_decisions WHERE userId = :userId")
+    /** How many of the user's own photos are sorted. Other people's, from shared albums, aren't in their library. */
+    @Query("""
+        SELECT COUNT(DISTINCT assetId) FROM swipe_decisions
+        WHERE userId = :userId AND assetId NOT IN (
+            SELECT assetId FROM album_assets
+            WHERE userId = :userId AND ownerId IS NOT NULL AND ownerId != :userId
+        )
+    """)
     fun getGlobalUniqueTreatedCount(userId: String): Flow<Int>
+
+    /** Forgets the decisions on other people's photos, except those of [keptOwners]. */
+    @Query("""
+        DELETE FROM swipe_decisions
+        WHERE userId = :userId AND assetId IN (
+            SELECT assetId FROM album_assets
+            WHERE userId = :userId AND ownerId IS NOT NULL AND ownerId != :userId AND ownerId NOT IN (:keptOwners)
+        )
+    """)
+    suspend fun deleteDecisionsOnOthersPhotos(userId: String, keptOwners: List<String>)
+
+    @Query("""
+        DELETE FROM pending_favorites
+        WHERE userId = :userId AND assetId IN (
+            SELECT assetId FROM album_assets
+            WHERE userId = :userId AND ownerId IS NOT NULL AND ownerId != :userId AND ownerId NOT IN (:keptOwners)
+        )
+    """)
+    suspend fun deletePendingFavoritesOnOthersPhotos(userId: String, keptOwners: List<String>)
 
     /** Everything "Sync all" would send: a photo that was both sorted and favorited counts as two changes. */
     @Query("""

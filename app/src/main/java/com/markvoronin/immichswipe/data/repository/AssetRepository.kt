@@ -22,10 +22,14 @@ import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.domain.model.ExifInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.util.concurrent.ConcurrentHashMap
@@ -48,10 +52,43 @@ data class AssetBatch(
 class AssetRepository(
     private val sessionManager: SessionManager,
     private val customApi: ImmichApi? = null,
-    private val albumAssetDao: AlbumAssetDao? = null
+    private val albumAssetDao: AlbumAssetDao? = null,
+    private val otherOwners: OtherOwners = OtherOwners.None
 ) {
     private val api: ImmichApi
         get() = customApi ?: sessionManager.api ?: error("No active API session")
+
+    /** The API that may change the photos of [ownerId], where null stands for the active account. */
+    private suspend fun apiFor(ownerId: String?): ImmichApi {
+        if (ownerId == null) return api
+        val userId = sessionManager.getUserId() ?: error("No active API session")
+        return otherOwners.api(userId, ownerId) ?: error("The account that owns these photos can't be used")
+    }
+
+    /** Whether [userId] can change this photo of [ownerId], as that account is saved in the app too. */
+    suspend fun canSortPhotosOf(ownerId: String, userId: String): Boolean = ownerId in otherOwners.names(userId).first()
+
+    /**
+     * The owners of those [assetIds] that belong to another account [userId] can sort photos of. The rest, which are the
+     * user's own as far as known, are left out.
+     */
+    suspend fun otherOwnersOf(assetIds: Collection<String>, userId: String): Map<String, String> {
+        if (assetIds.isEmpty()) return emptyMap()
+        val others = otherOwners.names(userId).first().keys
+        if (others.isEmpty()) return emptyMap()
+        val owners = assetIds.chunked(500)
+            .flatMap { albumAssetDao?.getAssetsByIds(userId, it).orEmpty() }
+            .associate { it.assetId to (it.ownerId ?: userId) }
+        // A photo that isn't cached (any more), so only the server knows. Without an answer it counts as the user's own:
+        // the server refuses to change it if it isn't.
+        val requests = Semaphore(MAX_OWNER_REQUESTS)
+        val asked = coroutineScope {
+            assetIds.filter { it !in owners }.map { id ->
+                async { id to requests.withPermit { runCatchingCancellable { api.getAssetDetail(id).ownerId }.getOrNull() } }
+            }.awaitAll()
+        }
+        return (owners.toList() + asked).mapNotNull { (id, owner) -> owner?.takeIf { it in others }?.let { id to it } }.toMap()
+    }
 
     private val changes = AtomicInteger()
 
@@ -81,10 +118,17 @@ class AssetRepository(
         fun List<Asset>.withoutRemoved() =
             if (removedDuringSync.isEmpty()) this else filter { it.id !in removedDuringSync }
 
+        val isRealAlbum = albumId != Album.VIRTUAL_ALL_ID &&
+                albumId != Album.VIRTUAL_ORPHANS_ID &&
+                albumId != Album.VIRTUAL_DUPLICATES_ID
+        // In an album, the photos of the user's other accounts can be sorted too. The collections are one's own library.
+        val otherOwnerIds = if (isRealAlbum) otherOwners.names(userId).first().keys else emptySet()
+        val otherOwnersKey = otherOwnerIds.sorted().joinToString(",")
+
         // Shared albums and partner libraries can hold other users' assets, which Immich won't let this user change.
         val foreignIds = HashSet<String>()
-        fun List<Asset>.ownedByUser() = filter { asset ->
-            (asset.ownerId == userId).also { if (!it) foreignIds += asset.id }
+        fun List<Asset>.sortable() = filter { asset ->
+            (asset.ownerId == userId || asset.ownerId in otherOwnerIds).also { if (!it) foreignIds += asset.id }
         }
         // Hidden assets are the motion clips of live photos, which the photo already plays.
         fun List<Asset>.withoutHidden() = filterNot { it.isHidden }
@@ -93,7 +137,7 @@ class AssetRepository(
             return foreignIds.toSet()
         }
 
-        val cachedEntities = when (sortOrder) {
+        val allCachedEntities = when (sortOrder) {
             SortOrder.CHRONOLOGICAL_DESC -> albumAssetDao.getAssetsChronologicalDesc(albumId, userId, limit = AlbumAssetDao.NO_LIMIT, offset = 0)
             SortOrder.CHRONOLOGICAL_ASC -> albumAssetDao.getAssetsChronologicalAsc(albumId, userId, limit = AlbumAssetDao.NO_LIMIT, offset = 0)
             SortOrder.SIZE_DESC -> albumAssetDao.getAssetsSizeDesc(albumId, userId, limit = AlbumAssetDao.NO_LIMIT, offset = 0)
@@ -107,24 +151,14 @@ class AssetRepository(
             SortOrder.TYPE_PHOTO_FIRST_SHUFFLED -> albumAssetDao.getAssetsTypePhotoFirstShuffled(albumId, userId, shuffleSeed ?: 1L, limit = AlbumAssetDao.NO_LIMIT, offset = 0)
         }
         
+        // Cached while their owner's account could be used, which it can't any more.
+        val (cachedEntities, foreignEntities) = allCachedEntities.partition { row ->
+            row.ownerId == null || row.ownerId == userId || row.ownerId in otherOwnerIds
+        }
+        if (foreignEntities.isNotEmpty()) deleteAlbumAssets(albumId, userId, foreignEntities.map { it.assetId })
+
         val mappedLocal = withContext(Dispatchers.Default) {
-            cachedEntities.map { entity ->
-                Asset(
-                    id = entity.assetId,
-                    ownerId = userId,
-                    fileCreatedAt = entity.fileCreatedAt ?: "",
-                    type = entity.type ?: "IMAGE",
-                    originalFileName = entity.originalFileName,
-                    fileExtension = entity.originalFileName?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() },
-                    exifInfo = ExifInfo(
-                        fileSizeInBytes = entity.fileSizeInBytes,
-                        imageWidth = entity.imageWidth,
-                        imageHeight = entity.imageHeight
-                    ),
-                    rotation = entity.rotation,
-                    livePhotoVideoId = entity.livePhotoVideoId
-                )
-            }
+            cachedEntities.map { it.toAsset(userId) }
         }
         
         if (mappedLocal.isNotEmpty()) {
@@ -161,15 +195,12 @@ class AssetRepository(
             return@channelFlow
         }
 
-        val isRealAlbum = albumId != Album.VIRTUAL_ALL_ID &&
-                albumId != Album.VIRTUAL_ORPHANS_ID
-
         if (isRealAlbum) {
             try {
                 val albumDetail = api.getAlbumDetail(albumId)
                 // Rotations not yet sent to the server only live in the cached rows, so carry them over.
                 val pendingRotations = cachedEntities.filter { it.rotation != 0 }.associate { it.assetId to it.rotation }
-                val serverItems = albumDetail.assets.ownedByUser().withoutHidden().withoutRemoved()
+                val serverItems = albumDetail.assets.sortable().withoutHidden().withoutRemoved()
                     .map { asset -> pendingRotations[asset.id]?.let { asset.copy(rotation = it) } ?: asset }
                 val finalItems = applySort(serverItems, sortOrder, shuffleSeed)
 
@@ -178,19 +209,7 @@ class AssetRepository(
                     if (serverItems.isNotEmpty()) {
                         serverItems.chunked(500).forEach { chunk ->
                             albumAssetDao.insertAlbumAssets(chunk.map { asset ->
-                                AlbumAssetEntity(
-                                    albumId = albumId,
-                                    assetId = asset.id,
-                                    userId = userId,
-                                    type = asset.type,
-                                    fileCreatedAt = asset.effectiveDate,
-                                    originalFileName = asset.originalFileName,
-                                    fileSizeInBytes = asset.exifInfo?.fileSizeInBytes,
-                                    imageWidth = asset.exifInfo?.imageWidth,
-                                    imageHeight = asset.exifInfo?.imageHeight,
-                                    rotation = asset.rotation,
-                                    livePhotoVideoId = asset.livePhotoVideoId
-                                )
+                                asset.toCacheRow(albumId, userId)
                             })
                         }
                     }
@@ -247,9 +266,9 @@ class AssetRepository(
         }
 
         val totalInDb = albumAssetDao.getAssetCountForAlbum(albumId, userId)
-        val foreignOnPage1 = firstPageResp.assets.items.count { it.ownerId != userId }
-        val hiddenOnPage1 = firstPageResp.assets.items.count { it.ownerId == userId && it.isHidden }
-        val page1ServerItems = firstPageResp.assets.items.ownedByUser().withoutHidden().withoutRemoved()
+        val foreignOnPage1 = firstPageResp.assets.items.count { it.ownerId != userId && it.ownerId !in otherOwnerIds }
+        val hiddenOnPage1 = firstPageResp.assets.items.count { (it.ownerId == userId || it.ownerId in otherOwnerIds) && it.isHidden }
+        val page1ServerItems = firstPageResp.assets.items.sortable().withoutHidden().withoutRemoved()
         val page1ServerIds = page1ServerItems.map { it.id }.toSet()
         val cachedIds = cachedEntities.map { it.assetId }.toSet()
 
@@ -276,18 +295,7 @@ class AssetRepository(
                 withContext(Dispatchers.IO) {
                     newFromPage1.chunked(500).forEach { chunk ->
                         albumAssetDao.insertAlbumAssets(chunk.map { asset ->
-                            AlbumAssetEntity(
-                                albumId = albumId,
-                                assetId = asset.id,
-                                userId = userId,
-                                type = asset.type,
-                                fileCreatedAt = asset.effectiveDate,
-                                originalFileName = asset.originalFileName,
-                                fileSizeInBytes = asset.exifInfo?.fileSizeInBytes,
-                                imageWidth = asset.exifInfo?.imageWidth,
-                                imageHeight = asset.exifInfo?.imageHeight,
-                                livePhotoVideoId = asset.livePhotoVideoId
-                            )
+                            asset.toCacheRow(albumId, userId)
                         })
                     }
                 }
@@ -308,7 +316,8 @@ class AssetRepository(
         val syncState = withContext(Dispatchers.IO) { albumAssetDao.getSyncState(albumId, userId) }
         val isCacheComplete = totalInDb > 0 && page1Matches && if (syncState != null) {
             // Unchanged server count since the last full sync, and nothing dropped from the cache since.
-            syncState.rawServerTotal == rawServerTotal && totalInDb == syncState.ownedCount
+            syncState.rawServerTotal == rawServerTotal && totalInDb == syncState.ownedCount &&
+                syncState.otherOwners == otherOwnersKey
         } else {
             // Not fully synced since the update that added the sync state.
             totalInDb == page1Estimate
@@ -323,6 +332,7 @@ class AssetRepository(
         // While paging, the last full sync's kept count (moved by however much the server count changed)
         // is closer than the page 1 estimate, which misses the skipped assets on later pages.
         val effectiveTotal = syncState
+            ?.takeIf { it.otherOwners == otherOwnersKey }
             ?.let { (it.ownedCount + rawServerTotal - it.rawServerTotal).coerceAtLeast(0) }
             ?: page1Estimate
 
@@ -340,7 +350,7 @@ class AssetRepository(
             }
             try {
                 val resp = if (nextPage == "1") firstPageResp else api.searchAssets(baseRequest.copy(page = nextPage.toIntOrNull() ?: 1, size = 500))
-                val items = resp.assets.items.ownedByUser().withoutHidden().withoutRemoved()
+                val items = resp.assets.items.sortable().withoutHidden().withoutRemoved()
                 
                 if (items.isNotEmpty()) {
                     allServerFetchedIds.addAll(items.map { it.id })
@@ -353,18 +363,7 @@ class AssetRepository(
                         withContext(Dispatchers.IO) {
                             newItems.chunked(500).forEach { chunk ->
                                 albumAssetDao.insertAlbumAssets(chunk.map { asset ->
-                                    AlbumAssetEntity(
-                                        albumId = albumId,
-                                        assetId = asset.id,
-                                        userId = userId,
-                                        type = asset.type,
-                                        fileCreatedAt = asset.effectiveDate,
-                                        originalFileName = asset.originalFileName,
-                                        fileSizeInBytes = asset.exifInfo?.fileSizeInBytes,
-                                        imageWidth = asset.exifInfo?.imageWidth,
-                                        imageHeight = asset.exifInfo?.imageHeight,
-                                        livePhotoVideoId = asset.livePhotoVideoId
-                                    )
+                                    asset.toCacheRow(albumId, userId)
                                 })
                             }
                         }
@@ -424,23 +423,7 @@ class AssetRepository(
         }
         
         val mappedFinal = withContext(Dispatchers.Default) {
-            finalEntities.map { entity ->
-                Asset(
-                    id = entity.assetId,
-                    ownerId = userId,
-                    fileCreatedAt = entity.fileCreatedAt ?: "",
-                    type = entity.type ?: "IMAGE",
-                    originalFileName = entity.originalFileName,
-                    fileExtension = entity.originalFileName?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() },
-                    exifInfo = ExifInfo(
-                        fileSizeInBytes = entity.fileSizeInBytes,
-                        imageWidth = entity.imageWidth,
-                        imageHeight = entity.imageHeight
-                    ),
-                    rotation = entity.rotation,
-                    livePhotoVideoId = entity.livePhotoVideoId
-                )
-            }
+            finalEntities.map { it.toAsset(userId) }
         }
         
         // After a complete pass the cache holds exactly the kept assets: report that count, and remember it
@@ -448,7 +431,7 @@ class AssetRepository(
         // An empty pass skips the purge above, so the cache can still hold stale rows then.
         val finalTotal = if (syncCompleted && (allServerFetchedIds.isNotEmpty() || cachedEntities.isEmpty())) {
             withContext(Dispatchers.IO) {
-                albumAssetDao.upsertSyncState(AlbumSyncStateEntity(albumId, userId, rawServerTotal, finalEntities.size))
+                albumAssetDao.upsertSyncState(AlbumSyncStateEntity(albumId, userId, rawServerTotal, finalEntities.size, otherOwnersKey))
             }
             mappedFinal.size
         } else {
@@ -456,6 +439,37 @@ class AssetRepository(
         }
         send(AssetBatch(mappedFinal, finalTotal, isLocalCache = false, isSyncing = false, foreignAssetIds = skippedForeign()))
     }
+
+    private fun Asset.toCacheRow(albumId: String, userId: String) = AlbumAssetEntity(
+        albumId = albumId,
+        assetId = id,
+        userId = userId,
+        type = type,
+        fileCreatedAt = effectiveDate,
+        originalFileName = originalFileName,
+        fileSizeInBytes = exifInfo?.fileSizeInBytes,
+        imageWidth = exifInfo?.imageWidth,
+        imageHeight = exifInfo?.imageHeight,
+        rotation = rotation,
+        livePhotoVideoId = livePhotoVideoId,
+        ownerId = ownerId
+    )
+
+    private fun AlbumAssetEntity.toAsset(userId: String) = Asset(
+        id = assetId,
+        ownerId = ownerId ?: userId,
+        fileCreatedAt = fileCreatedAt ?: "",
+        type = type ?: "IMAGE",
+        originalFileName = originalFileName,
+        fileExtension = originalFileName?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() },
+        exifInfo = ExifInfo(
+            fileSizeInBytes = fileSizeInBytes,
+            imageWidth = imageWidth,
+            imageHeight = imageHeight
+        ),
+        rotation = rotation,
+        livePhotoVideoId = livePhotoVideoId
+    )
 
     fun applySort(allAssets: List<Asset>, sortOrder: SortOrder, shuffleSeed: Long?): List<Asset> {
         val seed = shuffleSeed ?: 1L
@@ -546,7 +560,13 @@ class AssetRepository(
     }.onFailure { AppLogger.w("AssetRepo", "Could not load the orphans count: ${it.message}") }
 
     suspend fun getAssetDetail(assetId: String): Asset {
-        return api.getAssetDetail(assetId)
+        val detail = api.getAssetDetail(assetId)
+        val userId = sessionManager.getUserId()
+        if (userId == null || detail.ownerId == userId || !canSortPhotosOf(detail.ownerId, userId)) return detail
+        // Only the owner is told whether the photo is a favorite.
+        return runCatchingCancellable { apiFor(detail.ownerId).getAssetDetail(assetId) }
+            .onFailure { AppLogger.w("AssetRepo", "Could not load $assetId as its owner: ${it.message}") }
+            .getOrDefault(detail)
     }
 
     /** The cached name and size of these assets, enough to find their copies on the device. */
@@ -557,7 +577,7 @@ class AssetRepository(
             .map { row ->
                 Asset(
                     id = row.assetId,
-                    ownerId = userId,
+                    ownerId = row.ownerId ?: userId,
                     fileCreatedAt = row.fileCreatedAt.orEmpty(),
                     type = row.type.orEmpty(),
                     originalFileName = row.originalFileName,
@@ -582,11 +602,12 @@ class AssetRepository(
         }
     }
 
-    suspend fun deleteAssets(assetIds: List<String>) {
+    /** Moves photos to the trash. They must all belong to [ownerId], where null stands for the active account. */
+    suspend fun deleteAssets(assetIds: List<String>, ownerId: String? = null) {
         if (assetIds.isNotEmpty()) {
             AppLogger.i("AssetRepo", "Deleting ${assetIds.size} assets from Immich server...")
             try {
-                api.deleteAssets(DeleteAssetsRequest(ids = assetIds, force = false))
+                apiFor(ownerId).deleteAssets(DeleteAssetsRequest(ids = assetIds, force = false))
                 AppLogger.i("AssetRepo", "Successfully deleted ${assetIds.size} assets from Immich server")
                 // The server delete is what matters. A failing local cache cleanup must not make the delete
                 // look failed, since the next album sync purges stale cache rows anyway.
@@ -607,15 +628,18 @@ class AssetRepository(
         }
     }
 
+    /** Changes photos. They must all belong to [ownerId], where null stands for the active account. */
     suspend fun updateAssets(
         assetIds: List<String>,
         isFavorite: Boolean? = null,
         visibility: String? = null,
-        rating: Int? = null
+        rating: Int? = null,
+        ownerId: String? = null
     ) {
         if (assetIds.isNotEmpty()) {
             AppLogger.i("AssetRepo", "Updating ${assetIds.size} assets on Immich server (isFavorite=$isFavorite, visibility=$visibility, rating=$rating)...")
             try {
+                val api = apiFor(ownerId)
                 assetIds.chunked(500).forEach { chunk ->
                     api.updateAssets(
                         UpdateAssetsRequest(
@@ -639,9 +663,9 @@ class AssetRepository(
 
 
     /** Sets the asset's description on the server; an empty string clears it. */
-    suspend fun updateAssetDescription(assetId: String, description: String) {
+    suspend fun updateAssetDescription(assetId: String, description: String, ownerId: String? = null) {
         try {
-            api.updateAsset(assetId, UpdateAssetRequest(description = description))
+            apiFor(ownerId).updateAsset(assetId, UpdateAssetRequest(description = description))
         } catch (e: Exception) {
             e.rethrowIfCancelled()
             AppLogger.e("AssetRepo", "Failed to update description of asset $assetId: ${e.message}", e)
@@ -666,11 +690,12 @@ class AssetRepository(
      * The current edits are read first, so a crop or mirror made in Immich is kept. When the
      * rotations add up to none and nothing else is left, the edit is removed.
      */
-    suspend fun syncAssetRotationToServer(assetId: String, rotation: Int): RotationSync {
+    suspend fun syncAssetRotationToServer(assetId: String, rotation: Int, ownerId: String? = null): RotationSync {
         val delta = normalizeRotation(rotation)
         if (delta == 0) return RotationSync.SYNCED
 
         try {
+            val api = apiFor(ownerId)
             val current = try {
                 api.getAssetEdits(assetId).edits.orEmpty()
             } catch (e: HttpException) {
@@ -693,6 +718,8 @@ class AssetRepository(
     }
 
     internal companion object {
+        private const val MAX_OWNER_REQUESTS = 15
+
         fun normalizeRotation(degrees: Int): Int = ((degrees % 360) + 360) % 360
 
         /**
