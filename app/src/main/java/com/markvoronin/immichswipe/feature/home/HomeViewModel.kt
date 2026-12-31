@@ -98,7 +98,9 @@ class HomeViewModel @Inject constructor(
             sessionManager.sessionConfig.collect { config ->
                 if (config != null) {
                     _uiState.update {
-                        val state = it.copy(baseUrl = config.baseUrl)
+                        // This view model outlives a switch to another account: left open, the login page would be back
+                        // on returning to this one.
+                        val state = it.copy(baseUrl = config.baseUrl, isLoggingInToAnotherAccount = false)
                         // Already loading, so that nothing takes the empty state for the new account's albums.
                         if (it.user?.id != config.userId) state.withoutAccountData().copy(isLoading = true) else state
                     }
@@ -545,6 +547,4 @@ class HomeViewModel @Inject constructor(
             sessionRepository.saveBackupWarningShown(true)
         }
     }
-
-    fun getSessionRepository() = sessionRepository
 }

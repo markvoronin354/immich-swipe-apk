@@ -653,6 +653,20 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `logging in to another account closes the login page for good`() {
+        val vm = createViewModel()
+        vm.startAddAccount()
+
+        sessionConfig.value = SessionConfig("https://u2.example.com", "ku2", "u2")
+        dispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.isLoggingInToAnotherAccount)
+
+        sessionConfig.value = config
+        dispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.uiState.value.isLoggingInToAnotherAccount)
+    }
+
+    @Test
     fun `the layout toggle saves the opposite of the current layout`() {
         createViewModel().toggleLayoutMode()
         coVerify { sessionRepository.saveDefaultLayoutGrid(false) }

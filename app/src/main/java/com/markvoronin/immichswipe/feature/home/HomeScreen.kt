@@ -46,7 +46,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -620,13 +619,6 @@ fun HomeScreen(
                     viewModel = authViewModel,
                     onCancel = { viewModel.cancelAddAccount() }
                 )
-            }
-        }
-        
-        val activeUserId by viewModel.getSessionRepository().sessionConfig.collectAsState(initial = null)
-        LaunchedEffect(activeUserId) {
-            if ((activeUserId != null) && (activeUserId?.userId != uiState.user?.id)) {
-                viewModel.cancelAddAccount()
             }
         }
     }
