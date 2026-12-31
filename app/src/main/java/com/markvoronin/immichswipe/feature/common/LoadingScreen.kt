@@ -1,10 +1,8 @@
 package com.markvoronin.immichswipe.feature.common
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
@@ -22,12 +20,11 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            LoadingIndicator()
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(stringResource(R.string.common_loading))
-        }
+        LoadingIndicator()
+        // Below the indicator, which stays right in the middle.
+        Text(
+            text = stringResource(R.string.common_loading),
+            modifier = Modifier.offset(y = 46.dp)
+        )
     }
 }

@@ -9,7 +9,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -36,6 +41,12 @@ fun Activity.applyDefaultOrientation() {
     } else {
         ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
+}
+
+private sealed class AppScreen(val key: String) {
+    data object Loading : AppScreen("loading")
+    data object Login : AppScreen("login")
+    data class Home(val sessionKey: String) : AppScreen("home")
 }
 
 @AndroidEntryPoint
@@ -95,45 +106,49 @@ class MainActivity : ComponentActivity() {
                 glassBackground = state.glassBackground,
                 glassPhoto = state.glassPhoto
             ) {
+                val motionScheme = MaterialTheme.motionScheme
                 AppPage {
-                    when {
-                        state.isLoading -> {
-                            LoadingScreen()
-                        }
+                    AnimatedContent(
+                        targetState = currentScreen(state),
+                        transitionSpec = {
+                            val fade = motionScheme.slowEffectsSpec<Float>()
+                            fadeIn(fade) togetherWith fadeOut(fade) using null
+                        },
+                        // Another account is still the home screen, which has an entrance of its own.
+                        contentKey = { it.key },
+                        label = "AppScreen"
+                    ) { screen ->
+                        when (screen) {
+                            AppScreen.Loading -> LoadingScreen()
 
-                        state.isLoggedIn -> {
-                            val activeUserId = state.activeUserId
-                            val api = sessionManager.api
-                            val baseUrl = sessionManager.getBaseUrl()
-                            // One-way fingerprint of user, server and key: same change semantics as using the
-                            // key itself, without putting the API key into UI state.
-                            val fingerprint = sessionManager.sessionFingerprint()
-
-                            if ((api != null) && (baseUrl != null) && (fingerprint != null) && (activeUserId != null)) {
-                                val sessionKey = "$activeUserId-$baseUrl-$fingerprint"
-                                
-                                key(sessionKey) {
-                                    HomeScreen(
-                                        viewModel = hiltViewModel(key = sessionKey),
-                                        sessionKey = sessionKey,
-                                        deepLinkIntent = pendingDeepLink,
-                                        onDeepLinkConsumed = { pendingDeepLink = null }
-                                    )
-                                }
-                            } else {
-                                LoadingScreen()
+                            // The session comes with the screen, as it is already gone while home fades out on a logout.
+                            is AppScreen.Home -> key(screen.sessionKey) {
+                                HomeScreen(
+                                    viewModel = hiltViewModel(key = screen.sessionKey),
+                                    sessionKey = screen.sessionKey,
+                                    deepLinkIntent = pendingDeepLink,
+                                    onDeepLinkConsumed = { pendingDeepLink = null }
+                                )
                             }
-                        }
 
-                        else -> {
-                            AuthScreen(
-                                viewModel = hiltViewModel()
-                            )
+                            AppScreen.Login -> AuthScreen(viewModel = hiltViewModel())
                         }
                     }
                 }
             }
         }
+    }
+
+    private fun currentScreen(state: AppUiState): AppScreen {
+        if (state.isLoading) return AppScreen.Loading
+        if (!state.isLoggedIn) return AppScreen.Login
+        val activeUserId = state.activeUserId
+        val baseUrl = sessionManager.getBaseUrl()
+        // One-way fingerprint of user, server and key: same change semantics as using the
+        // key itself, without putting the API key into UI state.
+        val fingerprint = sessionManager.sessionFingerprint()
+        if (sessionManager.api == null || baseUrl == null || fingerprint == null || activeUserId == null) return AppScreen.Loading
+        return AppScreen.Home("$activeUserId-$baseUrl-$fingerprint")
     }
 
     // The manifest handles configChanges, so a fold or unfold arrives here instead of recreating the activity.

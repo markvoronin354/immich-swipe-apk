@@ -300,6 +300,11 @@ fun HomeScreen(
                                 }
                             }
 
+                            // In the middle of the screen rather than of the list, where the LoadingScreen has its own: at the
+                            // start of the app they fade into each other.
+                            if (isLoadingAlbums) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                            }
                             Column(modifier = Modifier.fillMaxSize()) {
                                 if (isSelecting) AppTopBar(
                                     title = {
@@ -364,9 +369,7 @@ fun HomeScreen(
                                         )
                                 ) {
                                     if (isLoadingAlbums) {
-                                        Box(Modifier.fillMaxSize()) {
-                                            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                                        }
+                                        // The loader above has the whole screen.
                                     } else if (uiState.error != null) {
                                         val missing = uiState.missingPermissions
                                         ErrorView(
