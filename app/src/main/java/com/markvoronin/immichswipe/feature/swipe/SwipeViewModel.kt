@@ -1203,13 +1203,15 @@ class SwipeViewModel @Inject constructor(
                     lockedCount = currentState.lockedCount
                 )
 
-                if (currentState.localFavorites.isNotEmpty()) {
+                // One that failed is still to be sent, so the server doesn't have it yet.
+                val sentFavorites = currentState.localFavorites - result.failedFavoriteIds
+                if (sentFavorites.isNotEmpty()) {
                     masterWorkPile = masterWorkPile.map { asset ->
-                        val newFav = currentState.localFavorites[asset.id]
+                        val newFav = sentFavorites[asset.id]
                         if (newFav != null) asset.copy(isFavorite = newFav) else asset
                     }
                     val updatedWorkPile = allAssetsFoundFlow.value.map { asset ->
-                        val newFav = currentState.localFavorites[asset.id]
+                        val newFav = sentFavorites[asset.id]
                         if (newFav != null) asset.copy(isFavorite = newFav) else asset
                     }
                     allAssetsFoundFlow.value = updatedWorkPile

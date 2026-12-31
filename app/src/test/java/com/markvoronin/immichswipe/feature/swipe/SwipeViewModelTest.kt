@@ -1774,6 +1774,20 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `a favorite that failed to sync is still sent after switching it off and on`() {
+        val vm = openAlbum()
+        // Not the current photo, whose value is read from the server again.
+        vm.toggleFavoriteFor("a3")
+        stubApply(applyResult(failedFavoriteIds = setOf("a3")))
+        vm.applyChanges()
+
+        vm.toggleFavoriteFor("a3")
+        vm.toggleFavoriteFor("a3")
+
+        assertEquals(mapOf("a3" to true), vm.uiState.value.localFavorites)
+    }
+
+    @Test
     fun `a crash while applying is reported and stops the spinner`() {
         val vm = openAlbum()
         coEvery {
