@@ -299,6 +299,37 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `full resolution lasts for one photo unless it is locked`() {
+        val vm = openAlbum()
+        vm.toggleFullResolution()
+        assertTrue(vm.uiState.value.isFullResolution)
+        assertFalse(vm.uiState.value.staysFullResolution)
+        vm.onSwipe(SwipeDecision.KEEP)
+        assertFalse(vm.uiState.value.isFullResolution)
+
+        vm.toggleFullResolutionLock()
+        vm.onSwipe(SwipeDecision.KEEP)
+        vm.undo()
+        assertTrue(vm.uiState.value.isFullResolution)
+        assertTrue(vm.uiState.value.staysFullResolution)
+
+        // A tap takes the lock off again.
+        vm.toggleFullResolution()
+        assertFalse(vm.uiState.value.isFullResolution)
+        assertFalse(vm.uiState.value.staysFullResolution)
+    }
+
+    @Test
+    fun `a photo whose original fails to load does not take the lock off`() {
+        val vm = openAlbum()
+        vm.toggleFullResolutionLock()
+        vm.onFullResolutionFailed()
+        assertFalse(vm.uiState.value.isFullResolution)
+        vm.onSwipe(SwipeDecision.KEEP)
+        assertTrue(vm.uiState.value.isFullResolution)
+    }
+
+    @Test
     fun `swiping skips assets that already have a decision`() {
         storedDecisions.value = listOf(entity("a2", "KEEP"))
         val vm = openAlbum()

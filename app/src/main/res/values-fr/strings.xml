@@ -575,6 +575,7 @@
     <string name="cd_download">Télécharger</string>
     <string name="cd_share">Partager</string>
     <string name="cd_full_size">Rés. max.</string>
+    <string name="cd_full_size_locked">Verrouillée</string>
     <string name="cd_people">Personnes</string>
     <string name="cd_favorite">Favori</string>
     <string name="cd_video">Vidéo</string>

@@ -962,7 +962,7 @@ fun SwipeCard(
                                 onPhotoShown()
                             },
                             // Fall back to the preview rather than an error view when the original fails.
-                            onError = { if (config.isFullSize) actions.onToggleFullSize() },
+                            onError = { if (config.isFullSize) actions.onFullSizeFailed() },
                             error = {
                                 AssetErrorView(isOnCard = true)
                             }

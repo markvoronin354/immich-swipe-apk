@@ -102,6 +102,8 @@ data class SwipeUiState(
     // Whether the current asset shows its original instead of the preview, on the card and in the fullscreen viewer.
     val isFullResolution: Boolean = false,
     val keepFullResolution: Boolean = false,
+    // Long-pressing the button keeps full resolution on for the rest of the album, whatever the setting says.
+    val isFullResolutionLocked: Boolean = false,
     val showResetConfirmation: Boolean = false,
     val syncLocalDeletion: Boolean = false,
     val trashLocalDeletion: Boolean = true,
@@ -124,6 +126,9 @@ data class SwipeUiState(
     // Set by the swipe that sorts the album's last photo, until the finished screen has started its animation.
     val hasJustFinishedAlbum: Boolean = false,
 ) {
+    /** Whether the next photo shows its original too. */
+    val staysFullResolution: Boolean get() = isFullResolutionLocked || (isFullResolution && keepFullResolution)
+
     val currentAsset: Asset? get() = assets.getOrNull(bulkLastIndex ?: currentIndex)
 
 

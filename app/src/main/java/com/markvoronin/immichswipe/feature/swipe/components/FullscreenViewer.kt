@@ -166,6 +166,8 @@ fun FullscreenViewer(
     baseUrl: String = "",
     isFullSize: Boolean = false,
     onToggleFullSize: () -> Unit = {},
+    isFullSizeLocked: Boolean = false,
+    onToggleFullSizeLock: () -> Unit = {},
     showButtonLabels: Boolean = true,
     loadAlbumNames: suspend (String) -> List<String> = { emptyList() },
     canUndo: Boolean = true,
@@ -614,6 +616,8 @@ fun FullscreenViewer(
                         canUndo = canUndo,
                         isFullSize = isFullSize,
                         onToggleFullSize = onToggleFullSize,
+                        isFullSizeLocked = isFullSizeLocked,
+                        onToggleFullSizeLock = onToggleFullSizeLock,
                         supportsFullResolution = nextAsset.supportsFullResolution
                     )
                 }
@@ -931,6 +935,8 @@ fun FullscreenViewer(
                     canUndo = canUndo,
                     isFullSize = isFullSize,
                     onToggleFullSize = onToggleFullSize,
+                    isFullSizeLocked = isFullSizeLocked,
+                    onToggleFullSizeLock = onToggleFullSizeLock,
                     supportsFullResolution = asset.supportsFullResolution
                 )
                 }

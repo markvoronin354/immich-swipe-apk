@@ -74,6 +74,8 @@ fun SwipeScreenDialogs(
             baseUrl = uiState.baseUrl,
             isFullSize = uiState.isFullResolution && currentAsset.supportsFullResolution,
             onToggleFullSize = { viewModel.toggleFullResolution() },
+            isFullSizeLocked = uiState.staysFullResolution,
+            onToggleFullSizeLock = { viewModel.toggleFullResolutionLock() },
             showButtonLabels = uiState.showToolbarLabels,
             loadAlbumNames = { viewModel.loadAlbumNames(it) },
             canUndo = uiState.history.isNotEmpty(),

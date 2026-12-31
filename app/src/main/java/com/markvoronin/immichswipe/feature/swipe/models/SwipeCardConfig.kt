@@ -45,6 +45,8 @@ data class SwipeCardConfig(
     val showSizeIndicator: Boolean = false,
     val rotationAngle: Int = 0,
     val isFullSize: Boolean = false,
+    // Whether full resolution stays on for the next photos.
+    val isFullSizeLocked: Boolean = false,
     // Off in Orphans, where no photo is in an album, so the details panel has nothing to list.
     val showAlbums: Boolean = true
 )
@@ -59,6 +61,8 @@ data class SwipeCardActions(
     val onShare: (Asset) -> Unit = {},
     val onToggleMute: () -> Unit = {},
     val onToggleFullSize: () -> Unit = {},
+    val onToggleFullSizeLock: () -> Unit = {},
+    val onFullSizeFailed: () -> Unit = {},
     val loadAlbumNames: suspend (String) -> List<String> = { emptyList() },
     val saveDescription: suspend (String, String) -> Boolean = { _, _ -> false },
     // Sets the star rating of the current asset, from the details panel.

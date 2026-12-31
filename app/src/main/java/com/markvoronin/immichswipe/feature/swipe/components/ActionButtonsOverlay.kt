@@ -2,7 +2,6 @@ package com.markvoronin.immichswipe.feature.swipe.components
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +19,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.Hd
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.Hd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -214,17 +211,13 @@ fun ActionButtonsOverlay(
 
                 if (config.showFullSizeButton && config.fullSizeButtonPosition == pos && asset.supportsFullResolution) {
                     buttons.add {
-                        BouncingActionButton(backdrop = backdrop, enabled = !isNext, onClick = actions.onToggleFullSize) {
-                            Crossfade(
-                                targetState = config.isFullSize,
-                                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                                label = "FullSizeIcon"
-                            ) { isFullSize ->
-                                ActionIcon(
-                                    if (isFullSize) Icons.Default.Hd else Icons.Outlined.Hd,
-                                    stringResource(R.string.cd_full_size)
-                                )
-                            }
+                        BouncingActionButton(
+                            backdrop = backdrop,
+                            enabled = !isNext,
+                            onClick = actions.onToggleFullSize,
+                            onLongClick = actions.onToggleFullSizeLock
+                        ) {
+                            FullSizeIcon(config.isFullSize, config.isFullSizeLocked, stringResource(R.string.cd_full_size))
                         }
                     }
                 }

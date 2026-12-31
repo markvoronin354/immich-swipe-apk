@@ -2,7 +2,6 @@ package com.markvoronin.immichswipe.feature.swipe.components
 
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.expandVertically
@@ -13,6 +12,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,8 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Hd
-import androidx.compose.material.icons.outlined.Hd
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -40,17 +39,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -63,6 +71,8 @@ import com.markvoronin.immichswipe.feature.common.bounce
 import com.markvoronin.immichswipe.ui.theme.OnRoundPane
 import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.viewerPane
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -161,6 +171,7 @@ private fun LabeledAction(
     showLabel: Boolean,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
     icon: @Composable (contentDescription: String?) -> Unit
 ) {
     val contentColor by animateColorAsState(
@@ -168,8 +179,34 @@ private fun LabeledAction(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "ActionEnabled"
     )
+    // Material's buttons have no long press of their own, so it is timed from the button's presses.
+    val interactionSource = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    val longPressTimeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    var wasLongPressed by remember { mutableStateOf(false) }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collectLatest { interaction ->
+            // Not on a release, whose click is still to be ignored.
+            if (interaction is PressInteraction.Press || interaction is PressInteraction.Cancel) wasLongPressed = false
+            if (interaction !is PressInteraction.Press || currentOnLongClick == null) return@collectLatest
+            delay(longPressTimeout)
+            wasLongPressed = true
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            currentOnLongClick?.invoke()
+        }
+    }
     TextButton(
-        onClick = onClick,
+        onClick = {
+            if (wasLongPressed) wasLongPressed = false else onClick()
+        },
+        modifier = if (onLongClick == null) Modifier else Modifier.semantics {
+            onLongClick {
+                onLongClick()
+                true
+            }
+        },
+        interactionSource = interactionSource,
         enabled = enabled,
         shapes = ButtonDefaults.shapes(),
         colors = ButtonDefaults.textButtonColors(contentColor = contentColor, disabledContentColor = contentColor),
@@ -215,6 +252,8 @@ fun PreviewControls(
     canUndo: Boolean = true,
     isFullSize: Boolean = false,
     onToggleFullSize: () -> Unit = {},
+    isFullSizeLocked: Boolean = false,
+    onToggleFullSizeLock: () -> Unit = {},
     supportsFullResolution: Boolean = false
 ) {
     AnimatedVisibility(
@@ -373,22 +412,21 @@ fun PreviewControls(
                                 onClick = {
                                     scope.bounce(fullSizeScale, motionScheme)
                                     onToggleFullSize()
+                                },
+                                onLongClick = {
+                                    scope.bounce(fullSizeScale, motionScheme)
+                                    onToggleFullSizeLock()
                                 }
                             ) {
-                                Crossfade(
-                                    targetState = isFullSize,
-                                    animationSpec = motionScheme.defaultEffectsSpec(),
-                                    label = "FullSizeIcon"
-                                ) { fullRes ->
-                                    Icon(
-                                        imageVector = if (fullRes) Icons.Default.Hd else Icons.Outlined.Hd,
-                                        contentDescription = it,
-                                        modifier = Modifier.graphicsLayer {
-                                            scaleX = fullSizeScale.value
-                                            scaleY = fullSizeScale.value
-                                        }
-                                    )
-                                }
+                                FullSizeIcon(
+                                    isFullSize = isFullSize,
+                                    isLocked = isFullSizeLocked,
+                                    contentDescription = it,
+                                    modifier = Modifier.graphicsLayer {
+                                        scaleX = fullSizeScale.value
+                                        scaleY = fullSizeScale.value
+                                    }
+                                )
                             }
                         }
                     }

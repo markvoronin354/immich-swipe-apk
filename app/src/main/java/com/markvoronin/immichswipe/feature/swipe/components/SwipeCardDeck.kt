@@ -216,6 +216,7 @@ internal fun SwipeCardDeck(
                                 showSizeIndicator = (uiState.sortOrder == SortOrder.SIZE_DESC) || (uiState.sortOrder == SortOrder.SIZE_ASC),
                                 rotationAngle = uiState.getRotation(asset.id),
                                 isFullSize = uiState.isFullResolution && !isNextCard && asset.supportsFullResolution,
+                                isFullSizeLocked = uiState.staysFullResolution,
                                 showAlbums = uiState.albumId != Album.VIRTUAL_ORPHANS_ID
                             ),
                             actions = SwipeCardActions(
@@ -245,6 +246,8 @@ internal fun SwipeCardDeck(
                                 onShare = { viewModel.shareAsset(it) },
                                 onToggleMute = { viewModel.toggleMute() },
                                 onToggleFullSize = { viewModel.toggleFullResolution() },
+                                onToggleFullSizeLock = { viewModel.toggleFullResolutionLock() },
+                                onFullSizeFailed = { viewModel.onFullResolutionFailed() },
                                 loadAlbumNames = { viewModel.loadAlbumNames(it) },
                                 saveDescription = { id, text -> viewModel.saveDescription(id, text) },
                                 onRate = { rating ->

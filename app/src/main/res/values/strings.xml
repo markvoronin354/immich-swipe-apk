@@ -558,6 +558,7 @@
     <string name="cd_download">Download</string>
     <string name="cd_share">Share</string>
     <string name="cd_full_size">Full-res</string>
+    <string name="cd_full_size_locked">Locked</string>
     <string name="cd_people">People</string>
     <string name="cd_favorite">Favorite</string>
     <string name="cd_video">Video</string>

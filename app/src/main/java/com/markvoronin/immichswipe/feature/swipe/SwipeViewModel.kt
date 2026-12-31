@@ -664,7 +664,7 @@ class SwipeViewModel @Inject constructor(
             history = newHistory,
             hasJustFinishedAlbum = nextIndex == currentState.assets.size &&
                 finishesAlbum(currentState.assets, currentState.decisions, newDecisions),
-            isFullResolution = it.isFullResolution && it.keepFullResolution
+            isFullResolution = it.staysFullResolution
         )}
 
         val albumId = _uiState.value.albumId
@@ -716,7 +716,7 @@ class SwipeViewModel @Inject constructor(
             history = newHistory,
             decisions = newDecisions,
             hasJustFinishedAlbum = false,
-            isFullResolution = it.isFullResolution && it.keepFullResolution
+            isFullResolution = it.staysFullResolution
         )}
         undoSwipeFavorite(lastAssetId)
 
@@ -772,7 +772,20 @@ class SwipeViewModel @Inject constructor(
     fun toggleTimeline() { viewModelScope.launch { sessionRepository.saveShowTimeline(!_uiState.value.showTimeline) } }
     fun toggleFullscreen(visible: Boolean) { _uiState.update { it.copy(isFullscreenMode = visible) } }
     fun toggleResetConfirmation(visible: Boolean) { _uiState.update { it.copy(showResetConfirmation = visible) } }
-    fun toggleFullResolution() { _uiState.update { it.copy(isFullResolution = !it.isFullResolution) } }
+    fun toggleFullResolution() {
+        _uiState.update { it.copy(isFullResolution = !it.isFullResolution && !it.isFullResolutionLocked, isFullResolutionLocked = false) }
+    }
+
+    /** Keeps full resolution on across swipes, or turns it off when it already stays on. */
+    fun toggleFullResolutionLock() {
+        _uiState.update {
+            val lock = !it.staysFullResolution
+            it.copy(isFullResolution = lock, isFullResolutionLocked = lock)
+        }
+    }
+
+    /** Falls back to the preview of the current photo. A lock holds, so the next one tries its original again. */
+    fun onFullResolutionFailed() { _uiState.update { it.copy(isFullResolution = false) } }
     fun toggleMute() { _uiState.update { it.copy(isMuted = !_uiState.value.isMuted) } }
 
     suspend fun loadAlbumNames(assetId: String): List<String> = try {
