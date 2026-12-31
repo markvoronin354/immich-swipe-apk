@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MotionPhotosOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PhotoAlbum
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoSizeSelectSmall
@@ -64,10 +65,10 @@ internal class ReleaseNotes(val version: String, vararg val items: NewsItem, val
 internal val AllReleaseNotes = listOf(
     ReleaseNotes(
         "5.1.0",
+        NewsItem(Icons.Default.People, R.string.notes_5_1_0_shared_title, R.string.notes_5_1_0_shared_text),
         NewsItem(Icons.Default.VisibilityOff, R.string.notes_5_1_0_buttons_title, R.string.notes_5_1_0_buttons_text),
         NewsItem(Icons.Default.Hd, R.string.notes_5_1_0_resolution_title, R.string.notes_5_1_0_resolution_text),
         NewsItem(Icons.Default.Swipe, R.string.notes_5_1_0_swiping_title, R.string.notes_5_1_0_swiping_text),
-        NewsItem(Icons.Default.Animation, R.string.notes_5_1_0_motion_title, R.string.notes_5_1_0_motion_text),
         NewsItem(Icons.Default.BugReport, R.string.notes_5_1_0_fixes_title, R.string.notes_5_1_0_fixes_text),
         NewsItem(Icons.Default.Dns, R.string.notes_5_1_0_server_title, R.string.notes_5_1_0_server_text)
     ),

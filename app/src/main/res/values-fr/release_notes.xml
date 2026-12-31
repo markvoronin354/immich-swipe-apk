@@ -2,14 +2,14 @@
 <!-- What the "What's new" popup says about the releases. 5.0.0 is in strings.xml. -->
 <resources>
     <!-- 5.1.0 -->
+    <string name="notes_5_1_0_shared_title">Albums partagés au complet</string>
+    <string name="notes_5_1_0_shared_text">Triez aussi les photos de vos autres comptes connectés. À activer dans les paramètres.</string>
     <string name="notes_5_1_0_buttons_title">Des boutons discrets</string>
     <string name="notes_5_1_0_buttons_text">Masquez les boutons de la carte jusqu\'à ce que vous la touchiez. À activer dans les paramètres des boutons d\'action.</string>
     <string name="notes_5_1_0_resolution_title">Pleine résolution verrouillée</string>
     <string name="notes_5_1_0_resolution_text">Appuyez longuement sur son bouton pour la garder active en parcourant un album.</string>
     <string name="notes_5_1_0_swiping_title">Des gestes avec de l\'élan</string>
     <string name="notes_5_1_0_swiping_text">Les photos s\'envolent à la vitesse de votre doigt : vite d\'un geste vif, en douceur d\'un geste lent.</string>
-    <string name="notes_5_1_0_motion_title">Des écrans plus fluides</string>
-    <string name="notes_5_1_0_motion_text">La fenêtre du compte s\'agrandit pour devenir les paramètres, et les écrans apparaissent en douceur.</string>
     <string name="notes_5_1_0_fixes_title">Moins de surprises</string>
     <string name="notes_5_1_0_fixes_text">Annuler fonctionne pendant que la photo s\'envole, et les favoris non synchronisés sont renvoyés.</string>
     <string name="notes_5_1_0_server_title">Immich 1.135 ou plus récent</string>
