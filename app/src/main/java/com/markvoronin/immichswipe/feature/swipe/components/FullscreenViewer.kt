@@ -8,6 +8,7 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -98,6 +100,7 @@ import com.markvoronin.immichswipe.feature.swipe.utils.rotateLayout
 import com.markvoronin.immichswipe.feature.swipe.utils.supportsFullResolution
 import com.markvoronin.immichswipe.feature.swipe.utils.tiltFactor
 import com.markvoronin.immichswipe.ui.theme.photoCardColor
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -192,14 +195,36 @@ fun FullscreenViewer(
     val currentSwipeLeft by rememberUpdatedState(swipeLeftAction)
     val currentSwipeRight by rememberUpdatedState(swipeRightAction)
 
-    val performSwipe: (toRight: Boolean) -> Unit = { toRight ->
+    // Another swipe is ignored until the media is gone: it would catch it and lose the first one.
+    var isFlying by remember { mutableStateOf(false) }
+
+    // The other axis goes back to the middle, as a pull towards closing also dims the next photo.
+    suspend fun flyAway(
+        along: Animatable<Float, AnimationVector1D>,
+        across: Animatable<Float, AnimationVector1D>,
+        target: Float,
+        velocity: Float
+    ) {
+        isFlying = true
+        try {
+            val flight = flightSpec(along.value, target, velocity)
+            coroutineScope {
+                launch { across.animateTo(0f, tween(flight.durationMillis)) }
+                along.animateTo(target, flight)
+            }
+        } finally {
+            isFlying = false
+        }
+    }
+
+    // A tap has no speed of its own, so without a [velocity] the media leaves quickly.
+    fun performSwipe(toRight: Boolean, velocity: Float = if (toRight) MaxLaunchSpeed else -MaxLaunchSpeed) {
         scope.launch {
-            if (currentIsHolding) return@launch
+            if (currentIsHolding || isFlying) return@launch
             // Swiped by a tap rather than a drag.
             if (swipeX.value == 0f) tilt = 1f
             val targetX = if (toRight) 2000f else -2000f
-            launch { swipeY.animateTo(0f, tween(180)) }
-            swipeX.animateTo(targetX, tween(180))
+            flyAway(swipeX, swipeY, targetX, velocity)
             currentOnSwipe(if (toRight) currentSwipeRight else currentSwipeLeft)
             swipeX.snapTo(0f)
             swipeY.snapTo(0f)
@@ -215,14 +240,13 @@ fun FullscreenViewer(
     // While the restored photo rises after an undo, a new asset must not reset the offset it rises from.
     var isRisingFromUndo by remember { mutableStateOf(false) }
 
-    val performSwipeDown: () -> Unit = {
+    fun performSwipeDown(velocity: Float) {
         scope.launch {
-            if (currentIsHolding) return@launch
+            if (currentIsHolding || isFlying) return@launch
             if (currentSwipeDown == SwipeAction.UNDO) {
                 if (currentCanUndo) {
                     // Like the card's undo, the viewer stays open: this photo drops away and the restored one rises in from below.
-                    launch { swipeX.animateTo(0f, tween(180)) }
-                    swipeY.animateTo(currentWindowHeight, tween(180))
+                    flyAway(swipeY, swipeX, currentWindowHeight, velocity)
                     isRisingFromUndo = true
                     try {
                         currentOnUndo()
@@ -241,8 +265,7 @@ fun FullscreenViewer(
                 launch { swipeX.animateTo(0f, motionScheme.fastSpatialSpec()) }
                 swipeY.animateTo(0f, motionScheme.fastSpatialSpec())
             } else {
-                launch { swipeX.animateTo(0f, tween(180)) }
-                swipeY.animateTo(currentWindowHeight, tween(180))
+                flyAway(swipeY, swipeX, currentWindowHeight, velocity)
                 currentOnSwipe(currentSwipeDown)
                 swipeX.snapTo(0f)
                 swipeY.snapTo(0f)
@@ -601,11 +624,18 @@ fun FullscreenViewer(
                     .fillMaxSize()
                     .pointerInput(isZoomedIn) {
                         if (isZoomedIn) return@pointerInput
+                        val velocityTracker = VelocityTracker()
+                        var isIgnored = false
                         detectDragGestures(
-                            onDragStart = { offset ->
+                            onDragStart = onDragStart@{ offset ->
+                                isIgnored = isFlying
+                                if (isIgnored) return@onDragStart
+                                velocityTracker.resetTracking()
                                 if (swipeX.value == 0f) tilt = tiltFactor(offset.y, size.height.toFloat())
                             },
-                            onDragEnd = {
+                            onDragEnd = onDragEnd@{
+                                if (isIgnored) return@onDragEnd
+                                val velocity = velocityTracker.calculateVelocity()
                                 scope.launch {
                                     if (currentIsHolding) {
                                         launch { swipeY.animateTo(0f) }
@@ -618,20 +648,21 @@ fun FullscreenViewer(
                                     val currentY = swipeY.value
 
                                     if (currentY > 120 && abs(currentX) < 100) {
-                                        if (currentSwipeDownUsesAction) performSwipeDown() else close()
+                                        if (currentSwipeDownUsesAction) performSwipeDown(velocity.y) else close()
                                     } else if (currentY < -120 && abs(currentX) < 100) {
                                         close()
                                     } else if (currentX > 150) {
-                                        performSwipe(true)
+                                        performSwipe(true, velocity.x)
                                     } else if (currentX < -150) {
-                                        performSwipe(false)
+                                        performSwipe(false, velocity.x)
                                     } else {
                                         launch { swipeY.animateTo(0f) }
                                         launch { swipeX.animateTo(0f, motionScheme.fastSpatialSpec()) }
                                     }
                                 }
                             },
-                            onDragCancel = {
+                            onDragCancel = onDragCancel@{
+                                if (isIgnored) return@onDragCancel
                                 scope.launch {
                                     launch { swipeY.animateTo(0f) }
                                     launch { swipeX.animateTo(0f, motionScheme.fastSpatialSpec()) }
@@ -641,9 +672,10 @@ fun FullscreenViewer(
                             },
                             onDrag = { change, dragAmount ->
                                 change.consume()
-                                if (currentIsHolding) {
+                                if (isIgnored || currentIsHolding) {
                                     return@detectDragGestures
                                 }
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
                                 scope.launch {
                                     // With nothing to undo, a downward pull that would undo resists instead of following the finger.
                                     val resists = currentSwipeDownUsesAction && currentSwipeDown == SwipeAction.UNDO && !currentCanUndo

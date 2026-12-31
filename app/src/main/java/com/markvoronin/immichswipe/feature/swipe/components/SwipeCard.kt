@@ -7,6 +7,7 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -513,16 +514,39 @@ fun SwipeCard(
                     var startProgress = 0f
                     var startTouchPos = Offset.Zero
                     val velocityTracker = VelocityTracker()
+                    // Of the card rather than the finger, which it doesn't follow everywhere.
+                    val cardVelocityTracker = VelocityTracker()
+                    // A drag that starts while the card flies off is ignored: it would catch the card and lose its swipe.
+                    var isFlying = false
+                    var isIgnored = false
+                    suspend fun fly(
+                        along: Animatable<Float, AnimationVector1D>,
+                        target: Float,
+                        velocity: Float,
+                        across: Animatable<Float, AnimationVector1D>? = null,
+                        acrossVelocity: Float = 0f
+                    ) {
+                        isFlying = true
+                        try {
+                            flyOff(along, target, velocity, across, acrossVelocity)
+                        } finally {
+                            isFlying = false
+                        }
+                    }
 
                     detectDragGestures(
-                        onDragStart = { offset ->
+                        onDragStart = onDragStart@{ offset ->
+                            isIgnored = isFlying
+                            if (isIgnored) return@onDragStart
                             dragDirection = 0
                             flungFrom = null
                             startProgress = panelProgress.value
                             startTouchPos = offset
                             velocityTracker.resetTracking()
+                            cardVelocityTracker.resetTracking()
                         },
-                        onDragEnd = {
+                        onDragEnd = onDragEnd@{
+                            if (isIgnored) return@onDragEnd
                             scope.launch {
                                 launch { panelStretch.animateTo(0f, motionScheme.fastSpatialSpec()) }
                                 if (currentIsHolding) {
@@ -539,6 +563,8 @@ fun SwipeCard(
                                 val velocity = velocityTracker.calculateVelocity()
                                 val velocityY = velocity.y
                                 val velocityX = velocity.x
+
+                                val (cardVelocityX, cardVelocityY) = cardVelocityTracker.calculateVelocity()
 
                                 if (dragDirection == 1) { // Free drag: the card follows the finger on both axes
                                     val isFlickRight = velocityX > 1000f && currentX >= -50f
@@ -557,25 +583,25 @@ fun SwipeCard(
                                             offsetX.animateTo(0f, motionScheme.fastSpatialSpec())
                                         }
                                     } else if (isPullDown && currentSwipeDown != SwipeAction.UNDO) {
-                                        offsetY.animateTo(currentWindowHeight, tween(150))
+                                        fly(offsetY, currentWindowHeight, cardVelocityY, offsetX, cardVelocityX)
                                         actions.onSwipe(currentSwipeDown)
                                     } else if (currentCanUndo && isPullDown) {
-                                        offsetY.animateTo(1500f, tween(150))
+                                        fly(offsetY, maxOf(1500f, currentY), cardVelocityY)
                                         actions.onUndo()
                                         // The deck drops this card (cancelling this scope) once undo takes effect; only reset if it is still here.
                                         delay(500.milliseconds)
                                         offsetX.snapTo(0f)
                                         offsetY.snapTo(0f)
                                     } else if (isPullUp) {
-                                        offsetY.animateTo(-currentWindowHeight, tween(150))
+                                        fly(offsetY, -currentWindowHeight, cardVelocityY, offsetX, cardVelocityX)
                                         actions.onSwipe(currentSwipeUp)
                                     } else if (currentX > 250 || isFlickRight) {
                                         flungFrom = currentX
-                                        offsetX.animateTo(FlingDistance, tween(150))
+                                        fly(offsetX, maxOf(FlingDistance, currentX), cardVelocityX, offsetY, cardVelocityY)
                                         actions.onSwipe(currentSwipeRight)
                                     } else if (currentX < -250 || isFlickLeft) {
                                         flungFrom = currentX
-                                        offsetX.animateTo(-FlingDistance, tween(150))
+                                        fly(offsetX, minOf(-FlingDistance, currentX), cardVelocityX, offsetY, cardVelocityY)
                                         actions.onSwipe(currentSwipeLeft)
                                     } else {
                                         launch { offsetY.animateTo(0f, motionScheme.fastSpatialSpec()) }
@@ -622,7 +648,8 @@ fun SwipeCard(
                                 dragDirection = 0
                             }
                         },
-                        onDragCancel = {
+                        onDragCancel = onDragCancel@{
+                            if (isIgnored) return@onDragCancel
                             if (isDropMode) {
                                 isDropMode = false
                                 actions.onAlbumDrag(null)
@@ -669,7 +696,7 @@ fun SwipeCard(
                         },
                         onDrag = { change, dragAmount ->
                             change.consume()
-                            if (currentIsHolding) {
+                            if (isIgnored || currentIsHolding) {
                                 return@detectDragGestures
                             }
                             velocityTracker.addPosition(change.uptimeMillis, change.position)
@@ -684,6 +711,7 @@ fun SwipeCard(
                             val followsPull = currentCanUndo || currentSwipeDown != SwipeAction.UNDO
                             val dragY = if (currentSwipeUp != SwipeAction.DETAILS && totalDY < 0) totalDY
                             else (if (followsPull) totalDY else totalDY * 0.2f).coerceAtLeast(0f)
+                            cardVelocityTracker.addPosition(change.uptimeMillis, Offset(totalDX, dragY))
 
                             if (dragDirection == 0) {
                                 // Decision threshold: 12 pixels of movement
