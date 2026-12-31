@@ -72,6 +72,8 @@ This fork has diverged a lot from [Minos2020/immich-swipe-android](https://githu
 
 ## ⚙️ Configuration & API Key Permissions
 
+Immich Swipe needs an Immich server running **1.135 or newer**. Saving photo rotations to the server needs 2.5.0 or newer.
+
 1. Enter your Immich server URL or IP address with port (e.g., `https://immich.your-domain.com` or `http://10.0.0.10:2283`).
 2. Enter your Immich API Key ([create one in Immich under User Settings > API Keys](https://my.immich.app/user-settings?isOpen=api-keys)).
 3. Select an album or virtual collection and start sorting!

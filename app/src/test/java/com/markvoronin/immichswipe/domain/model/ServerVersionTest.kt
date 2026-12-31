@@ -2,6 +2,7 @@ package com.markvoronin.immichswipe.domain.model
 
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +21,13 @@ class ServerVersionTest {
     @Test
     fun `the rotation minimum is 2_5_0`() {
         assertEquals("2.5.0", ServerVersion.ROTATION_EDITS.toString())
+    }
+
+    @Test
+    fun `the oldest supported version is inclusive`() {
+        assertFalse(ServerVersion(1, 134, 9).isSupported)
+        assertTrue(ServerVersion(1, 135, 0).isSupported)
+        assertTrue(ServerVersion(3, 0, 1).isSupported)
     }
 
     @Test

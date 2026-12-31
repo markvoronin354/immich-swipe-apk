@@ -171,6 +171,11 @@ class AuthViewModel @Inject constructor(
 
                 val version = authRepository.fetchServerVersion(baseUrl, apiKey, headers)
                 AppLogger.i("Auth", "Server version: ${version ?: "unknown"}")
+                if (version != null && !version.isSupported) {
+                    AppLogger.e("Auth", "Server $version is older than ${ServerVersion.MINIMUM}, the oldest supported")
+                    _uiState.value = _uiState.value.copy(isLoading = false, error = AuthError.UnsupportedServer(version))
+                    return@launch
+                }
                 val oldVersion = version?.takeIf { it < ServerVersion.ROTATION_EDITS }
                 if (oldVersion != null) {
                     AppLogger.w("Auth", "Server $oldVersion is older than ${ServerVersion.ROTATION_EDITS}: photo rotations can't be saved to it")

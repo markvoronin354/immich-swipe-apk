@@ -15,6 +15,10 @@
     <string name="login_old_server_message">Este servidor usa Immich %1$s. Guardar la rotación de una foto en el servidor requiere la versión %2$s o posterior, así que las rotaciones que hagas aquí no se guardarán allí.</string>
     <string name="login_missing_permissions_message">A tu clave de API le faltan estos permisos: %1$s. Las funciones que los necesitan no funcionarán hasta que los añadas a la clave en Immich.</string>
     <string name="login_server_warnings_confirm">Continuar</string>
+    <string name="unsupported_server_title">Hay que actualizar el servidor</string>
+    <string name="unsupported_server_message">Este servidor usa Immich %1$s, pero Immich Swipe necesita la versión %2$s o posterior. Los servidores más antiguos pueden mostrar fotos equivocadas en un álbum y no archivan ni bloquean las fotos correctamente. Actualiza tu servidor de Immich y vuelve a intentarlo.</string>
+    <string name="unsupported_server_try_again">Reintentar</string>
+    <string name="unsupported_server_switch_account">Cambiar a %1$s</string>
     <string name="login_error_unknown">Se ha producido un error desconocido</string>
     <string name="login_error_empty">La URL y la clave API son requeridas</string>
     <string name="login_error_dns">Servidor no encontrado. Verifique la URL o su DNS.</string>

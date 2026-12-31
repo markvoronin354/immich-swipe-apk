@@ -132,6 +132,11 @@ fun AuthScreen(
             }
             AuthError.NotFound -> stringResource(R.string.login_error_not_found)
             AuthError.Ssl -> stringResource(R.string.login_error_ssl)
+            is AuthError.UnsupportedServer -> stringResource(
+                R.string.unsupported_server_message,
+                error.version.toString(),
+                ServerVersion.MINIMUM.toString()
+            )
             AuthError.InvalidHeaders -> stringResource(R.string.login_error_headers)
             is AuthError.Server -> stringResource(R.string.login_error_server, error.code)
             is AuthError.Unknown -> error.message ?: stringResource(R.string.login_error_unknown)

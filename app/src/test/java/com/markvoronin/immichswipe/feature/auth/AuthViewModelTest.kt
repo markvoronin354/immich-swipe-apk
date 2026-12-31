@@ -277,6 +277,31 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun `an unsupported server is refused, even with the warnings acknowledged`() {
+        checker.version = ServerVersion(1, 134, 0)
+        enter("https://photos.example.com")
+        vm.login()
+        vm.continueDespiteWarnings()
+
+        assertEquals(AuthError.UnsupportedServer(ServerVersion(1, 134, 0)), vm.uiState.value.error)
+        assertNull(vm.uiState.value.outdatedServerVersion)
+        assertFalse(vm.uiState.value.isLoading)
+        assertFalse(vm.uiState.value.success)
+        assertTrue(accounts.saved.isEmpty())
+        assertTrue(store.sessions.isEmpty())
+    }
+
+    @Test
+    fun `the oldest supported server only gets the rotation warning`() {
+        checker.version = ServerVersion.MINIMUM
+        enter("https://photos.example.com")
+        vm.login()
+
+        assertNull(vm.uiState.value.error)
+        assertEquals(ServerVersion.MINIMUM, vm.uiState.value.outdatedServerVersion)
+    }
+
+    @Test
     fun `a server at the rotation minimum logs in without a warning`() {
         checker.version = ServerVersion.ROTATION_EDITS
         enter("https://photos.example.com")

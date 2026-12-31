@@ -15,6 +15,10 @@
     <string name="login_old_server_message">This server runs Immich %1$s. Saving a photo\'s rotation to the server needs %2$s or newer, so rotations you make here won\'t be saved there.</string>
     <string name="login_missing_permissions_message">Your API key is missing these permissions: %1$s. Features that need them won\'t work until you add them to the key in Immich.</string>
     <string name="login_server_warnings_confirm">Continue</string>
+    <string name="unsupported_server_title">Server update needed</string>
+    <string name="unsupported_server_message">This server runs Immich %1$s, but Immich Swipe needs %2$s or newer. Older servers can show the wrong photos in an album and don\'t archive or lock photos correctly. Update your Immich server, then try again.</string>
+    <string name="unsupported_server_try_again">Try again</string>
+    <string name="unsupported_server_switch_account">Switch to %1$s</string>
     <string name="login_error_unknown">An unknown error occurred</string>
     <string name="login_error_empty">URL and API Key are required</string>
     <string name="login_error_dns">Server not found. Check the URL or your DNS.</string>

@@ -16,17 +16,22 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.markvoronin.immichswipe.core.AppLogger
 import com.markvoronin.immichswipe.core.AppTheme
 import com.markvoronin.immichswipe.core.SessionManager
+import com.markvoronin.immichswipe.domain.model.ServerVersion
 import com.markvoronin.immichswipe.feature.auth.AuthScreen
+import com.markvoronin.immichswipe.feature.auth.UnsupportedServerScreen
 import com.markvoronin.immichswipe.feature.common.LoadingScreen
 import com.markvoronin.immichswipe.feature.home.HomeScreen
 import com.markvoronin.immichswipe.ui.theme.AppPage
@@ -46,6 +51,7 @@ fun Activity.applyDefaultOrientation() {
 private sealed class AppScreen(val key: String) {
     data object Loading : AppScreen("loading")
     data object Login : AppScreen("login")
+    data class UnsupportedServer(val version: ServerVersion) : AppScreen("unsupported_server")
     data class Home(val sessionKey: String) : AppScreen("home")
 }
 
@@ -75,6 +81,10 @@ class MainActivity : ComponentActivity() {
             val appViewModel: AppViewModel = hiltViewModel()
             val state by appViewModel.uiState.collectAsStateWithLifecycle()
 
+
+            LaunchedEffect(appViewModel) {
+                repeatOnLifecycle(Lifecycle.State.STARTED) { appViewModel.watchServerVersion() }
+            }
 
             val useDarkTheme = when (state.themeMode) {
                 AppTheme.LIGHT -> false
@@ -131,6 +141,10 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
+                            // In home's place, so that an album opened before the answer came doesn't stay up.
+                            is AppScreen.UnsupportedServer ->
+                                UnsupportedServerScreen(version = screen.version, viewModel = hiltViewModel())
+
                             AppScreen.Login -> AuthScreen(viewModel = hiltViewModel())
                         }
                     }
@@ -142,6 +156,7 @@ class MainActivity : ComponentActivity() {
     private fun currentScreen(state: AppUiState): AppScreen {
         if (state.isLoading) return AppScreen.Loading
         if (!state.isLoggedIn) return AppScreen.Login
+        state.unsupportedServer?.let { return AppScreen.UnsupportedServer(it) }
         val activeUserId = state.activeUserId
         val baseUrl = sessionManager.getBaseUrl()
         // One-way fingerprint of user, server and key: same change semantics as using the

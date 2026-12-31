@@ -12,6 +12,8 @@ sealed class AuthError {
     data class Forbidden(val missing: List<String> = emptyList()) : AuthError()
     object NotFound : AuthError()
     object Ssl : AuthError()
+    // The server is older than ServerVersion.MINIMUM, which can't be continued past.
+    data class UnsupportedServer(val version: ServerVersion) : AuthError()
     object InvalidHeaders : AuthError()
     data class Server(val code: Int) : AuthError()
     data class Unknown(val message: String?) : AuthError()

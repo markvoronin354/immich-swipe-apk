@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.markvoronin.immichswipe.core.SessionManager
 import com.markvoronin.immichswipe.data.repository.BackgroundPhotoRepository
+import com.markvoronin.immichswipe.data.repository.ServerVersionGate
 import com.markvoronin.immichswipe.data.repository.SessionRepository
 import com.markvoronin.immichswipe.ui.theme.toGlassPhoto
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +22,8 @@ import javax.inject.Inject
 class AppViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val sessionManager: SessionManager,
-    private val backgroundPhotoRepository: BackgroundPhotoRepository
+    private val backgroundPhotoRepository: BackgroundPhotoRepository,
+    private val serverVersionGate: ServerVersionGate
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AppUiState())
@@ -31,6 +33,7 @@ class AppViewModel @Inject constructor(
         migrateLegacySecrets()
         initializeTutorialState()
         observeSession()
+        observeServerVersion()
         observeTheme()
         observePalette()
         observeBackgroundPhoto()
@@ -71,6 +74,17 @@ class AppViewModel @Inject constructor(
             }
         }
     }
+
+    private fun observeServerVersion() {
+        viewModelScope.launch {
+            serverVersionGate.unsupportedServer.collect { version ->
+                _uiState.value = _uiState.value.copy(unsupportedServer = version)
+            }
+        }
+    }
+
+    /** Keeps checking the server's version while the app is on screen. Runs until cancelled. */
+    suspend fun watchServerVersion() = serverVersionGate.watch()
 
     private fun observeTheme() {
         viewModelScope.launch {
