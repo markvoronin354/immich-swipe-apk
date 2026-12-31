@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -41,25 +43,35 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
 import com.markvoronin.immichswipe.BuildConfig
 import com.markvoronin.immichswipe.R
@@ -71,6 +83,7 @@ import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.COOKIE_TURN_MILLIS
+import com.markvoronin.immichswipe.feature.common.KeepSystemBarIcons
 import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
 import com.markvoronin.immichswipe.feature.common.cascadeIn
 import com.markvoronin.immichswipe.feature.common.rememberCascadeProgress
@@ -81,7 +94,7 @@ import com.markvoronin.immichswipe.ui.theme.asText
 import com.markvoronin.immichswipe.ui.theme.dialogPane
 import com.markvoronin.immichswipe.ui.theme.errorFill
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
-import com.markvoronin.immichswipe.ui.theme.paneContainerColor
+import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.raised
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
 import com.markvoronin.immichswipe.ui.theme.reliefContainerColor
@@ -99,7 +112,8 @@ fun ProfilePopup(
     onRemoveAccount: (String) -> Unit,
     onAddAccount: () -> Unit,
     onLogout: () -> Unit,
-    onWhatsNewClick: () -> Unit
+    onWhatsNewClick: () -> Unit,
+    toSettings: PopupToSettings = remember { PopupToSettings() }
 ) {
     val context = LocalContext.current
     val baseUrlClean = baseUrl.removeSuffix("/")
@@ -109,18 +123,48 @@ fun ProfilePopup(
     // Popup background; tile gaps use it so tiles look separated.
     val popupColor = MaterialTheme.colorScheme.surfaceContainerLow
 
+    val pageColor = MaterialTheme.colorScheme.background
+    val isGlass = isGlass()
+    val currentOnClose by rememberUpdatedState(onClose)
+
     Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        onDismissRequest = { if (!toSettings.isRunning) onClose() },
+        // The window covers the screen, so the popup can grow into the settings.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        KeepSystemBarIcons()
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        LaunchedEffect(window, toSettings.isRunning, toSettings.isCovering) {
+            if (window == null || !toSettings.isRunning) return@LaunchedEffect
+            if (isGlass) {
+                val dimAmount = window.attributes.dimAmount
+                snapshotFlow { toSettings.progress }.collect { window.setDimAmount(dimAmount * (1f - it)) }
+            } else if (toSettings.isCovering) {
+                // Unseen behind the panel.
+                window.setDimAmount(0f)
+            }
+        }
+
+        with(toSettings) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (isGlass) Modifier else Modifier.growingPanel(popupColor, pageColor, corner = 28.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+        Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { currentOnClose() } })
         Surface(
             modifier = Modifier
+                .safeDrawingPadding()
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.85f)
                 .padding(vertical = 16.dp)
-                .dialogPane(RoundedCornerShape(28.dp)),
+                .onGloballyPositioned { popupBounds = Rect(it.positionInRoot(), it.size.toSize()) }
+                .leavingPopup(isGlass)
+                .dialogPane(RoundedCornerShape(28.dp), isOpen = !isRunning),
             shape = RoundedCornerShape(28.dp),
-            color = paneContainerColor(popupColor)
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Header with logo and close button (static)
@@ -479,6 +523,10 @@ fun ProfilePopup(
             }
         }
     }
+        // Nothing in the popup can be tapped anymore once it leaves.
+        if (isRunning) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+        }
+        }
     }
 
 

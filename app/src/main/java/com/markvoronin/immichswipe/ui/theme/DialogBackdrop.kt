@@ -85,20 +85,20 @@ internal fun MovingContentEffect() {
 
 /**
  * In the glass style, draws the panel of a dialog and blurs the page behind it; does nothing in the other styles. The
- * panel's own container has to be see-through, see [paneContainerColor].
+ * panel's own container has to be see-through, see [paneContainerColor]. The blur goes away once it is no longer [isOpen].
  */
 @Composable
-internal fun Modifier.dialogPane(shape: Shape): Modifier {
+internal fun Modifier.dialogPane(shape: Shape, isOpen: Boolean = true): Modifier {
     if (!isGlass()) return this
-    return solidPane(shape, isBlurred = blurAndDimBehindDialog())
+    return solidPane(shape, isBlurred = blurAndDimBehindDialog(isOpen))
 }
 
 /** [blurBehindDialog] for a dialog without a transition of its own, which also dims the page less once it is blurred. */
 @Composable
-internal fun blurAndDimBehindDialog(): Boolean {
-    val isBlurred = blurBehindDialog()
+internal fun blurAndDimBehindDialog(isOpen: Boolean = true): Boolean {
+    val isBlurred = blurBehindDialog(isOpen)
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    if (isBlurred) SideEffect { window?.setDimAmount(BlurredDim) }
+    if (isBlurred && isOpen) SideEffect { window?.setDimAmount(BlurredDim) }
     return isBlurred
 }
 

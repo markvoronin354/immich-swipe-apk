@@ -92,6 +92,7 @@ import coil3.size.Precision
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.domain.model.Asset
+import com.markvoronin.immichswipe.feature.common.KeepSystemBarIcons
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.CookieLoadingIndicator
@@ -100,7 +101,6 @@ import com.markvoronin.immichswipe.feature.common.WavyLoadingIndicator
 import com.markvoronin.immichswipe.feature.duplicates.components.DuplicateVideoPlayer
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
-import com.markvoronin.immichswipe.feature.swipe.utils.findActivity
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
 import com.markvoronin.immichswipe.ui.theme.BlurredDim
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
@@ -446,20 +446,14 @@ fun SummaryDialog(
 @Composable
 private fun rememberOwnDim(): Float {
     val dialogView = LocalView.current
-    val context = LocalContext.current
     val window = remember(dialogView) { (dialogView.parent as? DialogWindowProvider)?.window }
     val dimAmount = remember(window) { window?.attributes?.dimAmount ?: 0f }
     SideEffect {
         if (window == null) return@SideEffect
         window.setWindowAnimations(0)
         window.setDimAmount(0f)
-        context.findActivity()?.window?.let { screen ->
-            val screenBars = WindowCompat.getInsetsController(screen, screen.decorView)
-            val dialogBars = WindowCompat.getInsetsController(window, dialogView)
-            dialogBars.isAppearanceLightStatusBars = screenBars.isAppearanceLightStatusBars
-            dialogBars.isAppearanceLightNavigationBars = screenBars.isAppearanceLightNavigationBars
-        }
     }
+    KeepSystemBarIcons()
     return dimAmount
 }
 

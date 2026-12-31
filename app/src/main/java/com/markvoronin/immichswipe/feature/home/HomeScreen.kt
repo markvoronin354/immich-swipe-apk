@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,6 +49,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -84,6 +88,7 @@ import com.markvoronin.immichswipe.feature.home.components.DeleteAlbumsBar
 import com.markvoronin.immichswipe.feature.home.components.DeleteAlbumsDialog
 import com.markvoronin.immichswipe.feature.home.components.ErrorView
 import com.markvoronin.immichswipe.feature.home.components.HomeLogo
+import com.markvoronin.immichswipe.feature.home.components.PopupToSettings
 import com.markvoronin.immichswipe.feature.home.components.ProfileButton
 import com.markvoronin.immichswipe.feature.home.components.ProfilePopup
 import com.markvoronin.immichswipe.feature.home.components.SearchBarField
@@ -107,6 +112,7 @@ import com.markvoronin.immichswipe.ui.theme.AppPage
 import com.markvoronin.immichswipe.ui.theme.isGlass
 import com.markvoronin.immichswipe.ui.theme.pageBackground
 import com.markvoronin.immichswipe.ui.theme.raisedBackground
+import kotlinx.coroutines.launch
 
 private val navKeySaver = Saver<SnapshotStateList<NavKey>, List<String>>(
     save = { list -> list.map { it.route } },
@@ -222,6 +228,10 @@ fun HomeScreen(
             (slideOutHorizontally(slowSlideSpec) { it } + fadeOut(slowFadeSpec))
     }
 
+    val scope = rememberCoroutineScope()
+    val isGlass = isGlass()
+    val popupToSettings = remember(uiState.showProfilePopup) { PopupToSettings() }
+
     val tutorialController = LocalTutorialController.current
         ?: rememberTutorialController()
 
@@ -237,7 +247,9 @@ fun HomeScreen(
                     onBack = navigateBack,
                     modifier = Modifier.fillMaxSize(),
                     transitionSpec = {
-                        (slideInHorizontally(pageSlideSpec) { it / 4 } + fadeIn(pageFadeSpec)) togetherWith
+                        if (popupToSettings.isCovering) EnterTransition.None togetherWith ExitTransition.None
+                        else if (popupToSettings.isRunning) fadeIn(pageFadeSpec) togetherWith fadeOut(pageFadeSpec)
+                        else (slideInHorizontally(pageSlideSpec) { it / 4 } + fadeIn(pageFadeSpec)) togetherWith
                             (slideOutHorizontally(pageSlideSpec) { -it / 4 } + fadeOut(pageFadeSpec))
                     },
                     popTransitionSpec = {
@@ -454,7 +466,9 @@ fun HomeScreen(
                             }
                         }
                         entry<NavKey.Settings> {
-                            SettingsScreen(viewModel = settingsViewModel, onBack = navigateBack)
+                            Box(modifier = with(popupToSettings) { Modifier.risingSettings() }) {
+                                SettingsScreen(viewModel = settingsViewModel, onBack = navigateBack)
+                            }
                         }
                     }
                 )
@@ -534,12 +548,16 @@ fun HomeScreen(
             connectionStatus = uiState.connectionStatus,
             baseUrl = uiState.baseUrl,
             onClose = { viewModel.toggleProfilePopup(visible = false) },
-            onSettingsClick = { 
-                if (currentTopKey !is NavKey.Settings) {
-                    backStack.add(NavKey.Settings)
+            onSettingsClick = {
+                // A second tap would close the popup halfway through.
+                if (!popupToSettings.isRunning) scope.launch {
+                    if (currentTopKey !is NavKey.Settings) {
+                        popupToSettings.run(isGlass) { backStack.add(NavKey.Settings) }
+                    }
+                    viewModel.toggleProfilePopup(visible = false)
                 }
-                viewModel.toggleProfilePopup(visible = false)
             },
+            toSettings = popupToSettings,
             onSwitchAccount = { viewModel.switchAccount(it) },
             onRemoveAccount = { viewModel.removeAccount(it) },
             onAddAccount = { viewModel.startAddAccount() },
@@ -564,7 +582,7 @@ fun HomeScreen(
             properties = DialogProperties(
                 usePlatformDefaultWidth = false,
                 // The glass page also goes behind the system bars. Before Android 11 the keyboard would then cover the fields.
-                decorFitsSystemWindows = !isGlass() || Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+                decorFitsSystemWindows = !isGlass || Build.VERSION.SDK_INT < Build.VERSION_CODES.R
             )
         ) {
             AppPage {
