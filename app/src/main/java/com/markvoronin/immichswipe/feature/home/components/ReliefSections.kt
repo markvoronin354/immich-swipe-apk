@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.markvoronin.immichswipe.feature.common.RiseDistance
 import com.markvoronin.immichswipe.ui.theme.FrostSpot
 import com.markvoronin.immichswipe.ui.theme.ReliefDepth
 import com.markvoronin.immichswipe.ui.theme.frostSpot
@@ -50,10 +51,16 @@ internal fun sectionSpans(visible: List<SectionItem>, goesOnBelow: Boolean, over
 
 /**
  * In the neumorphic and glass styles, draws every section of the album list as one card behind its header and rows, which
- * the list lays out as separate items. [headerGap] is the space above each header but the first.
+ * the list lays out as separate items. [headerGap] is the space above each header but the first. A card rises into place
+ * with its first item on screen, by the [progress] of that item's index.
  */
 @Composable
-internal fun Modifier.reliefSections(state: LazyListState, headerGap: Dp, sidePadding: Dp): Modifier {
+internal fun Modifier.reliefSections(
+    state: LazyListState,
+    headerGap: Dp,
+    sidePadding: Dp,
+    progress: (itemIndex: Int) -> Float,
+): Modifier {
     val surfaces = rememberSurfaceFactory() ?: return this
     val frost = remember { FrostSpot() }
     return (if (isGlass()) frostSpot(frost) else this).drawBehind {
@@ -67,19 +74,24 @@ internal fun Modifier.reliefSections(state: LazyListState, headerGap: Dp, sidePa
         )
 
         val visible = layoutInfo.visibleItemsInfo
+        val items = visible.map { it.toSectionItem() }
+        // Of the first item in each span.
+        val spanIndices = visible.indices.filter { it == 0 || items[it].isHeader }.map { visible[it].index }
         val spans = sectionSpans(
-            visible = visible.map { it.toSectionItem() },
+            visible = items,
             goesOnBelow = visible.isNotEmpty() && visible.last().index < layoutInfo.totalItemsCount - 1,
             overshoot = 64.dp.toPx()
         )
         val side = sidePadding.toPx()
-        spans.forEach { span ->
+        spans.forEachIndexed { i, span ->
+            val shown = progress(spanIndices[i])
+            val top = span.top + (1f - shown) * RiseDistance.toPx()
             val cardSize = Size(size.width - 2 * side, span.bottom - span.top)
-            if (cardSize.height > 0f) {
+            if (cardSize.height > 0f && shown > 0f) {
                 val card = surfaces.create(RoundedCornerShape(28.dp), cardSize, layoutDirection, this, ReliefDepth.HIGH)
-                translate(side, span.top) {
-                    with(frost) { drawFrost(card.outline, offset = Offset(side, span.top)) }
-                    with(card) { draw() }
+                translate(side, top) {
+                    with(frost) { drawFrost(card.outline, alpha = shown, offset = Offset(side, top)) }
+                    with(card) { draw(alpha = shown) }
                 }
             }
         }

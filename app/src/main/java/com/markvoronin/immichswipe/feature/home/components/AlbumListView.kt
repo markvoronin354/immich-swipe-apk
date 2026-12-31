@@ -79,7 +79,9 @@ import coil3.compose.AsyncImage
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.feature.common.CascadeClock
 import com.markvoronin.immichswipe.feature.common.ReliefProgressBar
+import com.markvoronin.immichswipe.feature.common.cascadeIn
 import com.markvoronin.immichswipe.feature.common.countPill
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
@@ -96,7 +98,7 @@ import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
 
 @Composable
-fun AlbumList(
+internal fun AlbumList(
     state: LazyListState,
     groupedAlbums: Map<AlbumStatus, List<Album>>,
     treatedCounts: Map<String, Int>,
@@ -108,6 +110,7 @@ fun AlbumList(
     onAlbumClick: (Album) -> Unit,
     onToggleCategory: (AlbumStatus) -> Unit,
     selection: AlbumSelection,
+    cascade: CascadeClock,
     modifier: Modifier = Modifier,
     baseUrl: String = "",
 ) {
@@ -136,16 +139,18 @@ fun AlbumList(
                     .fillMaxSize()
                     .verticalFadingEdges(state, AlbumFadeLength, enabled = { !isSwitching() })
                     .overscroll(overscrollEffect)
-                    .reliefSections(state, headerGap = SectionGap, sidePadding = 16.dp)
+                    .reliefSections(state, headerGap = SectionGap, sidePadding = 16.dp) { cascade.progress(FirstAlbumCascadeIndex + it) }
                     .onPlaced { listCoordinates = it },
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 85.dp)
             ) {
                 val firstStatus = AlbumSectionOrder.firstOrNull { !groupedAlbums[it].isNullOrEmpty() }
+                var cascadeIndex = FirstAlbumCascadeIndex
 
                 AlbumSectionOrder.forEach { status ->
                     val albumsInStatus = groupedAlbums[status]
                     if (!albumsInStatus.isNullOrEmpty()) {
                         val isCollapsed = collapsedCategories.contains(status)
+                        val headerIndex = cascadeIndex++
 
                         item(key = albumHeaderKey(status.name)) {
                             val statusLabel = when(status) {
@@ -166,6 +171,7 @@ fun AlbumList(
                                 onClick = { onToggleCategory(status) },
                                 modifier = Modifier
                                     .animateItem(placementSpec = null)
+                                    .cascadeIn(cascade, headerIndex)
                                     .padding(top = if (status == firstStatus) 0.dp else SectionGap)
                             )
                         }
@@ -174,6 +180,7 @@ fun AlbumList(
                         // shrink/grow together, so content below follows in lockstep.
                         val expansion = sectionExpansions.getValue(status)
                         if (expansion.rowsPresent) {
+                            cascadeIndex += albumsInStatus.size
                             itemsIndexed(
                                 items = if (expansion.settled) albumsInStatus else albumsInStatus.take(animatedRowLimit),
                                 key = { _, album -> albumItemKey(status, album) },
@@ -197,6 +204,7 @@ fun AlbumList(
                                     },
                                     modifier = Modifier
                                         .animateItem(placementSpec = null)
+                                        .cascadeIn(cascade, headerIndex + 1 + index)
                                         .expandFraction { expansion.progress.value }
                                         .padding(top = ListItemDefaults.SegmentedGap)
                                 )

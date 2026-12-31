@@ -97,24 +97,14 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             sessionManager.sessionConfig.collect { config ->
                 if (config != null) {
-                    _uiState.update { it.copy(
-                        baseUrl = config.baseUrl,
-                        user = if (it.user?.id != config.userId) null else it.user,
-                        albums = if (it.user?.id != config.userId) emptyList() else it.albums,
-                        albumTreatedCounts = if (it.user?.id != config.userId) emptyMap() else it.albumTreatedCounts,
-                        albumUnsyncedChanges = if (it.user?.id != config.userId) emptyMap() else it.albumUnsyncedChanges,
-                        selectedAlbumIds = if (it.user?.id != config.userId) emptySet() else it.selectedAlbumIds
-                    ) }
+                    _uiState.update {
+                        val state = it.copy(baseUrl = config.baseUrl)
+                        // Already loading, so that nothing takes the empty state for the new account's albums.
+                        if (it.user?.id != config.userId) state.withoutAccountData().copy(isLoading = true) else state
+                    }
                     loadUser()
                 } else {
-                    _uiState.update { it.copy(
-                        baseUrl = "",
-                        user = null,
-                        albums = emptyList(),
-                        albumTreatedCounts = emptyMap(),
-                        albumUnsyncedChanges = emptyMap(),
-                        selectedAlbumIds = emptySet()
-                    ) }
+                    _uiState.update { it.copy(baseUrl = "").withoutAccountData() }
                 }
             }
         }
@@ -241,6 +231,17 @@ class HomeViewModel @Inject constructor(
         }
         showUnseenNews()
     }
+
+    private fun HomeUiState.withoutAccountData() = copy(
+        user = null,
+        albums = emptyList(),
+        allAssetsCount = 0,
+        orphansCount = 0,
+        duplicatesCount = 0,
+        albumTreatedCounts = emptyMap(),
+        albumUnsyncedChanges = emptyMap(),
+        selectedAlbumIds = emptySet()
+    )
 
     /**
      * The running load. [loadUser] and [refreshAlbums] share it: a new load cancels the previous one and

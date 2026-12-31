@@ -23,6 +23,9 @@ internal const val AlbumContentType = "album"
 
 private const val MaxCoversPerSection = 10_000
 
+/** Where the albums join the cascade of the home screen, after the top bar and the search field. */
+internal const val FirstAlbumCascadeIndex = 2
+
 /** The order of the album sections, in both layouts. */
 internal val AlbumSectionOrder = listOf(
     AlbumStatus.VIRTUAL,

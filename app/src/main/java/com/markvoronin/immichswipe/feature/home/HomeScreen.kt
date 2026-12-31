@@ -49,10 +49,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +79,9 @@ import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppIconButton
 import com.markvoronin.immichswipe.feature.common.AppTopBar
 import com.markvoronin.immichswipe.feature.common.AppTopBarTitle
+import com.markvoronin.immichswipe.feature.common.CascadeClock
 import com.markvoronin.immichswipe.feature.common.ResetActionButton
+import com.markvoronin.immichswipe.feature.common.cascadeIn
 import com.markvoronin.immichswipe.feature.duplicates.DuplicatesScreen
 import com.markvoronin.immichswipe.feature.duplicates.DuplicatesViewModel
 import com.markvoronin.immichswipe.feature.home.components.AlbumGrid
@@ -173,6 +177,12 @@ fun HomeScreen(
 
     val currentTopKey = backStack.lastOrNull() ?: NavKey.Home
     val isHome = currentTopKey is NavKey.Home
+
+    // The home screen rises into place once per session, not every time you come back to it. The albums have a clock of
+    // their own, as they can take a while to load.
+    var hasCascaded by rememberSaveable(sessionKey) { mutableStateOf(!isHome) }
+    val headerCascade = remember(sessionKey) { CascadeClock(finished = hasCascaded) }
+    val albumCascade = remember(sessionKey) { CascadeClock(finished = hasCascaded) }
 
     LaunchedEffect(isHome) {
         if (isHome) viewModel.refreshAlbumsOnReturn()
@@ -279,6 +289,17 @@ fun HomeScreen(
                             )
                             BackHandler(enabled = isSelecting) { viewModel.clearAlbumSelection() }
 
+                            LaunchedEffect(headerCascade) { headerCascade.play() }
+                            val isLoadingAlbums = uiState.isLoading && uiState.albums.isEmpty()
+                            // On screen, that is, not behind the loader or an error: the cascade only plays once.
+                            val hasAlbums = !isLoadingAlbums && uiState.error == null && uiState.groupedAlbums.isNotEmpty()
+                            LaunchedEffect(albumCascade, hasAlbums) {
+                                if (hasAlbums) {
+                                    hasCascaded = true
+                                    albumCascade.play()
+                                }
+                            }
+
                             Column(modifier = Modifier.fillMaxSize()) {
                                 if (isSelecting) AppTopBar(
                                     title = {
@@ -291,6 +312,7 @@ fun HomeScreen(
                                     backDescription = stringResource(R.string.common_cancel)
                                 ) else AppTopBar(
                                     title = { HomeLogo() },
+                                    modifier = Modifier.cascadeIn(headerCascade, 0),
                                     actions = {
                                         AppIconButton(onClick = { viewModel.toggleStatsPopup(visible = true) }) {
                                             Icon(
@@ -309,6 +331,8 @@ fun HomeScreen(
                                                         sectionSizes = albumSectionSizes(uiState.groupedAlbums, uiState.collapsedCategories)
                                                     )
                                                 }
+                                                // The covers fly from where they belong.
+                                                albumCascade.finish()
                                                 viewModel.toggleLayoutMode()
                                             }
                                         ) {
@@ -325,7 +349,8 @@ fun HomeScreen(
 
                                 SearchBarField(
                                     searchQuery = uiState.searchQuery,
-                                    onSearchQueryChange = { viewModel.onSearchQueryChanged(it) }
+                                    onSearchQueryChange = { viewModel.onSearchQueryChanged(it) },
+                                    modifier = Modifier.cascadeIn(headerCascade, 1)
                                 )
 
                                 // With a button below ("Sync all" or "Delete"), the list no longer reaches the navigation bar,
@@ -338,7 +363,7 @@ fun HomeScreen(
                                             if (hasUnsynced || isSelecting) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
                                         )
                                 ) {
-                                    if (uiState.isLoading && uiState.albums.isEmpty()) {
+                                    if (isLoadingAlbums) {
                                         Box(Modifier.fillMaxSize()) {
                                             LoadingIndicator(modifier = Modifier.align(Alignment.Center))
                                         }
@@ -386,7 +411,8 @@ fun HomeScreen(
                                                         }
                                                     },
                                                     onToggleCategory = viewModel::toggleCategory,
-                                                    selection = albumSelection
+                                                    selection = albumSelection,
+                                                    cascade = albumCascade
                                                 )
                                             } else {
                                                 AlbumList(
@@ -408,7 +434,8 @@ fun HomeScreen(
                                                         }
                                                     },
                                                     onToggleCategory = viewModel::toggleCategory,
-                                                    selection = albumSelection
+                                                    selection = albumSelection,
+                                                    cascade = albumCascade
                                                 )
                                             }
                                         }

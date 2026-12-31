@@ -392,6 +392,8 @@ class HomeViewModelTest {
         assertEquals(config2.baseUrl, loading.baseUrl)
         assertEquals(user2, loading.user)
         assertTrue(loading.albums.isEmpty())
+        // Nor the virtual albums, whose counts belong to the old account.
+        assertTrue(loading.groupedAlbums.isEmpty())
         assertTrue(loading.isLoading)
 
         coEvery { albumRepository.refineAlbumCounts(albums2, any(), any()) } returns RefinedAlbums(albums2)

@@ -70,6 +70,8 @@ import coil3.compose.SubcomposeAsyncImage
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Album
+import com.markvoronin.immichswipe.feature.common.CascadeClock
+import com.markvoronin.immichswipe.feature.common.cascadeIn
 import com.markvoronin.immichswipe.feature.home.AlbumStatus
 import com.markvoronin.immichswipe.feature.settings.components.verticalFadingEdges
 import com.markvoronin.immichswipe.ui.theme.CompletedGreen
@@ -84,7 +86,7 @@ import com.markvoronin.immichswipe.ui.theme.virtualGold
 import kotlinx.coroutines.launch
 
 @Composable
-fun AlbumGrid(
+internal fun AlbumGrid(
     state: LazyGridState,
     groupedAlbums: Map<AlbumStatus, List<Album>>,
     treatedCounts: Map<String, Int>,
@@ -96,6 +98,7 @@ fun AlbumGrid(
     onAlbumClick: (Album) -> Unit,
     onToggleCategory: (AlbumStatus) -> Unit,
     selection: AlbumSelection,
+    cascade: CascadeClock,
     modifier: Modifier = Modifier,
     baseUrl: String = "",
 ) {
@@ -126,11 +129,13 @@ fun AlbumGrid(
                 horizontalArrangement = Arrangement.spacedBy(AlbumGridSpacing)
             ) {
                 val firstStatus = AlbumSectionOrder.firstOrNull { !groupedAlbums[it].isNullOrEmpty() }
+                var cascadeIndex = FirstAlbumCascadeIndex
 
                 AlbumSectionOrder.forEach { status ->
                     val albumsInStatus = groupedAlbums[status]
                     if (!albumsInStatus.isNullOrEmpty()) {
                         val isCollapsed = collapsedCategories.contains(status)
+                        val headerIndex = cascadeIndex++
 
                         item(
                             span = { GridItemSpan(maxLineSpan) },
@@ -154,6 +159,7 @@ fun AlbumGrid(
                                 onClick = { onToggleCategory(status) },
                                 modifier = Modifier
                                     .animateItem(placementSpec = null)
+                                    .cascadeIn(cascade, headerIndex)
                                     .padding(top = if (status == firstStatus) 0.dp else 16.dp)
                                     .raised(RoundedCornerShape(28.dp))
                             )
@@ -163,6 +169,7 @@ fun AlbumGrid(
                         // shrink/grow together, so content below follows in lockstep.
                         val expansion = sectionExpansions.getValue(status)
                         if (expansion.rowsPresent) {
+                            cascadeIndex += (albumsInStatus.size + AlbumGridColumns - 1) / AlbumGridColumns
                             itemsIndexed(
                                 items = if (expansion.settled) albumsInStatus else albumsInStatus.take(animatedRowLimit),
                                 key = { _, album -> albumItemKey(status, album) }
@@ -184,6 +191,8 @@ fun AlbumGrid(
                                     },
                                     modifier = Modifier
                                         .animateItem(placementSpec = null)
+                                        // Row by row, and from the start of each row.
+                                        .cascadeIn(cascade, headerIndex + 1 + index / AlbumGridColumns + index % AlbumGridColumns)
                                         .expandFraction { expansion.progress.value }
                                         .padding(top = 8.dp)
                                         .flyBeyondList(albumItemKey(status, album), albumCoverOrder(status, index))
