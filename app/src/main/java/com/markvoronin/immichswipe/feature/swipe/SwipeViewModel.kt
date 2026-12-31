@@ -1091,7 +1091,12 @@ class SwipeViewModel @Inject constructor(
     fun shareAsset(asset: Asset) { _shareRequestChannel.trySend(asset) }
     fun onMoveToAsset(index: Int) {
         if (index in _uiState.value.assets.indices) {
-            _uiState.update { it.copy(currentIndex = index) }
+            _uiState.update {
+                it.copy(
+                    currentIndex = index,
+                    isFullResolution = if (index == it.currentIndex) it.isFullResolution else it.staysFullResolution
+                )
+            }
             loadAssetDetail(_uiState.value.assets[index].id, index)
         }
     }
@@ -1161,7 +1166,8 @@ class SwipeViewModel @Inject constructor(
             decisions = newDecisions,
             history = newHistory,
             hasJustFinishedAlbum = nextUnprocessedIndex == s.assets.size &&
-                finishesAlbum(s.assets, s.decisions, newDecisions)
+                finishesAlbum(s.assets, s.decisions, newDecisions),
+            isFullResolution = it.staysFullResolution
         ) }
 
         if (nextUnprocessedIndex < s.assets.size) {

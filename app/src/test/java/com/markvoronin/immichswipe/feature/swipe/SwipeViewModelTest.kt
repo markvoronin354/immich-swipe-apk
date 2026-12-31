@@ -320,6 +320,22 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `full resolution also ends with a jump or a bulk action`() {
+        val vm = openAlbum()
+        vm.toggleFullResolution()
+        vm.onMoveToAsset(0)
+        assertTrue(vm.uiState.value.isFullResolution)
+        vm.onMoveToAsset(1)
+        assertFalse(vm.uiState.value.isFullResolution)
+
+        vm.toggleFullResolution()
+        vm.enterBulkMode(isDelete = false)
+        vm.setBulkSelection(setOf("a2"), last = 1)
+        vm.executeBulkAction()
+        assertFalse(vm.uiState.value.isFullResolution)
+    }
+
+    @Test
     fun `a photo whose original fails to load does not take the lock off`() {
         val vm = openAlbum()
         vm.toggleFullResolutionLock()
