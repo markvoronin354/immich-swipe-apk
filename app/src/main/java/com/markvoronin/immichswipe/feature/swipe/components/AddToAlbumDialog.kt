@@ -1,5 +1,6 @@
 package com.markvoronin.immichswipe.feature.swipe.components
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -101,6 +102,8 @@ private fun String.normalizeForSearch(): String {
     val normalized = Normalizer.normalize(this, Normalizer.Form.NFD)
     return Regex("\\p{InCombiningDiacriticalMarks}+").replace(normalized, "").lowercase()
 }
+
+private enum class AlbumListContent { LOADING, EMPTY, ALBUMS }
 
 @Composable
 fun AddToAlbumDialog(
@@ -289,18 +292,30 @@ fun AddToAlbumDialog(
                 Spacer(Modifier.height(16.dp))
 
                 // Album List or Loading / Empty State
-                Box(
+                val listContent = when {
+                    isLoading -> AlbumListContent.LOADING
+                    filteredAlbums.isEmpty() && !showLockInDialog && !showArchiveInDialog && !showCreateInDialog -> AlbumListContent.EMPTY
+                    else -> AlbumListContent.ALBUMS
+                }
+                Crossfade(
+                    targetState = listContent,
+                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    label = "AlbumListContent",
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    when {
-                        isLoading -> {
-                            SolidShapeLoadingIndicator(size = 48.dp)
+                        .fillMaxWidth()
+                        // Here rather than on the list, whose shadows the fade would cut off otherwise.
+                        .reliefBleed()
+                ) { content ->
+                    when (content) {
+                        AlbumListContent.LOADING -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                SolidShapeLoadingIndicator(size = 48.dp)
+                            }
                         }
-                        filteredAlbums.isEmpty() && !showLockInDialog && !showArchiveInDialog && !showCreateInDialog -> {
+                        AlbumListContent.EMPTY -> {
                             Column(
+                                modifier = Modifier.fillMaxSize(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
@@ -318,12 +333,11 @@ fun AddToAlbumDialog(
                                 )
                             }
                         }
-                        else -> {
+                        AlbumListContent.ALBUMS -> {
                             val listState = rememberLazyListState()
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier
-                                    .reliefBleed()
                                     .fillMaxSize()
                                     .verticalFadingEdges(listState, length = 24.dp),
                                 contentPadding = PaddingValues(horizontal = reliefInset(), vertical = reliefInset() / 2),
