@@ -111,7 +111,9 @@ import com.markvoronin.immichswipe.core.PlaybackBehavior
 import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
+import com.markvoronin.immichswipe.feature.common.CascadeClock
 import com.markvoronin.immichswipe.feature.common.SolidShapeLoadingIndicator
+import com.markvoronin.immichswipe.feature.common.cascadeIn
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterCardChromeHeight
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterCardPadding
 import com.markvoronin.immichswipe.feature.duplicates.components.ClusterPhotoGap
@@ -273,6 +275,8 @@ fun DuplicatesScreen(
                 )
         ) {
             val boxScope = this
+            // The groups rise into place when they take the loader's place, but not when they were there from the start.
+            val cascade = remember { CascadeClock(finished = !uiState.isLoading) }
             if (uiState.isLoading) {
                 SolidShapeLoadingIndicator(modifier = Modifier.align(Alignment.Center), size = 48.dp)
             } else if (uiState.clusters.isEmpty()) {
@@ -307,6 +311,7 @@ fun DuplicatesScreen(
                 }
             } else {
                 val context = LocalContext.current
+                LaunchedEffect(cascade) { cascade.play() }
                 Column(modifier = Modifier.fillMaxSize()) {
                     DuplicatesHeader(
                         keepCount = keepCount,
@@ -320,7 +325,7 @@ fun DuplicatesScreen(
                                 Toast.makeText(context, R.string.swipe_no_deletions, Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.tutorialTarget("dup_delete", tutorialController)
+                        modifier = Modifier.tutorialTarget("dup_delete", tutorialController).cascadeIn(cascade, 0)
                     )
 
                     BoxWithConstraints(
@@ -378,6 +383,7 @@ fun DuplicatesScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .cascadeIn(cascade, index + 1)
                                         .reliefLayer {
                                             val layoutInfo = listState.layoutInfo
                                             val beforePadding = layoutInfo.beforeContentPadding.toFloat()
@@ -485,6 +491,8 @@ fun DuplicatesScreen(
                             .onGloballyPositioned { coords ->
                                 bottomBarTopPx = coords.positionInWindow().y
                             }
+                            // Inside, as the list makes room for where the bar ends up.
+                            .cascadeIn(cascade, 3)
                     },
                     onSortOrderSelected = { newSortOrder ->
                         viewModel.setSortOrder(newSortOrder)

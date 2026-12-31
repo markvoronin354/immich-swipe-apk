@@ -64,6 +64,8 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.markvoronin.immichswipe.R
 import com.markvoronin.immichswipe.domain.model.Asset
 import com.markvoronin.immichswipe.feature.common.AppButton
+import com.markvoronin.immichswipe.feature.common.CascadeClock
+import com.markvoronin.immichswipe.feature.common.cascadeIn
 import com.markvoronin.immichswipe.feature.swipe.SwipeDecision
 import com.markvoronin.immichswipe.feature.swipe.SwipeUiState
 import com.markvoronin.immichswipe.feature.swipe.utils.formatSize
@@ -78,6 +80,12 @@ import kotlinx.coroutines.launch
 
 private const val MAX_FAN_PHOTOS = 5
 private const val FAN_STAGGER_MS = 50L
+
+// Where the rest joins in while the photos fan out, in steps of the cascade.
+private const val TITLE_STEP = 3
+private const val STATS_STEP = 5
+private const val BUTTON_STEP = 7
+private const val STATS_DELAY_MS = 250L
 
 /** How far the outer photos of the open fan reach below the middle one, at most. */
 private val FanOverhang = 56.dp
@@ -109,6 +117,8 @@ fun AlbumFinishedView(
 ) {
     val play = remember { uiState.hasJustFinishedAlbum }
     LaunchedEffect(Unit) { if (play) onShown() }
+    val cascade = remember { CascadeClock(finished = !play) }
+    LaunchedEffect(cascade) { cascade.play() }
 
     val photos = remember(uiState.assets, uiState.decisions) {
         finishedAlbumPhotos(uiState.assets, uiState.decisions)
@@ -135,7 +145,7 @@ fun AlbumFinishedView(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(16.dp))
-                FinishedTitle()
+                FinishedTitle(Modifier.cascadeIn(cascade, TITLE_STEP))
             } else {
                 // Negative spacing: the title covers just the foot of the fan, however many lines it takes.
                 Column(
@@ -164,7 +174,7 @@ fun AlbumFinishedView(
                     val titleShape = RoundedCornerShape(28.dp)
                     val isGlass = isGlass()
                     Surface(
-                        modifier = Modifier.frostedPane(backdrop, titleShape, isReadable = true),
+                        modifier = Modifier.cascadeIn(cascade, TITLE_STEP).frostedPane(backdrop, titleShape, isReadable = true),
                         shape = titleShape,
                         color = paneContainerColor(MaterialTheme.colorScheme.primaryContainer),
                         contentColor = with(MaterialTheme.colorScheme) { if (isGlass) onSurface else onPrimaryContainer }
@@ -175,12 +185,13 @@ fun AlbumFinishedView(
             }
             if (uiState.processedCount > 0) {
                 Spacer(Modifier.height(24.dp))
-                FinishedStats(uiState = uiState, play = play)
+                FinishedStats(uiState = uiState, play = play, modifier = Modifier.cascadeIn(cascade, STATS_STEP))
             }
             Spacer(Modifier.height(32.dp))
             AppButton(
                 onClick = onSyncClick,
-                modifier = syncButtonModifier,
+                // Inside, as the summary grows out of where the button ends up.
+                modifier = syncButtonModifier.cascadeIn(cascade, BUTTON_STEP),
                 shape = RoundedCornerShape(SyncButtonCorner),
                 contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp)
             ) {
@@ -300,7 +311,12 @@ private fun FanPhoto(asset: Asset, baseUrl: String, rotation: Int, modifier: Mod
 private fun FinishedStats(uiState: SwipeUiState, play: Boolean, modifier: Modifier = Modifier) {
     val spec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     val countUp = remember { Animatable(if (play) 0f else 1f) }
-    LaunchedEffect(Unit) { if (play) countUp.animateTo(1f, spec) }
+    LaunchedEffect(Unit) {
+        if (!play) return@LaunchedEffect
+        // Counts once it can be seen. Scaled like the fan's stagger.
+        delay((STATS_DELAY_MS * (coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f)).toLong())
+        countUp.animateTo(1f, spec)
+    }
 
     // These walk every decision, so they are not read again on each frame of the count.
     val deletedCount = remember(uiState.decisions) { uiState.deletedCount }

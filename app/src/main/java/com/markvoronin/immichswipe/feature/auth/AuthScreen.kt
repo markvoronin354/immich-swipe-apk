@@ -48,10 +48,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +87,8 @@ import com.markvoronin.immichswipe.feature.common.AppAlertDialog
 import com.markvoronin.immichswipe.feature.common.AppButton
 import com.markvoronin.immichswipe.feature.common.AppDropdownMenu
 import com.markvoronin.immichswipe.feature.common.AppTextField
+import com.markvoronin.immichswipe.feature.common.CascadeClock
+import com.markvoronin.immichswipe.feature.common.cascadeIn
 import com.markvoronin.immichswipe.feature.settings.components.LogsDialog
 import com.markvoronin.immichswipe.ui.theme.hasOwnSurfaces
 import com.markvoronin.immichswipe.ui.theme.pageBackground
@@ -105,6 +109,14 @@ fun AuthScreen(
     var apiKeyVisible by remember { mutableStateOf(false) }
     var urlDropdownExpanded by remember { mutableStateOf(false) }
     var showLogsDialog by remember { mutableStateOf(false) }
+
+    // Once, not again when the phone is turned.
+    var hasCascaded by rememberSaveable { mutableStateOf(false) }
+    val cascade = remember { CascadeClock(finished = hasCascaded) }
+    LaunchedEffect(cascade) {
+        hasCascaded = true
+        cascade.play()
+    }
 
     val errorMessage = state.error?.let { error ->
         when (error) {
@@ -163,6 +175,7 @@ fun AuthScreen(
             if (onCancel != null) {
                 Row(
                     modifier = Modifier
+                        .cascadeIn(cascade, 0)
                         .fillMaxWidth()
                         .height(40.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -184,7 +197,7 @@ fun AuthScreen(
             ) {
                 Box(
                     contentAlignment = Alignment.TopCenter,
-                    modifier = Modifier.height(180.dp)
+                    modifier = Modifier.cascadeIn(cascade, 0).height(180.dp)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_launcher_icon_foreground),
@@ -232,7 +245,7 @@ fun AuthScreen(
                 // A neumorphic field keeps its label inside.
                 val fieldClipShape = if (hasOwnSurfaces()) fieldShape else outlinedClipShape
 
-                Box(modifier = Modifier.fillMaxWidth()) {
+                Box(modifier = Modifier.cascadeIn(cascade, 1).fillMaxWidth()) {
                     AppTextField(
                         value = state.baseUrl,
                         onValueChange = viewModel::onBaseUrlChange,
@@ -333,6 +346,7 @@ fun AuthScreen(
                         imeAction = ImeAction.Done
                     ),
                     modifier = Modifier
+                        .cascadeIn(cascade, 2)
                         .fillMaxWidth()
                         .clip(fieldClipShape)
                         .semantics {
@@ -348,7 +362,7 @@ fun AuthScreen(
 
                 TextButton(
                     onClick = { advancedExpanded = !advancedExpanded },
-                    modifier = Modifier.align(Alignment.Start)
+                    modifier = Modifier.align(Alignment.Start).cascadeIn(cascade, 3)
                 ) {
                     Text(stringResource(R.string.login_advanced))
                     Spacer(Modifier.width(4.dp))
@@ -459,7 +473,7 @@ fun AuthScreen(
 
                 TextButton(
                     onClick = { showApiKeyTutorial = true },
-                    modifier = Modifier.align(Alignment.Start)
+                    modifier = Modifier.align(Alignment.Start).cascadeIn(cascade, 4)
                 ) {
                     Text(stringResource(R.string.login_api_key_tutorial_link))
                 }
@@ -549,6 +563,7 @@ fun AuthScreen(
                 AppButton(
                     onClick = { viewModel.login() },
                     modifier = Modifier
+                        .cascadeIn(cascade, 5)
                         .fillMaxWidth()
                         .height(52.dp),
                     enabled = !state.isLoading,
@@ -586,6 +601,7 @@ fun AuthScreen(
                     TextButton(
                         onClick = onCancel,
                         modifier = Modifier
+                            .cascadeIn(cascade, 6)
                             .fillMaxWidth()
                             .height(44.dp)
                     ) {
@@ -611,6 +627,7 @@ fun AuthScreen(
                         onClick = { viewModel.clearAllFields() },
                         enabled = !state.isLoading && (state.baseUrl.isNotEmpty() || state.apiKey.isNotEmpty()),
                         modifier = Modifier
+                            .cascadeIn(cascade, 6)
                             .fillMaxWidth()
                             .height(44.dp)
                     ) {
@@ -643,7 +660,7 @@ fun AuthScreen(
             }
 
             Row(
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.cascadeIn(cascade, 7).padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
