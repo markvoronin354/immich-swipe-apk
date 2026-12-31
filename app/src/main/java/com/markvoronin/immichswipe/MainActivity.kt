@@ -157,12 +157,13 @@ class MainActivity : ComponentActivity() {
         if (state.isLoading) return AppScreen.Loading
         if (!state.isLoggedIn) return AppScreen.Login
         state.unsupportedServer?.let { return AppScreen.UnsupportedServer(it) }
+        if (sessionManager.api == null) return AppScreen.Loading
         val activeUserId = state.activeUserId
         val baseUrl = sessionManager.getBaseUrl()
         // One-way fingerprint of user, server and key: same change semantics as using the
         // key itself, without putting the API key into UI state.
         val fingerprint = sessionManager.sessionFingerprint()
-        if (sessionManager.api == null || baseUrl == null || fingerprint == null || activeUserId == null) return AppScreen.Loading
+        if (baseUrl == null || fingerprint == null || activeUserId == null) return AppScreen.Loading
         return AppScreen.Home("$activeUserId-$baseUrl-$fingerprint")
     }
 
