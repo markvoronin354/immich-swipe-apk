@@ -478,6 +478,8 @@ class HomeViewModel @Inject constructor(
     fun switchAccount(userId: String) = viewModelScope.launch {
         val account = accountRepository.getAccount(userId) ?: return@launch
         AppLogger.i("Home", "Switching to account ${account.userName} ($userId)")
+        // This view model outlives the switch: left open, the popup would be back on returning to this account.
+        _uiState.update { it.copy(showProfilePopup = false) }
         
          accountRepository.updateLastActive(userId)
         

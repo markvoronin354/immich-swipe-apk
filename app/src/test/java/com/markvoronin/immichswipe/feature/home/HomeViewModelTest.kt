@@ -701,6 +701,16 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `switching account closes the profile popup`() {
+        coEvery { accountRepository.getAccount("u2") } returns account("u2")
+        val vm = createViewModel()
+        vm.toggleProfilePopup(visible = true)
+        vm.switchAccount("u2")
+
+        assertFalse(vm.uiState.value.showProfilePopup)
+    }
+
+    @Test
     fun `switching to an unknown account does nothing`() {
         coEvery { accountRepository.getAccount("ghost") } returns null
         createViewModel().switchAccount("ghost")
