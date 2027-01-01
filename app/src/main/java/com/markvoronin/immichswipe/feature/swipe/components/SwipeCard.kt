@@ -210,7 +210,7 @@ fun SwipeCard(
     val offsetX = remember(asset.id) { Animatable(0f) }
     // Where the card was let go of to fly off sideways, or null while it isn't.
     var flungFrom by remember(asset.id) { mutableStateOf<Float?>(null) }
-    // A card restored by undo starts below the screen and springs up into the stack.
+    // A card restored by undo starts below the screen and glides up into the stack.
     val offsetY = remember(asset.id) { Animatable(if (enterFromBelow && !isNext) 1500f else 0f) }
     // Bounded so the bouncy springs can't carry the metadata panel past fully open or fully closed.
     val panelProgress = remember(asset.id) { Animatable(0f).apply { updateBounds(0f, 1f) } }
@@ -259,7 +259,8 @@ fun SwipeCard(
     LaunchedEffect(offsetY) {
         if (isEnteringFromBelow) {
             try {
-                offsetY.animateTo(0f, motionScheme.fastSpatialSpec())
+                // The long way up would turn the expressive bounce into a big overshoot.
+                offsetY.animateTo(0f, MotionScheme.standard().defaultSpatialSpec())
             } finally {
                 isEnteringFromBelow = false
             }
